@@ -62,12 +62,51 @@ def get_candidate_passwords(url):
 
     return list(dict.fromkeys(passwords))
 
-PIXELDRAIN_DOMAINS_RE = r'(?:pixeldrain\.(?:com|net|nl|biz|tech|dev|eu\.cc)|pixeldra\.in)'
+# >>> JD-SYNC: bunkr (generated from decrypter/BunkrAlbum.java; run helpers/jd_sync.py --apply)
 MAIN_BUNKR_DOMAIN = 'bunkr.si'
-DEAD_BUNKR_DOMAINS = {
-    'bunkr.black', 'bunkr.su', 'bunkr.ru', 'bunkr.is',
-    'bunkr.la', 'bunkr.se', 'bunkrr.su'
+BUNKR_ALBUM_DOMAINS = {
+    'bunkr.ac',
+    'bunkr.ax',
+    'bunkr.black',
+    'bunkr.cat',
+    'bunkr.ci',
+    'bunkr.cr',
+    'bunkr.cx',
+    'bunkr.es',
+    'bunkr.fi',
+    'bunkr.is',
+    'bunkr.la',
+    'bunkr.media',
+    'bunkr.ph',
+    'bunkr.pk',
+    'bunkr.ps',
+    'bunkr.red',
+    'bunkr.ru',
+    'bunkr.se',
+    'bunkr.si',
+    'bunkr.site',
+    'bunkr.sk',
+    'bunkr.su',
+    'bunkr.ws',
+    'bunkrr.ru',
+    'bunkrr.su',
+    'bunkrrr.org',
 }
+DEAD_BUNKR_DOMAINS = {
+    'bunkr.black',
+    'bunkr.is',
+    'bunkr.la',
+    'bunkr.ru',
+    'bunkr.se',
+    'bunkr.su',
+    'bunkrr.su',
+}
+# <<< JD-SYNC: bunkr
+
+# >>> JD-SYNC: pixeldrain (generated from hoster/PixeldrainCom.java; run helpers/jd_sync.py --apply)
+# eu.cc is this setup's own 6 GB-limit mirror, not a JDownloader domain
+PIXELDRAIN_DOMAINS_RE = '(?:pixeldra\\.in|pixeldrain\\.biz|pixeldrain\\.com|pixeldrain\\.dev|pixeldrain\\.net|pixeldrain\\.nl|pixeldrain\\.tech|pixeldrain\\.eu\\.cc)'
+# <<< JD-SYNC: pixeldrain
 
 def resolve_pixeldrain(url):
     list_match = re.search(rf'{PIXELDRAIN_DOMAINS_RE}/(?:l|api/list)/([a-zA-Z0-9_-]+)(?:(?:\?embed)?#item=(\d+))?', url)

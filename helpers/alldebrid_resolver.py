@@ -10,6 +10,10 @@ import urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
 
+# >>> JD-SYNC: alldebrid (generated from hoster/AllDebridCom.java; run helpers/jd_sync.py --apply)
+ALLDEBRID_API_BASE = 'https://api.alldebrid.com/v4.1'
+# <<< JD-SYNC: alldebrid
+
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
         sys.stdout.reconfigure(encoding='utf-8')
@@ -113,7 +117,7 @@ def unlock_link(link, api_key=None):
             post_params['password'] = pw
         data = urllib.parse.urlencode(post_params).encode('utf-8')
         req = urllib.request.Request(
-            'https://api.alldebrid.com/v4.1/link/unlock?agent=mpv',
+            f'{ALLDEBRID_API_BASE}/link/unlock?agent=mpv',
             data=data,
             headers=headers
         )
@@ -137,7 +141,7 @@ def unlock_link(link, api_key=None):
                         time.sleep(1.5)
                         poll_data = urllib.parse.urlencode({'id': delayed_id}).encode('utf-8')
                         poll_req = urllib.request.Request(
-                            'https://api.alldebrid.com/v4.1/link/delayed?agent=mpv',
+                            f'{ALLDEBRID_API_BASE}/link/delayed?agent=mpv',
                             data=poll_data,
                             headers=headers
                         )
@@ -164,7 +168,7 @@ def unlock_link(link, api_key=None):
                             'stream': best_stream.get('id')
                         }).encode('utf-8')
                         stream_req = urllib.request.Request(
-                            'https://api.alldebrid.com/v4.1/link/streaming?agent=mpv',
+                            f'{ALLDEBRID_API_BASE}/link/streaming?agent=mpv',
                             data=stream_data,
                             headers=headers
                         )

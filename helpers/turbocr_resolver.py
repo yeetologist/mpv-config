@@ -17,7 +17,15 @@ if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
 
 USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
 
-SUPPORTED_DOMAINS = {'turbo.cr', 'turbovid.cr', 'saint.to', 'saint2.su', 'saint2.cr'}
+# >>> JD-SYNC: saint (generated from hoster/SaintTo.java; run helpers/jd_sync.py --apply)
+SUPPORTED_DOMAINS = {
+    'saint.to',
+    'saint2.cr',
+    'saint2.su',
+    'turbo.cr',
+    'turbovid.cr',
+}
+# <<< JD-SYNC: saint
 
 def extract_domain_and_id(url):
     parsed = urllib.parse.urlparse(url)

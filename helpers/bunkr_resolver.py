@@ -15,20 +15,46 @@ if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     except Exception:
         pass
 
+# >>> JD-SYNC: bunkr (generated from decrypter/BunkrAlbum.java; run helpers/jd_sync.py --apply)
 MAIN_BUNKR_DOMAIN = 'bunkr.si'
-# Mirrors JDownloader's bunkr-family host list (decrypter/BunkrAlbum.java:68). The dead set
-# below is a copy of BunkrAlbum.getDeadDomains(); everything else is a live album mirror and
-# is kept as-is so its own redirect handling stays in charge.
 BUNKR_ALBUM_DOMAINS = {
-    MAIN_BUNKR_DOMAIN, 'bunkrr.su', 'bunkr.su', 'bunkr.ru', 'bunkr.is', 'bunkr.la', 'bunkrr.ru',
-    'bunkr.sk', 'bunkr.black', 'bunkr.cat', 'bunkr.media', 'bunkr.ac', 'bunkr.ws', 'bunkr.red',
-    'bunkr.site', 'bunkrrr.org', 'bunkr.fi', 'bunkr.ci', 'bunkr.ax', 'bunkr.se', 'bunkr.es',
-    'bunkr.ps', 'bunkr.pk', 'bunkr.ph', 'bunkr.cr', 'bunkr.cx',
+    'bunkr.ac',
+    'bunkr.ax',
+    'bunkr.black',
+    'bunkr.cat',
+    'bunkr.ci',
+    'bunkr.cr',
+    'bunkr.cx',
+    'bunkr.es',
+    'bunkr.fi',
+    'bunkr.is',
+    'bunkr.la',
+    'bunkr.media',
+    'bunkr.ph',
+    'bunkr.pk',
+    'bunkr.ps',
+    'bunkr.red',
+    'bunkr.ru',
+    'bunkr.se',
+    'bunkr.si',
+    'bunkr.site',
+    'bunkr.sk',
+    'bunkr.su',
+    'bunkr.ws',
+    'bunkrr.ru',
+    'bunkrr.su',
+    'bunkrrr.org',
 }
 DEAD_BUNKR_DOMAINS = {
-    'bunkr.black', 'bunkr.su', 'bunkr.ru', 'bunkr.is',
-    'bunkr.la', 'bunkr.se', 'bunkrr.su'
+    'bunkr.black',
+    'bunkr.is',
+    'bunkr.la',
+    'bunkr.ru',
+    'bunkr.se',
+    'bunkr.su',
+    'bunkrr.su',
 }
+# <<< JD-SYNC: bunkr
 MAINTENANCE_PATTERNS = (
     '/maintenance-vid.mp4',
     '/v/maintenance-kek-bunkr.webm',
@@ -202,6 +228,11 @@ def resolve_bunkr(url):
 
     return {'success': False, 'error': 'Could not extract Bunkr media stream'}
 
+def cli(target):
+    """Shared entry point for the script and the frozen resolver bundle."""
+    return run_with_deadline(lambda: resolve_bunkr(target), 30, 'Bunkr resolver')
+
+
 if __name__ == '__main__':
     target = sys.argv[1] if len(sys.argv) > 1 else 'https://bunkr.si/f/5hSMi7GLvkgPh'
-    print(json.dumps(run_with_deadline(lambda: resolve_bunkr(target), 30, 'Bunkr resolver')))
+    print(json.dumps(cli(target)))

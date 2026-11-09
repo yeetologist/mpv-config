@@ -179,7 +179,12 @@ def resolve(url_or_slug, host=None):
         detail = f' (landing page: {landing_error})' if landing_error else ''
         return {'success': False, 'error': f'Request failed: {e}{detail}'}
 
+def cli(target, host=None):
+    """Shared entry point for the script and the frozen resolver bundle."""
+    return run_with_deadline(lambda: resolve(target, host), 30, 'Filester resolver')
+
+
 if __name__ == '__main__':
     target = sys.argv[1] if len(sys.argv) > 1 else 'https://filester.gg/d/Ei9mUk3'
     host = sys.argv[2] if len(sys.argv) > 2 else None
-    print(json.dumps(run_with_deadline(lambda: resolve(target, host), 30, 'Filester resolver')))
+    print(json.dumps(cli(target, host)))

@@ -152,6 +152,11 @@ def resolve(url_or_cid):
     except Exception as e:
         return {'success': False, 'error': str(e)}
 
+def cli(target):
+    """Shared entry point for the script and the frozen resolver bundle."""
+    return run_with_deadline(lambda: resolve(target), 30, 'Gofile resolver')
+
+
 if __name__ == '__main__':
     cid = sys.argv[1] if len(sys.argv) > 1 else 'QGUaoZeo'
-    print(json.dumps(run_with_deadline(lambda: resolve(cid), 30, 'Gofile resolver')))
+    print(json.dumps(cli(cid)))

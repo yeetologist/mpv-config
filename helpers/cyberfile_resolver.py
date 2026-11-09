@@ -308,39 +308,122 @@ def run_proxy_daemon():
     threading.Thread(target=idle_watchdog, daemon=True).start()
     server.serve_forever()
 
-def ensure_proxy_daemon():
-    ping_url = f'http://{PROXY_HOST}:{PROXY_PORT}/ping?{PROXY_TOKEN_HEADER}={urllib.parse.quote(proxy_token())}'
-    try:
-        with urllib.request.urlopen(ping_url, timeout=0.3) as r:
-            if r.read() == b'pong':
-                return True
-    except Exception:
-        pass
+_skip_go_proxy = False
 
-    creationflags = 0
-    if sys.platform == 'win32':
-        creationflags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
 
-    try:
-        subprocess.Popen(
-            [sys.executable, os.path.abspath(__file__), '--proxy-daemon'],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            creationflags=creationflags,
-            close_fds=True
-        )
-    except Exception:
-        return False
+def proxy_daemon_candidates():
+    """Daemons to try, best first: the compiled Go proxy, then this file's own mode.
 
-    for _ in range(20):
-        time.sleep(0.05)
+    Both speak the same token contract. The Python fallback matters on locked-down hosts:
+    a per-process firewall (simplewall here) blocks a freshly built binary from dialling
+    out until it is allowlisted, so a Go daemon that starts but cannot reach the network
+    simply never answers /ping and the next candidate takes over.
+    """
+    candidates = []
+    bin_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bin', 'cyberfile-proxy.exe')
+    # A firewalled binary fails the upstream probe; do not pay its start-up twice per process.
+    if os.path.isfile(bin_path) and not _skip_go_proxy:
+        candidates.append([bin_path])
+    if getattr(sys, 'frozen', False):
+        # Frozen dispatcher: sys.executable is resolver.exe, which owns --proxy-daemon.
+        candidates.append([sys.executable, '--proxy-daemon'])
+    else:
+        candidates.append([sys.executable, os.path.abspath(__file__), '--proxy-daemon'])
+    return candidates
+
+
+def _proxy_ready(ping_url, attempts, delay):
+    for _ in range(attempts):
         try:
             with urllib.request.urlopen(ping_url, timeout=0.3) as r:
                 if r.read() == b'pong':
                     return True
         except Exception:
             pass
+        time.sleep(delay)
+    return False
+
+
+def _proxy_can_reach_upstream():
+    """One tiny real stream through the proxy: /ping alone proves nothing.
+
+    A per-process firewall (simplewall) lets the daemon bind and answer /ping while every
+    outbound dial fails with WSAEACCES, which surfaces only as a 502 on /stream. Probing
+    the actual path is what distinguishes "proxy up" from "proxy useful".
+    """
+    probe = (f'http://{PROXY_HOST}:{PROXY_PORT}/stream?url='
+             + urllib.parse.quote('https://cyberfile.me/', safe='')
+             + f'&{PROXY_TOKEN_HEADER}={urllib.parse.quote(proxy_token())}')
+    req = urllib.request.Request(probe, headers={'Range': 'bytes=0-0'})
+    try:
+        with urllib.request.urlopen(req, timeout=4) as r:
+            return int(getattr(r, 'status', 200)) < 500
+    except urllib.error.HTTPError as e:
+        return e.code < 500
+    except Exception:
+        return False
+
+
+def _kill_port_owner():
+    """Stop a daemon we did not spawn (e.g. a broken one left by an earlier run)."""
+    if sys.platform != 'win32':
+        return
+    try:
+        out = subprocess.run(['netstat', '-ano', '-p', 'TCP'], capture_output=True, text=True, timeout=10).stdout
+    except Exception:
+        return
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 5 and parts[0].upper() == 'TCP' and parts[1].endswith(f':{PROXY_PORT}'):
+            if parts[3].upper() == 'LISTENING':
+                try:
+                    subprocess.run(['taskkill', '/PID', parts[4], '/F'],
+                                   capture_output=True, timeout=10)
+                except Exception:
+                    pass
+
+
+def ensure_proxy_daemon():
+    ping_url = f'http://{PROXY_HOST}:{PROXY_PORT}/ping?{PROXY_TOKEN_HEADER}={urllib.parse.quote(proxy_token())}'
+    if _proxy_ready(ping_url, 1, 0):
+        if _proxy_can_reach_upstream():
+            return True
+        _kill_port_owner()
+        time.sleep(0.3)
+
+    creationflags = 0
+    if sys.platform == 'win32':
+        # DETACHED_PROCESS so the daemon outlives mpv; CREATE_NO_WINDOW is ignored when
+        # combined with it, and CREATE_NEW_PROCESS_GROUP keeps Ctrl+C from reaching it.
+        creationflags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+
+    for command in proxy_daemon_candidates():
+        proc = None
+        try:
+            proc = subprocess.Popen(
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=creationflags,
+                close_fds=True
+            )
+        except Exception:
+            continue
+        # The Go daemon binds instantly; the Python one needs interpreter startup.
+        if _proxy_ready(ping_url, 40, 0.05) and _proxy_can_reach_upstream():
+            return True
+        # Started but useless (firewalled binary, broken build): take it down, try the next.
+        global _skip_go_proxy
+        if os.path.basename(command[0]).lower() == 'cyberfile-proxy.exe':
+            _skip_go_proxy = True
+        try:
+            if proc and proc.poll() is None:
+                proc.kill()
+        except Exception:
+            pass
+        _kill_port_owner()
+        time.sleep(0.3)
     return False
 
 def resolve_cyberfile_file(url):

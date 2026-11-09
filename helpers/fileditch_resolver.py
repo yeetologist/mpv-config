@@ -156,6 +156,11 @@ def resolve_fileditch(url):
     detail = f' (plain fetch failed: {fetch_error})' if fetch_error else ''
     return {'success': False, 'error': f'Failed to solve FileDitch WebAssembly challenge{detail}'}
 
+def cli(target):
+    """Shared entry point for the script and the frozen resolver bundle."""
+    return run_with_deadline(lambda: resolve_fileditch(target), 75, 'FileDitch resolver')
+
+
 if __name__ == '__main__':
     target = sys.argv[1] if len(sys.argv) > 1 else ''
-    print(json.dumps(run_with_deadline(lambda: resolve_fileditch(target), 75, 'FileDitch resolver')))
+    print(json.dumps(cli(target)))

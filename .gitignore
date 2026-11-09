@@ -23,6 +23,12 @@ shaders/
 __pycache__/
 *.pyc
 
+# build artifacts: rebuild with helpers/build_exe.ps1 and
+# `go build -o helpers/bin/cyberfile-proxy.exe ./helpers/proxy`
+helpers/bin/
+nuitka-crash-report.xml
+nuitka-*.xml
+
 # mpv scratch artifacts
 temp_folder_*.m3u8
 *.m3u8
