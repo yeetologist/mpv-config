@@ -53,5 +53,17 @@ Auto-applied: Bunkr main/album/dead domains (both helpers), Saint domains, the P
 regex, the AllDebrid API base. Everything else — endpoints, regexes, status codes — is reported
 as a note for a human, because those need a diff read, not a sed.
 
-Cron (`mpv resolvers: JD mirror sync`, every 3 days at 21:30) runs `jd_sync_cron.py`: it pulls,
-applies, commits the change in this repo, and prints nothing when nothing moved.
+Cron (`mpv resolvers: JD mirror sync`, every 3 days at 21:30) is two stages:
+
+1. `scripts/jd_sync_cron.py` (job script, no LLM) — pull, apply the generated blocks, commit.
+2. an agent pass — reads the upstream plugin diff since the last `sync: JDownloader mirror <sha>`
+   commit and ports the behavioural changes a script cannot judge: endpoints, API versions,
+   regexes, status codes, headers, new domains. It writes with the streaming rules in mind
+   (no chunk limits, no premium gating, keep `_deadline` ceilings, JSON contract intact) and
+   treats **cdn.pixeldrain.eu.cc as non-negotiable** — playback never goes to pixeldrain.com,
+   which enforces the 6 GB limit. Each port is cited as `hoster/X.java:<line>` and verified
+   with `py_compile`, an mpv load test and a real resolver run before it commits.
+
+`scripts/jd_sync_monitor.py` (the job's monitor) hashes the twelve tracked plugin files plus the
+JD-SYNC blocks; identical output skips the agent entirely, so a day where the mirror bot commits
+but no plugin changed costs nothing and says nothing.
