@@ -525,6 +525,9 @@ def resolve_filester(url):
                 if not title_m:
                     title_m = re.search(r'>\s*([^<]*)\s*</h\d+>\s*<div[^>]*>\s*<span[^>]*>\s*Created', html)
                 if not title_m:
+                    # FilesterMeFolder.java:120 og:title fallback
+                    title_m = re.search(r"""<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']""", html, re.I) or re.search(r"""<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']""", html, re.I)
+                if not title_m:
                     title_m = re.search(r'<title>(.*?)</title>', html, re.I)
                 if title_m:
                     root_title = html_lib.unescape(title_m.group(1).split('|')[0]).strip()

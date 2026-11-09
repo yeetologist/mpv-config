@@ -6,6 +6,7 @@ import hashlib
 import subprocess
 import urllib.request
 import urllib.parse
+import urllib.error
 import http.cookiejar
 import html as html_lib
 
@@ -81,6 +82,10 @@ def resolve_fileditch(url):
             page_html = resp.read().decode('utf-8', errors='ignore')
             final_url = resp.geturl()
 
+        # Fast-fail on deleted/unreachable files (FileDitchCom.java:136-140)
+        if re.search(r'<h2>\s*File unreachable\s*</h2>', page_html, re.I) or re.search(r'>\s*This file has probably been removed', page_html, re.I):
+            return {'success': False, 'error': 'File unreachable or removed'}
+
         # Legacy SHA-256 PoW challenge handler if present (FileDitchCom.java)
         for _ in range(3):
             if 'pow_challenge' not in page_html:
@@ -137,6 +142,10 @@ def resolve_fileditch(url):
                 dllink = html_lib.unescape(m.group(1)).strip()
                 fname = urllib.parse.unquote(dllink.split('?')[0].rstrip('/').split('/')[-1])
                 return {'success': True, 'url': dllink, 'name': fname}
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return {'success': False, 'error': 'File not found (HTTP 404)'}
+        fetch_error = exc
     except Exception as exc:
         fetch_error = exc
 
