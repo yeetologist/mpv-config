@@ -311,6 +311,18 @@ def run_proxy_daemon():
 _skip_go_proxy = False
 
 
+def _is_compiled():
+    """True under Nuitka (it defines ``__compiled__``; ``sys.frozen`` is the PyInstaller flag)."""
+    return bool(getattr(sys, 'frozen', False)) or globals().get('__compiled__') is not None
+
+
+def _helpers_dir():
+    """Install location of the helpers; ``__file__`` is inside the Nuitka temp dir when frozen."""
+    if _is_compiled():
+        return os.path.join(os.environ.get('APPDATA', ''), 'mpv', 'helpers')
+    return os.path.dirname(os.path.abspath(__file__))
+
+
 def proxy_daemon_candidates():
     """Daemons to try, best first: the compiled Go proxy, then this file's own mode.
 
@@ -320,11 +332,11 @@ def proxy_daemon_candidates():
     simply never answers /ping and the next candidate takes over.
     """
     candidates = []
-    bin_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bin', 'cyberfile-proxy.exe')
+    bin_path = os.path.join(_helpers_dir(), 'bin', 'cyberfile-proxy.exe')
     # A firewalled binary fails the upstream probe; do not pay its start-up twice per process.
     if os.path.isfile(bin_path) and not _skip_go_proxy:
         candidates.append([bin_path])
-    if getattr(sys, 'frozen', False):
+    if _is_compiled():
         # Frozen dispatcher: sys.executable is resolver.exe, which owns --proxy-daemon.
         candidates.append([sys.executable, '--proxy-daemon'])
     else:

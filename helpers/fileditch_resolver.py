@@ -20,6 +20,23 @@ if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
 
 USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
 
+def _is_compiled():
+    """True under Nuitka (it defines ``__compiled__``; ``sys.frozen`` is the PyInstaller flag)."""
+    return bool(getattr(sys, 'frozen', False)) or globals().get('__compiled__') is not None
+
+
+def _helpers_dir():
+    """Where the sibling files really live.
+
+    Under Nuitka onefile ``__file__`` points into the extraction temp directory, which holds
+    only what was bundled - the Node helper is a data file next to the sources, so resolve it
+    from the install location instead.
+    """
+    if _is_compiled():
+        return os.path.join(os.environ.get('APPDATA', ''), 'mpv', 'helpers')
+    return os.path.dirname(os.path.abspath(__file__))
+
+
 def has_leading_zero_bits(digest_bytes, need):
     full = need >> 3
     rem = need & 7
@@ -125,7 +142,11 @@ def resolve_fileditch(url):
 
     # 2. Dynamic WebAssembly verification challenge (FileDitch September 2026 update)
     # Uses Playwright headless Chromium / Chrome to solve the canvas + WASM PoW challenge
-    js_helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fileditch_playwright_resolver.js')
+    js_helper = os.path.join(_helpers_dir(), 'fileditch_playwright_resolver.js')
+    if not os.path.exists(js_helper):
+        # Say so: without this the only symptom is the generic challenge message below.
+        return {'success': False,
+                'error': f'Playwright helper not found at {js_helper}; cannot solve the WASM challenge'}
     if os.path.exists(js_helper):
         try:
             res = subprocess.run(
