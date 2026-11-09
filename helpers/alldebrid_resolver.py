@@ -7,6 +7,9 @@ import urllib.request
 import urllib.error
 import urllib.parse
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _deadline import run as run_with_deadline
+
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
         sys.stdout.reconfigure(encoding='utf-8')
@@ -110,7 +113,7 @@ def unlock_link(link, api_key=None):
             post_params['password'] = pw
         data = urllib.parse.urlencode(post_params).encode('utf-8')
         req = urllib.request.Request(
-            'https://api.alldebrid.com/v4/link/unlock?agent=mpv',
+            'https://api.alldebrid.com/v4.1/link/unlock?agent=mpv',
             data=data,
             headers=headers
         )
@@ -130,11 +133,11 @@ def unlock_link(link, api_key=None):
                 delayed_id = d.get('delayed')
                 if delayed_id and not dl_link:
                     poll_start = time.time()
-                    while time.time() - poll_start < 12:
+                    while time.time() - poll_start < 6:
                         time.sleep(1.5)
                         poll_data = urllib.parse.urlencode({'id': delayed_id}).encode('utf-8')
                         poll_req = urllib.request.Request(
-                            'https://api.alldebrid.com/v4/link/delayed?agent=mpv',
+                            'https://api.alldebrid.com/v4.1/link/delayed?agent=mpv',
                             data=poll_data,
                             headers=headers
                         )
@@ -161,7 +164,7 @@ def unlock_link(link, api_key=None):
                             'stream': best_stream.get('id')
                         }).encode('utf-8')
                         stream_req = urllib.request.Request(
-                            'https://api.alldebrid.com/v4/link/streaming?agent=mpv',
+                            'https://api.alldebrid.com/v4.1/link/streaming?agent=mpv',
                             data=stream_data,
                             headers=headers
                         )
@@ -170,12 +173,12 @@ def unlock_link(link, api_key=None):
                                 s_res = json.loads(s_resp.read().decode('utf-8'))
                                 if s_res.get('status') == 'success':
                                     dl_link = s_res.get('data', {}).get('link')
-                        except Exception:
-                            pass
+                        except Exception as poll_err:
+                            last_error = f'delayed poll failed: {poll_err}'
 
                 if not dl_link:
                     if delayed_id:
-                        return {'success': False, 'error': f'AllDebrid is still caching this file (delayed id: {delayed_id}). Please retry in a few moments.'}
+                        return {'success': False, 'error': f'AllDebrid is still caching this file (delayed id: {delayed_id}); {last_error or "no poll result"}. Retry in a few moments.'}
                     return {'success': False, 'error': 'AllDebrid succeeded but returned no download link'}
 
                 # Prefer local WebDAV drives (W:, X: from Stream-Drive.ps1) for smooth streaming without AllDebrid 16-request rate limit
@@ -238,7 +241,7 @@ def main():
         sys.exit(1)
 
     url = sys.argv[1].strip()
-    result = unlock_link(url)
+    result = run_with_deadline(lambda: unlock_link(url), 45, 'AllDebrid resolver')
     print(json.dumps(result))
 
 if __name__ == '__main__':

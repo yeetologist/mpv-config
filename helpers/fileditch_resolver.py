@@ -9,6 +9,9 @@ import urllib.parse
 import http.cookiejar
 import html as html_lib
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _deadline import run as run_with_deadline
+
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
         sys.stdout.reconfigure(encoding='utf-8')
@@ -31,7 +34,7 @@ def has_leading_zero_bits(digest_bytes, need):
 
 def solve_proof_of_work(challenge, diff):
     prefix = f'{challenge}:'.encode('ascii')
-    max_iterations = 1 << min(diff + 8, 24)
+    max_iterations = 1 << min(diff + 8, 28)  # JD FileDitchCom.java:214
     for nonce in range(max_iterations):
         h = hashlib.sha256(prefix + str(nonce).encode('ascii')).digest()
         if has_leading_zero_bits(h, diff):
@@ -72,11 +75,23 @@ def resolve_fileditch(url):
             nonce = solve_proof_of_work(chal_m.group(1), int(diff_m.group(1)))
             if not nonce:
                 break
-            post_data = urllib.parse.urlencode({
+            # JDownloader submits the whole challenge form (`br.submitForm(pow)`), not just the
+            # three known fields: any extra hidden input the site adds would reject our POST.
+            fields = {
                 'pow_challenge': chal_m.group(1),
                 'pow_diff': diff_m.group(1),
-                'pow_nonce': nonce
-            }).encode('utf-8')
+                'pow_nonce': nonce,
+            }
+            form_m = re.search(r'<form\b[^>]*>(?:(?!</form>).)*?pow_challenge.*?</form>', page_html, re.S | re.I)
+            if form_m:
+                for tag in re.finditer(r'<input\b[^>]*>', form_m.group(0), re.I):
+                    name_m2 = re.search(r'name=["\']([^"\']+)["\']', tag.group(0), re.I)
+                    if not name_m2:
+                        continue
+                    value_m2 = re.search(r'value=["\']([^"\']*)["\']', tag.group(0), re.I)
+                    fields[name_m2.group(1)] = html_lib.unescape(value_m2.group(1)) if value_m2 else ''
+                fields['pow_nonce'] = nonce
+            post_data = urllib.parse.urlencode(fields).encode('utf-8')
             req = urllib.request.Request(
                 final_url,
                 data=post_data,
@@ -94,6 +109,7 @@ def resolve_fileditch(url):
                 return {'success': True, 'url': dllink, 'name': fname}
 
         # Check for direct <source> or download anchor
+        fetch_error = None
         for pat in (
             r'<source[^>]+src=["\'](https?://[^"\']+)["\']',
             r'<a[^>]+class=["\'][^"\']*btn-main[^"\']*["\'][^>]+href=["\'](https?://[^"\']+)["\']',
@@ -104,8 +120,8 @@ def resolve_fileditch(url):
                 dllink = html_lib.unescape(m.group(1)).strip()
                 fname = urllib.parse.unquote(dllink.split('?')[0].rstrip('/').split('/')[-1])
                 return {'success': True, 'url': dllink, 'name': fname}
-    except Exception:
-        pass
+    except Exception as exc:
+        fetch_error = exc
 
     # 2. Dynamic WebAssembly verification challenge (FileDitch September 2026 update)
     # Uses Playwright headless Chromium / Chrome to solve the canvas + WASM PoW challenge
@@ -118,17 +134,28 @@ def resolve_fileditch(url):
                 text=True,
                 timeout=40
             )
-            if res.returncode == 0 and res.stdout:
-                data = json.loads(res.stdout.strip())
-                if data.get('success') and data.get('url'):
-                    return data
-                elif data.get('error'):
-                    return {'success': False, 'error': data.get('error')}
+            # The JS helper prints its verdict as JSON and exits 1 when playwright-core is
+            # missing (fileditch_playwright_resolver.js:20-21), so never gate parsing on the
+            # exit code - otherwise the real reason is replaced by the generic message below.
+            data = None
+            if res.stdout:
+                try:
+                    data = json.loads(res.stdout.strip())
+                except ValueError:
+                    data = None
+            if data and data.get('success') and data.get('url'):
+                return data
+            if data and data.get('error'):
+                return {'success': False, 'error': f"Playwright resolver: {data.get('error')}"}
+            detail = (res.stderr or '').strip().splitlines()[-1:] or ['']
+            if detail[0]:
+                return {'success': False, 'error': f'Playwright resolver failed: {detail[0][:200]}'}
         except Exception as e:
             return {'success': False, 'error': f'Playwright resolver failed: {e}'}
 
-    return {'success': False, 'error': 'Failed to solve FileDitch WebAssembly challenge'}
+    detail = f' (plain fetch failed: {fetch_error})' if fetch_error else ''
+    return {'success': False, 'error': f'Failed to solve FileDitch WebAssembly challenge{detail}'}
 
 if __name__ == '__main__':
     target = sys.argv[1] if len(sys.argv) > 1 else ''
-    print(json.dumps(resolve_fileditch(target)))
+    print(json.dumps(run_with_deadline(lambda: resolve_fileditch(target), 75, 'FileDitch resolver')))

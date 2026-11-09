@@ -1,9 +1,13 @@
+import os
 import sys
 import re
 import json
 import html as html_lib
 import urllib.request
 import urllib.parse
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _deadline import run as run_with_deadline
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
@@ -38,7 +42,11 @@ def resolve_turbocr(url):
     domain, file_id = extract_domain_and_id(url)
     if not file_id:
         return {'success': False, 'error': f'Could not extract file ID from URL: {url}'}
+    substituted_from = None
     if domain not in SUPPORTED_DOMAINS:
+        # JD rewriteHost() maps every unsupported SaintTo-family host onto the main domain;
+        # keep that behaviour but report it so a dead mirror is visible in the player log.
+        substituted_from = domain
         domain = 'turbo.cr'
 
     # 1. Primary method: /api/sign?v=<id> (SaintTo.java lines 253-267)
@@ -102,7 +110,8 @@ def resolve_turbocr(url):
         except Exception:
             continue
 
-    return {'success': False, 'error': f'Failed to resolve media stream for turbo.cr ID {file_id}'}
+    note = f' ({substituted_from} is not a JDownloader-supported host, tried {domain})' if substituted_from else ''
+    return {'success': False, 'error': f'Failed to resolve media stream for turbo.cr ID {file_id}{note}'}
 
 def main():
     if len(sys.argv) < 2:
@@ -110,7 +119,7 @@ def main():
         sys.exit(1)
 
     url = sys.argv[1].strip()
-    result = resolve_turbocr(url)
+    result = run_with_deadline(lambda: resolve_turbocr(url), 30, 'Turbo.cr resolver')
     print(json.dumps(result))
 
 if __name__ == '__main__':

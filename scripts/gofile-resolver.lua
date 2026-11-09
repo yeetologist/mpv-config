@@ -9,18 +9,23 @@
 local mp = require 'mp'
 local utils = require 'mp.utils'
 
+local PYTHON = os.getenv("MPV_PYTHON") or "python"  -- override when `python` on PATH lacks pycryptodome
+
 local function get_token_file_path()
     return mp.command_native({"expand-path", "~~/gofile_token.txt"})
 end
+
+local TOKEN_TTL = 24 * 60 * 60  -- an anonymous gofile token is disposable; stop keeping it forever
 
 local function save_token(token)
     if not token or token == "" then return end
     local path = get_token_file_path()
     local f = io.open(path, "w")
     if f then
-        f:write(token)
+        -- token + issue time, so a stale one is ignored instead of persisted indefinitely
+        f:write(token .. "\n" .. os.time() .. "\n")
         f:close()
-        mp.msg.info("Gofile Resolver: Cached active accountToken to " .. path)
+        mp.msg.info("Gofile Resolver: Cached accountToken (24h lifetime)")
     end
 end
 
@@ -28,10 +33,17 @@ local function load_saved_token()
     local path = get_token_file_path()
     local f = io.open(path, "r")
     if f then
-        local token = f:read("*all")
+        local body = f:read("*all")
         f:close()
+        local token, stamp = (body or ""):match("([^%s]+)%s*(%d*)")
         if token and token ~= "" then
-            return token:gsub("%s+", "")
+            local issued = tonumber(stamp)
+            if issued and (os.time() - issued) > TOKEN_TTL then
+                mp.msg.info("Gofile Resolver: cached token expired, requesting a fresh one")
+                os.remove(path)
+                return nil
+            end
+            return token
         end
     end
     return nil
@@ -55,7 +67,7 @@ mp.add_hook("on_load", 10, function()
         else
             token = load_saved_token()
             if token then
-                mp.msg.info("Gofile Resolver: Using cached accountToken: " .. token:sub(1, 8) .. "...")
+                mp.msg.info("Gofile Resolver: Using cached accountToken")
             end
         end
 
@@ -91,7 +103,7 @@ mp.add_hook("on_load", 10, function()
             name = "subprocess",
             capture_stdout = true,
             capture_stderr = true,
-            args = {"python", helper_script, path}
+            args = {PYTHON, helper_script, path}
         })
 
         if res and res.status == 0 and res.stdout then

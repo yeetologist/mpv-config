@@ -12,6 +12,8 @@
 local mp = require 'mp'
 local utils = require 'mp.utils'
 
+local PYTHON = os.getenv("MPV_PYTHON") or "python"  -- override when `python` on PATH lacks pycryptodome
+
 local function is_turbocdn_direct(path)
     if not path or path == "" then return false end
     return path:match("^https?://[%w%.]*turbocdn%.st/") ~= nil
@@ -70,7 +72,7 @@ mp.add_hook("on_load", 10, function()
         name = "subprocess",
         capture_stdout = true,
         capture_stderr = true,
-        args = {"python", helper_script, path}
+        args = {PYTHON, helper_script, path}
     })
 
     if res and res.status == 0 and res.stdout and res.stdout ~= "" then
@@ -82,9 +84,11 @@ mp.add_hook("on_load", 10, function()
             local domain = data.domain or "turbo.cr"
             local ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
             mp.set_property("user-agent", ua)
+            -- JD downloads with Referer = the page URL (hoster/SaintTo.java:279-283);
+            -- a bare host Referer gets rejected by the CDN's hotlink check.
             mp.set_property_native("http-header-fields", {
                 "User-Agent: " .. ua,
-                "Referer: https://" .. domain .. "/"
+                "Referer: " .. path
             })
 
             mp.set_property("stream-open-filename", data.url)

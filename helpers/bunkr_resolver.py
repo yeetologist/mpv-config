@@ -1,9 +1,13 @@
+import os
 import sys
 import json
 import re
 import html as html_lib
 import urllib.request
 from urllib.parse import urlparse, quote
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _deadline import run as run_with_deadline
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
@@ -12,6 +16,15 @@ if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
         pass
 
 MAIN_BUNKR_DOMAIN = 'bunkr.si'
+# Mirrors JDownloader's bunkr-family host list (decrypter/BunkrAlbum.java:68). The dead set
+# below is a copy of BunkrAlbum.getDeadDomains(); everything else is a live album mirror and
+# is kept as-is so its own redirect handling stays in charge.
+BUNKR_ALBUM_DOMAINS = {
+    MAIN_BUNKR_DOMAIN, 'bunkrr.su', 'bunkr.su', 'bunkr.ru', 'bunkr.is', 'bunkr.la', 'bunkrr.ru',
+    'bunkr.sk', 'bunkr.black', 'bunkr.cat', 'bunkr.media', 'bunkr.ac', 'bunkr.ws', 'bunkr.red',
+    'bunkr.site', 'bunkrrr.org', 'bunkr.fi', 'bunkr.ci', 'bunkr.ax', 'bunkr.se', 'bunkr.es',
+    'bunkr.ps', 'bunkr.pk', 'bunkr.ph', 'bunkr.cr', 'bunkr.cx',
+}
 DEAD_BUNKR_DOMAINS = {
     'bunkr.black', 'bunkr.su', 'bunkr.ru', 'bunkr.is',
     'bunkr.la', 'bunkr.se', 'bunkrr.su'
@@ -22,6 +35,12 @@ MAINTENANCE_PATTERNS = (
     '/maintenance.mp4',
     '/maint.mp4'
 )
+
+def _fetch_page(url, ua):
+    req = urllib.request.Request(url, headers={'User-Agent': ua})
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        return resp.read().decode('utf-8', errors='ignore'), resp.geturl()
+
 
 def is_maintenance_url(url):
     if not url:
@@ -50,14 +69,16 @@ def encode_path_filename(path):
 def resolve_bunkr(url):
     ua = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
     url = rewrite_dead_bunkr_domain(url)
-    req = urllib.request.Request(url, headers={'User-Agent': ua})
 
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            html = resp.read().decode('utf-8', errors='ignore')
-            final_url = resp.geturl()
+        html, final_url = _fetch_page(url, ua)
     except Exception as e:
-        return {'success': False, 'error': f'Failed to fetch Bunkr page: {e}'}
+        # Mirror domains that no longer redirect: retry once on the canonical main domain.
+        main_url = urlparse(url)._replace(netloc=MAIN_BUNKR_DOMAIN).geturl()
+        try:
+            html, final_url = _fetch_page(main_url, ua)
+        except Exception as retry_err:
+            return {'success': False, 'error': f'Failed to fetch Bunkr page: {e} (main-domain retry via {MAIN_BUNKR_DOMAIN} failed: {retry_err})'}
 
     # Extract clean filename (Bunkr.java lines 195-210)
     name = None
@@ -183,4 +204,4 @@ def resolve_bunkr(url):
 
 if __name__ == '__main__':
     target = sys.argv[1] if len(sys.argv) > 1 else 'https://bunkr.si/f/5hSMi7GLvkgPh'
-    print(json.dumps(resolve_bunkr(target)))
+    print(json.dumps(run_with_deadline(lambda: resolve_bunkr(target), 30, 'Bunkr resolver')))

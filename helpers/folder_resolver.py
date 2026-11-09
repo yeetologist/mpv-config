@@ -12,6 +12,11 @@ import tempfile
 import base64
 import struct
 
+MAX_FOLDER_PAGES = 200  # hard ceiling; JD's own crawlers stop on content, not page count
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _deadline import run as run_with_deadline
+
 try:
     from Crypto.Cipher import AES
 except ImportError:
@@ -226,12 +231,19 @@ def resolve_gofile(url):
         except Exception:
             break
 
-        if res.get('status') != 'ok':
+        status = str(res.get('status') or '')
+        if status == 'error-notPremium':
+            return {'success': False, 'error': 'Gofile: premium account required for this link'}
+        if status != 'ok':
             if not files:
-                return {'success': False, 'error': f"Gofile status: {res.get('status')}"}
+                return {'success': False, 'error': f"Gofile status: {status}"}
             break
 
         data = res.get('data', {})
+        if data.get('canAccess') is False:
+            # JDownloader raises AccountRequiredException("Private link") here: the folder/file
+            # exists but this anonymous token may not list it.
+            return {'success': False, 'error': 'Gofile: private link - requires an account that owns or was granted access'}
         item_type = data.get('type')
         if not root_title:
             root_title = data.get('name') or f'Gofile {root_id}'
@@ -379,7 +391,7 @@ def resolve_bunkr(url):
                         'url': f'https://{final_host}/f/{slug}'
                     })
             next_page = page + 1
-            if new_items == 0 or f'page={next_page}' not in curr_html or page >= 20:
+            if new_items == 0 or f'page={next_page}' not in curr_html or page >= MAX_FOLDER_PAGES:
                 break
             page = next_page
             try:
@@ -422,7 +434,7 @@ def resolve_filester(url):
         visited_folders.add(folder_id)
 
         page = 1
-        while page <= 20:
+        while page <= MAX_FOLDER_PAGES:
             page_url = f'https://{domain}/f/{folder_id}' + (f'?page={page}' if page > 1 else '')
             req = urllib.request.Request(page_url)
             try:
@@ -709,11 +721,11 @@ def resolve_cyberfile(url):
             continue
         visited_nodes.add(node_id or '__root__')
 
-        for page in range(1, 21):
+        for page in range(1, MAX_FOLDER_PAGES + 1):
             post_data = urllib.parse.urlencode({
                 'pageType': page_type,
                 'nodeId': node_id,
-                'perPage': '500',
+                'perPage': '100',
                 'filterOrderBy': '',
                 'additionalParams[searchTerm]': '',
                 'additionalParams[filterUploadedDateRange]': '',
@@ -784,7 +796,7 @@ def resolve_cyberfile(url):
                     queue.append((page_type, sub_id, sub_name))
 
             total_pages_m = re.search(r'id=["\']rspTotalPages["\']\s+value=["\'](\d+)["\']', inner_html)
-            max_pages = max(1, int(total_pages_m.group(1))) if total_pages_m else 20
+            max_pages = max(1, int(total_pages_m.group(1))) if total_pages_m else MAX_FOLDER_PAGES
             if page >= max_pages or (new_on_page == 0 and subfolders_on_page == 0):
                 break
 
@@ -1021,11 +1033,40 @@ def resolve_alldebrid(url):
     files.sort(key=natural_sort_key)
     return {'success': True, 'is_folder': True, 'title': torrent_name, 'files': files}
 
+PLAYLIST_KEEP = 3          # keep the newest few for debugging, delete the rest
+PLAYLIST_MAX_AGE = 24 * 60 * 60
+
+
+def _prune_playlists(base_dir):
+    """Delete stale temp_folder_*.m3u8 files: nothing else ever removed them (46 had piled up)."""
+    try:
+        now = time.time()
+        found = []
+        for entry in os.scandir(base_dir):
+            if entry.is_file() and entry.name.startswith('temp_folder_') and entry.name.endswith('.m3u8'):
+                found.append(entry)
+        found.sort(key=lambda e: e.stat().st_mtime, reverse=True)
+        for index, entry in enumerate(found):
+            try:
+                if index >= PLAYLIST_KEEP or now - entry.stat().st_mtime > PLAYLIST_MAX_AGE:
+                    os.unlink(entry.path)
+            except OSError:
+                pass
+    except OSError:
+        pass
+
+
+def _m3u8_text(value):
+    """One playlist line: no CR/LF can survive, or an entry could inject a URL."""
+    return str(value or '').replace('\r', ' ').replace('\n', ' ').strip()
+
+
 def write_m3u8(playlist_info, output_path=None):
     if not output_path:
         base_dir = os.path.join(os.environ.get('APPDATA', ''), 'mpv') if os.environ.get('APPDATA') else tempfile.gettempdir()
         if not os.path.isdir(base_dir):
             base_dir = tempfile.gettempdir()
+        _prune_playlists(base_dir)
         output_path = os.path.join(base_dir, f'temp_folder_{int(time.time())}_{os.getpid()}.m3u8')
 
     with open(output_path, 'w', encoding='utf-8') as f:
@@ -1033,8 +1074,10 @@ def write_m3u8(playlist_info, output_path=None):
         folder_title = playlist_info.get('title', 'Folder Playlist')
         f.write(f'#PLAYLIST:{folder_title}\n')
         for item in playlist_info.get('files', []):
-            name = item.get('name', 'Unknown')
-            url = item.get('url', '')
+            name = _m3u8_text(item.get('name', 'Unknown')) or 'Unknown'
+            url = _m3u8_text(item.get('url', ''))
+            if not url:
+                continue
             f.write(f'#EXTINF:-1,{name}\n')
             f.write(f'{url}\n')
 
@@ -1048,25 +1091,26 @@ def main():
     url = sys.argv[1].strip()
     out_playlist = sys.argv[2].strip() if len(sys.argv) > 2 else None
 
-    result = None
-    if re.search(PIXELDRAIN_DOMAINS_RE, url, re.I):
-        result = resolve_pixeldrain(url)
-    elif 'gofile.io' in url:
-        result = resolve_gofile(url)
-    elif 'bunkr.' in url or 'bunkrr.' in url:
-        result = resolve_bunkr(url)
-    elif 'filester.' in url:
-        result = resolve_filester(url)
-    elif 'mega.nz' in url or 'mega.co.nz' in url:
-        result = resolve_mega(url)
-    elif 'cyberfile.me' in url or 'cyberfile.su' in url:
-        result = resolve_cyberfile(url)
-    elif re.search(TURBOCR_DOMAINS_RE, url, re.I) and '/a/' in url:
-        result = resolve_turbocr(url)
-    elif '/getmagnet/' in url.lower():
-        result = resolve_alldebrid(url)
-    else:
-        result = {'success': False, 'error': f'Unsupported folder hoster: {url}'}
+    def _dispatch():
+        if re.search(PIXELDRAIN_DOMAINS_RE, url, re.I):
+            return resolve_pixeldrain(url)
+        if 'gofile.io' in url:
+            return resolve_gofile(url)
+        if 'bunkr.' in url or 'bunkrr.' in url:
+            return resolve_bunkr(url)
+        if 'filester.' in url:
+            return resolve_filester(url)
+        if 'mega.nz' in url or 'mega.co.nz' in url:
+            return resolve_mega(url)
+        if 'cyberfile.me' in url or 'cyberfile.su' in url:
+            return resolve_cyberfile(url)
+        if re.search(TURBOCR_DOMAINS_RE, url, re.I) and '/a/' in url:
+            return resolve_turbocr(url)
+        if '/getmagnet/' in url.lower():
+            return resolve_alldebrid(url)
+        return {'success': False, 'error': f'Unsupported folder hoster: {url}'}
+
+    result = run_with_deadline(_dispatch, 180, 'Folder resolver')
 
     if result.get('success') and result.get('is_folder') and result.get('files'):
         m3u_file = write_m3u8(result, out_playlist)

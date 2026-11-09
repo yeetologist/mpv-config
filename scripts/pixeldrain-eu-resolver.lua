@@ -1,7 +1,9 @@
 -- pixeldrain-eu-resolver.lua
--- Automatically redirects Pixeldrain single-file URLs to cdn.pixeldrain.eu.cc
--- Supports all JDownloader 2 Pixeldrain domains:
--- pixeldrain.com, pixeldrain.net, pixeldra.in, pixeldrain.nl, pixeldrain.biz, pixeldrain.tech, pixeldrain.dev, pixeldrain.eu.cc
+-- Routes Pixeldrain single-file URLs through cdn.pixeldrain.eu.cc, a community mirror used here
+-- deliberately: it lifts Pixeldrain's 6 GB per-file download limit. It is NOT a JDownloader
+-- domain - hoster/PixeldrainCom.java:94 only knows pixeldrain.com/.net/.nl/.biz/.tech/.dev and
+-- pixeldra.in - so treat eu.cc as this setup's own dependency, not as JD parity.
+-- Official domains handled: pixeldrain.com/.net/.nl/.biz/.tech/.dev/.eu.cc and pixeldra.in.
 -- Preserves direct /api/filesystem/ URLs (which stream without speed limits per PixeldrainCom.java:196)
 -- Resolves cdn.pixeldrain.eu.cc 302 redirects to direct storage nodes so FFmpeg keeps HTTP Range headers
 
@@ -58,23 +60,37 @@ mp.add_hook("on_load", 10, function()
     if path:match("^https?://cdn%.pixeldrain%.eu%.cc/") then
         mp.msg.info("Pixeldrain EU: Resolving direct storage node for " .. path)
 
+        -- curl.exe with a hard deadline: an unreachable mirror must not hang on_load forever,
+        -- and a missing/denied curl.exe has to be visible instead of silently leaving the
+        -- redirecting URL in place (mpv follows it, so playback still works - just without the
+        -- resolved node).
         local res = mp.command_native({
             name = "subprocess",
             capture_stdout = true,
+            capture_stderr = true,
             args = {
-                "curl.exe", "-s", "-I",
+                "curl.exe", "-s", "-I", "--max-time", "20", "--retry", "1",
                 "-A", ua,
                 "-e", "https://pixeldrain.com/",
                 path
             }
         })
 
-        if res and res.stdout then
-            local location = res.stdout:match("[Ll]ocation:%s*(https?://[^\r\n]+)")
-            if location and location:find("pixeldrain%.eu%.cc") then
-                mp.msg.info("Pixeldrain EU: Resolved direct node -> " .. location)
-                mp.set_property("stream-open-filename", location)
-            end
+        if not res or res.status ~= 0 then
+            mp.msg.warn("Pixeldrain EU: curl.exe failed (" ..
+                tostring(res and (res.error_string or res.status) or "no result") ..
+                "); keeping the cdn.pixeldrain.eu.cc URL and letting mpv follow the redirect")
+            return
+        end
+
+        local location = (res.stdout or ""):match("[Ll]ocation:%s*(https?://[^\r\n]+)")
+        if location and location:find("pixeldrain%.eu%.cc") then
+            mp.msg.info("Pixeldrain EU: Resolved direct node -> " .. location)
+            mp.set_property("stream-open-filename", location)
+        elseif location then
+            mp.msg.warn("Pixeldrain EU: unexpected redirect host, keeping mirror URL: " .. location)
+        else
+            mp.msg.info("Pixeldrain EU: no redirect to resolve, streaming the mirror URL directly")
         end
     end
 end)

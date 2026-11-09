@@ -2,6 +2,7 @@
 cookies.json
 cookies.txt
 gofile_token.txt
+cyberfile_proxy.token
 passwords.txt
 dnsproxy.conf
 *.token

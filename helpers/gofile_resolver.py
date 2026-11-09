@@ -7,6 +7,9 @@ import urllib.request
 import urllib.parse
 import json
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _deadline import run as run_with_deadline
+
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
         sys.stdout.reconfigure(encoding='utf-8')
@@ -110,12 +113,19 @@ def resolve(url_or_cid):
                 break
 
         if not res or res.get('status') != 'ok':
-            pw_status = str(res.get('data', {}).get('passwordStatus', '')).lower() if res else ''
-            if 'password' in pw_status or (res and 'password' in str(res.get('status', '')).lower()):
+            status = str((res or {}).get('status') or '')
+            pw_status = str((res or {}).get('data', {}).get('passwordStatus', '')).lower()
+            if 'password' in pw_status or 'password' in status.lower():
                 return {'success': False, 'error': 'Password required for this Gofile. Append #password=... or add to mpv/passwords.txt'}
-            return {'success': False, 'error': f"Gofile API status: {res.get('status') if res else 'Unknown'}"}
+            if status == 'error-notPremium':
+                return {'success': False, 'error': 'Gofile: premium account required for this link'}
+            return {'success': False, 'error': f"Gofile API status: {status or 'Unknown'}"}
 
         item = res.get('data', {})
+        if item.get('canAccess') is False:
+            # JDownloader throws AccountRequiredException("Private link") here
+            # (GoFileIoCrawler.java:126); without this the folder just looks empty.
+            return {'success': False, 'error': 'Gofile: private link - requires an account that owns or was granted access'}
         if item.get('type') == 'folder':
             children = item.get('children', {})
             for cid, child in children.items():
@@ -144,4 +154,4 @@ def resolve(url_or_cid):
 
 if __name__ == '__main__':
     cid = sys.argv[1] if len(sys.argv) > 1 else 'QGUaoZeo'
-    print(json.dumps(resolve(cid)))
+    print(json.dumps(run_with_deadline(lambda: resolve(cid), 30, 'Gofile resolver')))

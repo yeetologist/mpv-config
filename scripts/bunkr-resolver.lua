@@ -8,6 +8,8 @@
 local mp = require 'mp'
 local utils = require 'mp.utils'
 
+local PYTHON = os.getenv("MPV_PYTHON") or "python"  -- override when `python` on PATH lacks pycryptodome
+
 mp.add_hook("on_load", 10, function()
     local path = mp.get_property("path")
     if not path then return end
@@ -26,7 +28,7 @@ mp.add_hook("on_load", 10, function()
             name = "subprocess",
             capture_stdout = true,
             capture_stderr = true,
-            args = {"python", helper_script, path}
+            args = {PYTHON, helper_script, path}
         })
 
         if res and res.status == 0 and res.stdout then

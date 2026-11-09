@@ -12,6 +12,8 @@
 local mp = require 'mp'
 local utils = require 'mp.utils'
 
+local PYTHON = os.getenv("MPV_PYTHON") or "python"  -- override when `python` on PATH lacks pycryptodome
+
 local function is_pixeldrain_host(path)
     return path:match("^https?://[%w%.]*pixeldrain%.[%a%.]+/")
         or path:match("^https?://[%w%.]*pixeldra%.in/")
@@ -92,7 +94,7 @@ mp.add_hook("on_load", 5, function()
         name = "subprocess",
         capture_stdout = true,
         capture_stderr = true,
-        args = {"python", helper_script, path}
+        args = {PYTHON, helper_script, path}
     })
 
     if res and res.status == 0 and res.stdout and res.stdout ~= "" then
@@ -103,7 +105,8 @@ mp.add_hook("on_load", 5, function()
                 local token_file = mp.command_native({"expand-path", "~~/gofile_token.txt"})
                 local f = io.open(token_file, "w")
                 if f then
-                    f:write(data.token)
+                    -- token + issue time (see gofile-resolver.lua); never kept indefinitely
+                    f:write(data.token .. "\n" .. os.time() .. "\n")
                     f:close()
                 end
             end

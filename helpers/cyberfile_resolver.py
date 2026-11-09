@@ -12,6 +12,12 @@ import urllib.parse
 import urllib.error
 import http.client
 import http.cookiejar
+import hmac
+import secrets
+import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _deadline import run as run_with_deadline
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
@@ -23,6 +29,43 @@ if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
 USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
 PROXY_HOST = '127.0.0.1'
 PROXY_PORT = 29481
+# The proxy is reachable by anything on this machine (and by any page that can talk to
+# localhost), so every request must carry the token minted at spawn time, and the only
+# hosts it will fetch are Cyberfile storage nodes. Without both, `?url=` made it an open
+# proxy / SSRF primitive into localhost and the LAN.
+PROXY_TOKEN_DIR = os.path.join(os.environ.get('APPDATA') or tempfile.gettempdir(), 'mpv')
+PROXY_TOKEN_PATH = os.path.join(PROXY_TOKEN_DIR, 'cyberfile_proxy.token')
+PROXY_TOKEN_HEADER = 'token'
+ALLOWED_UPSTREAM_SUFFIXES = ('cyberfile.me', 'cyberfile.su')
+
+
+def proxy_token():
+    """Read (or mint) this machine's proxy token, kept user-only in the temp dir."""
+    try:
+        with open(PROXY_TOKEN_PATH, 'r', encoding='utf-8') as f:
+            token = f.read().strip()
+        if token:
+            return token
+    except OSError:
+        pass
+    token = secrets.token_hex(16)
+    try:
+        fd = os.open(PROXY_TOKEN_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            f.write(token)
+    except OSError:
+        pass
+    return token
+
+
+def is_allowed_upstream(hostname):
+    host = (hostname or '').lower().rstrip('.')
+    return any(host == suffix or host.endswith('.' + suffix) for suffix in ALLOWED_UPSTREAM_SUFFIXES)
+
+
+def token_matches(supplied):
+    expected = proxy_token()
+    return bool(expected) and hmac.compare_digest(str(supplied or ''), expected)
 
 def get_candidate_passwords(url):
     passwords = []
@@ -104,7 +147,11 @@ class CyberfileSerialProxyHandler(BaseHTTPRequestHandler):
         global _last_activity
         _last_activity = time.time()
 
-        if self.path == '/ping':
+        if self.path.startswith('/ping'):
+            ping_qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            if not token_matches((ping_qs.get(PROXY_TOKEN_HEADER) or [''])[0]):
+                self.send_error(403, 'bad or missing proxy token')
+                return
             body = b'pong'
             self.send_response(200)
             self.send_header('Content-Type', 'text/plain')
@@ -120,9 +167,15 @@ class CyberfileSerialProxyHandler(BaseHTTPRequestHandler):
             return
 
         qs = urllib.parse.parse_qs(parsed.query)
+        if not token_matches((qs.get(PROXY_TOKEN_HEADER) or [''])[0]):
+            self.send_error(403, 'bad or missing proxy token')
+            return
         target_url = (qs.get('url') or [None])[0]
         if not target_url:
             self.send_error(400)
+            return
+        if not is_allowed_upstream(urllib.parse.urlparse(target_url).hostname):
+            self.send_error(403, 'upstream host not allowed')
             return
 
         # 1. Immediately abort any previous upstream connection (e.g. FFmpeg's old_hd)
@@ -249,14 +302,14 @@ def run_proxy_daemon():
     def idle_watchdog():
         while True:
             time.sleep(60)
-            if time.time() - _last_activity > 1800:
+            if time.time() - _last_activity > 600:
                 os._exit(0)
 
     threading.Thread(target=idle_watchdog, daemon=True).start()
     server.serve_forever()
 
 def ensure_proxy_daemon():
-    ping_url = f'http://{PROXY_HOST}:{PROXY_PORT}/ping'
+    ping_url = f'http://{PROXY_HOST}:{PROXY_PORT}/ping?{PROXY_TOKEN_HEADER}={urllib.parse.quote(proxy_token())}'
     try:
         with urllib.request.urlopen(ping_url, timeout=0.3) as r:
             if r.read() == b'pong':
@@ -460,7 +513,8 @@ def resolve_cyberfile_file(url):
     # 7. Route through local single-connection serializer proxy to prevent FFmpeg seek 429s
     final_play_url = stream_url
     if ensure_proxy_daemon():
-        final_play_url = f'http://{PROXY_HOST}:{PROXY_PORT}/stream?url={urllib.parse.quote(stream_url, safe="")}'
+        final_play_url = (f'http://{PROXY_HOST}:{PROXY_PORT}/stream?url={urllib.parse.quote(stream_url, safe="")}'
+                          f'&{PROXY_TOKEN_HEADER}={urllib.parse.quote(proxy_token())}')
 
     return {
         'success': True,
@@ -480,7 +534,7 @@ def main():
         sys.exit(1)
 
     target_url = sys.argv[1].strip()
-    result = resolve_cyberfile_file(target_url)
+    result = run_with_deadline(lambda: resolve_cyberfile_file(target_url), 90, 'Cyberfile resolver')
     print(json.dumps(result))
 
 if __name__ == '__main__':

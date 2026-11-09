@@ -10,6 +10,9 @@ import urllib.parse
 from urllib.parse import urlparse, quote, unquote
 import http.cookiejar
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _deadline import run as run_with_deadline
+
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
         sys.stdout.reconfigure(encoding='utf-8')
@@ -108,6 +111,7 @@ def resolve(url_or_slug, host=None):
     passwords = get_candidate_passwords(raw_url)
 
     # 1. Fetch landing page to check for password protection
+    landing_error = None
     try:
         with opener.open(page_url, timeout=10) as p_resp:
             landing_html = p_resp.read().decode('utf-8', 'ignore')
@@ -125,8 +129,9 @@ def resolve(url_or_slug, host=None):
                     'error': 'Incorrect password entered'
                 }
     except Exception as e:
-        # If landing page fails, continue to API
-        pass
+        # Landing page may simply be redundant; the API call below is the real path. Keep the
+        # reason anyway so a failure there can name it instead of a bare generic message.
+        landing_error = e
 
     # 2. Build public v2 download API request (FilesterMe.java lines 178-194)
     api_url = f'https://{host}/v2/api/public/download'
@@ -171,9 +176,10 @@ def resolve(url_or_slug, host=None):
             return {'success': False, 'error': 'Password required or forbidden (HTTP 403)'}
         return {'success': False, 'error': f'HTTP Error {e.code}: {e.reason}'}
     except Exception as e:
-        return {'success': False, 'error': f'Request failed: {e}'}
+        detail = f' (landing page: {landing_error})' if landing_error else ''
+        return {'success': False, 'error': f'Request failed: {e}{detail}'}
 
 if __name__ == '__main__':
     target = sys.argv[1] if len(sys.argv) > 1 else 'https://filester.gg/d/Ei9mUk3'
     host = sys.argv[2] if len(sys.argv) > 2 else None
-    print(json.dumps(resolve(target, host)))
+    print(json.dumps(run_with_deadline(lambda: resolve(target, host), 30, 'Filester resolver')))

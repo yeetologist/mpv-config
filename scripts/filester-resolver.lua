@@ -6,6 +6,8 @@
 local mp = require 'mp'
 local utils = require 'mp.utils'
 
+local PYTHON = os.getenv("MPV_PYTHON") or "python"  -- override when `python` on PATH lacks pycryptodome
+
 mp.add_hook("on_load", 10, function()
     local path = mp.get_property("path")
     if not path then return end
@@ -20,13 +22,19 @@ mp.add_hook("on_load", 10, function()
             name = "subprocess",
             capture_stdout = true,
             capture_stderr = true,
-            args = {"python", helper_script, path}
+            args = {PYTHON, helper_script, path}
         })
 
         if res and res.status == 0 and res.stdout then
             local data = utils.parse_json(res.stdout)
             if data and data.success and data.url then
                 mp.msg.info("Filester Resolver: Successfully resolved stream -> " .. data.url)
+                local ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36"
+                mp.set_property("user-agent", ua)
+                mp.set_property_native("http-header-fields", {
+                    "User-Agent: " .. ua,
+                    "Referer: " .. path
+                })
                 mp.set_property("stream-open-filename", data.url)
                 if data.name and data.name ~= "" then
                     mp.set_property("force-media-title", data.name)
