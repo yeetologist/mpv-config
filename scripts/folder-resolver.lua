@@ -1,0 +1,139 @@
+-- folder-resolver.lua
+-- Automatically resolves multi-file folders, lists, and albums into MPV playlists
+-- Runs at priority 5 so folders are expanded before single-file hooks run
+-- Supports (JDownloader 2 parity):
+-- 1. Pixeldrain Lists & Filesystems: pixeldrain.(com|net|nl|biz|tech|dev|eu.cc)/l/<id>, /d/<path>, pixeldra.in/...
+-- 2. Gofile Folders: gofile.io/d/<id>, gofile.io/?c=<id>, gofile.io/#download#<id>
+-- 3. Bunkr Albums: bunkr.*/a/<album_id>, bunkrr.*/a/<album_id>
+-- 4. Filester Folders: filester.(me|si|sh|gg)/f/<folder_id>
+-- 5. Mega Folders: mega.(nz|co.nz)/folder/<id>#<key>[/folder/<sub_id>], mega.nz/#F!<id>!<key>
+-- 6. Cyberfile Shared & Folders: cyberfile.(me|su)/shared/<id>, cyberfile.(me|su)/folder/<id>
+
+local mp = require 'mp'
+local utils = require 'mp.utils'
+
+local function is_pixeldrain_host(path)
+    return path:match("^https?://[%w%.]*pixeldrain%.[%a%.]+/")
+        or path:match("^https?://[%w%.]*pixeldra%.in/")
+end
+
+local function is_folder_url(path)
+    if not path or path == "" then return false end
+
+    -- Pixeldrain lists or directory trees (/l/, /api/list/, /d/, /filesystem/)
+    if is_pixeldrain_host(path) then
+        if path:match("/l/[%w%-_]+")
+            or path:match("/api/list/[%w%-_]+")
+            or path:match("/d/[%w%-_]+")
+            or path:match("/filesystem/[%w%-_]+") then
+            return true
+        end
+    end
+
+    -- Gofile folders / content IDs (/d/, /?c=, /#download#)
+    if path:match("^https?://[%w%.]*gofile%.io/d/[%w%-_]+")
+        or path:match("^https?://[%w%.]*gofile%.io/%?c=[%w%-_]+")
+        or path:match("^https?://[%w%.]*gofile%.io/#download#[%w%-_]+") then
+        return true
+    end
+
+    -- Bunkr albums
+    if path:match("^https?://[%w%.]*bunkr%..-/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*bunkrr%..-/a/[%w%-_]+") then
+        return true
+    end
+
+    -- Filester folders
+    if path:match("^https?://[%w%.]*filester%..-/f/[%w%-_]+") then
+        return true
+    end
+
+    -- Mega folders (excluding individual file links inside folders)
+    if (path:match("^https?://[%w%.]*mega%.[%a%.]+/folder/[%w%-_]+#[%w%-_]+")
+        or path:match("^https?://[%w%.]*mega%.[%a%.]+/#F%![%w%-_]+%![%w%-_]+")) then
+        if not path:match("/file/") then
+            return true
+        end
+    end
+
+    -- Cyberfile folders and shared links
+    if (path:match("^https?://[%w%.]*cyberfile%.me/shared/[%w%-_]+")
+        or path:match("^https?://[%w%.]*cyberfile%.su/shared/[%w%-_]+")
+        or path:match("^https?://[%w%.]*cyberfile%.me/folder/[%w%-_]+")
+        or path:match("^https?://[%w%.]*cyberfile%.su/folder/[%w%-_]+")) then
+        return true
+    end
+
+    -- turbo.cr / SaintTo albums (/a/<album_id>)
+    if (path:match("^https?://[%w%.]*turbo%.cr/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*turbovid%.cr/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*saint%.to/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*saint2%.su/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*saint2%.cr/a/[%w%-_]+")) then
+        return true
+    end
+
+    -- AllDebrid magnet folders (/getMagnet/<id>)
+    if path:match("^https?://[%w%.]*alldebrid%.[%a%.]+/getMagnet/%d+") then
+        return true
+    end
+
+    return false
+end
+
+mp.add_hook("on_load", 5, function()
+    local path = mp.get_property("path")
+    if not path or not is_folder_url(path) then return end
+
+    mp.msg.info("Folder Resolver: Intercepting album/folder link -> " .. path)
+
+    local helper_script = mp.command_native({"expand-path", "~~/helpers/folder_resolver.py"})
+    local res = mp.command_native({
+        name = "subprocess",
+        capture_stdout = true,
+        capture_stderr = true,
+        args = {"python", helper_script, path}
+    })
+
+    if res and res.status == 0 and res.stdout and res.stdout ~= "" then
+        local data = utils.parse_json(res.stdout)
+        if data and data.success then
+            -- Cache Gofile token if issued
+            if data.token and data.token ~= "" then
+                local token_file = mp.command_native({"expand-path", "~~/gofile_token.txt"})
+                local f = io.open(token_file, "w")
+                if f then
+                    f:write(data.token)
+                    f:close()
+                end
+            end
+
+            if data.is_folder and data.playlist_file then
+                mp.msg.info("Folder Resolver: Successfully resolved folder -> '" .. tostring(data.title) .. "' (" .. tostring(data.count) .. " files)")
+                mp.set_property_bool("ytdl", false)
+                if path:match("cyberfile%.") then
+                    mp.set_property_bool("prefetch-playlist", false)
+                end
+                mp.commandv("loadlist", data.playlist_file, "replace")
+                mp.osd_message("📂 " .. tostring(data.title) .. " (" .. tostring(data.count) .. " videos)", 3)
+                return
+            elseif not data.is_folder and data.files and #data.files > 0 then
+                -- Single file inside Gofile / Pixeldrain
+                local file = data.files[1]
+                mp.msg.info("Folder Resolver: Single file resolved -> " .. file.url)
+                mp.set_property_bool("ytdl", false)
+                mp.set_property("stream-open-filename", file.url)
+                if file.name then
+                    mp.set_property("force-media-title", file.name)
+                end
+                return
+            end
+        elseif data and data.error then
+            mp.msg.warn("Folder Resolver: " .. tostring(data.error))
+            mp.osd_message("⚠ Folder: " .. tostring(data.error), 4)
+            return
+        end
+    end
+
+    mp.msg.warn("Folder Resolver: Could not extract folder contents for " .. path .. ": " .. (res and res.stderr or "unknown error"))
+end)

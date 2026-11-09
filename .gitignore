@@ -1,0 +1,39 @@
+# Credentials and tokens — never version these.
+cookies.json
+cookies.txt
+gofile_token.txt
+passwords.txt
+dnsproxy.conf
+*.token
+auth.json
+.env
+
+# Machine state / logs / generated data
+*.log
+*.log.bak
+test_debug.log
+mpvHistory.log*
+tmp/
+watch_later/
+history_archive/
+backup/
+git/
+shaders/
+__pycache__/
+*.pyc
+
+# mpv scratch artifacts
+temp_folder_*.m3u8
+*.m3u8
+test_debug*
+*.bak
+*.orig
+*.rej
+
+# editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+# embedded third-party git checkout (mpv file-browser script)
+scripts/file-browser/

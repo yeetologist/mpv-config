@@ -1,0 +1,487 @@
+import sys
+import os
+import re
+import time
+import json
+import socket
+import threading
+import subprocess
+import html as html_lib
+import urllib.request
+import urllib.parse
+import urllib.error
+import http.client
+import http.cookiejar
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+
+USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
+PROXY_HOST = '127.0.0.1'
+PROXY_PORT = 29481
+
+def get_candidate_passwords(url):
+    passwords = []
+    # 1. From URL fragment / query: #password=secret or ?password=secret or #secret
+    m = re.search(r'[#&]password=([^&#]+)', url, re.I)
+    if m:
+        passwords.append(urllib.parse.unquote(m.group(1)))
+    else:
+        parsed = urllib.parse.urlparse(url)
+        frag = parsed.fragment
+        if frag and not frag.startswith('fileId=') and not frag.startswith('mpv'):
+            passwords.append(urllib.parse.unquote(frag))
+
+    # 2. From mpv/passwords.txt
+    pw_file = os.path.join(os.environ.get('APPDATA', ''), 'mpv', 'passwords.txt')
+    if os.path.exists(pw_file):
+        try:
+            with open(pw_file, 'r', encoding='utf-8', errors='ignore') as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith('#'):
+                        continue
+                    if ':' in line:
+                        prefix, pw = line.split(':', 1)
+                        if prefix.lower() in url.lower():
+                            passwords.append(pw.strip())
+                    else:
+                        passwords.append(line)
+        except Exception:
+            pass
+
+    return list(dict.fromkeys(passwords))
+
+# --- Single-Connection Upstream Serializer Proxy ---
+# FFmpeg's libavformat/http.c (http_seek_internal) opens a new HTTP connection BEFORE closing
+# the old connection (old_hd). Because Cyberfile storage nodes (p1.cyberfile.me) enforce
+# limit_conn=1 per IP (CyberfileSu.java: getMaxChunks=1), overlapping connections during MP4
+# moov-atom end-of-file seeks or user timeline scrubs trigger HTTP 429 Too Many Requests.
+# This proxy forcibly closes the active upstream socket before opening the new range request.
+
+_state_lock = threading.Lock()
+_upstream_lock = threading.Lock()
+_active_gen = 0
+_active_conns = []
+_last_activity = time.time()
+
+def _abort_active_upstreams():
+    global _active_gen, _active_conns
+    with _state_lock:
+        _active_gen += 1
+        gen = _active_gen
+        conns = list(_active_conns)
+        _active_conns.clear()
+    for conn, resp in conns:
+        try:
+            if resp and getattr(resp, 'fp', None):
+                resp.fp.close()
+        except Exception:
+            pass
+        try:
+            if conn and getattr(conn, 'sock', None):
+                conn.sock.shutdown(socket.SHUT_RDWR)
+        except Exception:
+            pass
+        try:
+            if conn:
+                conn.close()
+        except Exception:
+            pass
+    return gen
+
+class CyberfileSerialProxyHandler(BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+
+    def log_message(self, format, *args):
+        pass
+
+    def do_GET(self):
+        global _last_activity
+        _last_activity = time.time()
+
+        if self.path == '/ping':
+            body = b'pong'
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/plain')
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Connection', 'close')
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        parsed = urllib.parse.urlparse(self.path)
+        if parsed.path != '/stream':
+            self.send_error(404)
+            return
+
+        qs = urllib.parse.parse_qs(parsed.query)
+        target_url = (qs.get('url') or [None])[0]
+        if not target_url:
+            self.send_error(400)
+            return
+
+        # 1. Immediately abort any previous upstream connection (e.g. FFmpeg's old_hd)
+        my_gen = _abort_active_upstreams()
+
+        target_parsed = urllib.parse.urlparse(target_url)
+        host = target_parsed.netloc
+        path_and_query = target_parsed.path + ('?' + target_parsed.query if target_parsed.query else '')
+        range_hdr = self.headers.get('Range')
+
+        # 2. Serialize upstream connection creation so p1.cyberfile.me never sees >1 connection
+        with _upstream_lock:
+            with _state_lock:
+                if my_gen != _active_gen:
+                    return
+
+            conn = None
+            resp = None
+            status = 502
+            for attempt in range(6):
+                with _state_lock:
+                    if my_gen != _active_gen:
+                        return
+                if attempt > 0:
+                    time.sleep(0.25 * attempt)
+                else:
+                    # Brief 35ms settle delay so remote Nginx processes the TCP RST/FIN from old_hd
+                    time.sleep(0.035)
+
+                try:
+                    if target_parsed.scheme == 'https':
+                        conn = http.client.HTTPSConnection(host, timeout=15)
+                    else:
+                        conn = http.client.HTTPConnection(host, timeout=15)
+
+                    req_headers = {
+                        'User-Agent': USER_AGENT,
+                        'Referer': 'https://cyberfile.me/',
+                        'Accept': '*/*',
+                        'Connection': 'close'
+                    }
+                    if range_hdr:
+                        req_headers['Range'] = range_hdr
+
+                    conn.request('GET', path_and_query, headers=req_headers)
+                    resp = conn.getresponse()
+                    status = resp.status
+
+                    if status == 429:
+                        try:
+                            resp.read()
+                        except Exception:
+                            pass
+                        conn.close()
+                        conn = None
+                        resp = None
+                        continue
+                    break
+                except Exception:
+                    if conn:
+                        try:
+                            conn.close()
+                        except Exception:
+                            pass
+                    conn = None
+                    resp = None
+
+            if not resp:
+                try:
+                    self.send_error(status, 'Upstream Unavailable')
+                except Exception:
+                    pass
+                return
+
+            with _state_lock:
+                if my_gen != _active_gen:
+                    try:
+                        conn.close()
+                    except Exception:
+                        pass
+                    return
+                _active_conns.append((conn, resp))
+
+        # 3. Forward headers & stream body to FFmpeg
+        try:
+            self.send_response(resp.status)
+            forward_keys = {'content-type', 'content-length', 'content-range', 'accept-ranges', 'etag', 'last-modified'}
+            for k, v in resp.getheaders():
+                if k.lower() in forward_keys:
+                    self.send_header(k, v)
+            self.send_header('Connection', 'close')
+            self.end_headers()
+
+            while True:
+                with _state_lock:
+                    if my_gen != _active_gen:
+                        break
+                chunk = resp.read(65536)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                _last_activity = time.time()
+        except Exception:
+            pass
+        finally:
+            try:
+                if resp and getattr(resp, 'fp', None):
+                    resp.fp.close()
+            except Exception:
+                pass
+            try:
+                if conn:
+                    conn.close()
+            except Exception:
+                pass
+
+def run_proxy_daemon():
+    try:
+        server = ThreadingHTTPServer((PROXY_HOST, PROXY_PORT), CyberfileSerialProxyHandler)
+        server.daemon_threads = True
+    except Exception:
+        return
+
+    def idle_watchdog():
+        while True:
+            time.sleep(60)
+            if time.time() - _last_activity > 1800:
+                os._exit(0)
+
+    threading.Thread(target=idle_watchdog, daemon=True).start()
+    server.serve_forever()
+
+def ensure_proxy_daemon():
+    ping_url = f'http://{PROXY_HOST}:{PROXY_PORT}/ping'
+    try:
+        with urllib.request.urlopen(ping_url, timeout=0.3) as r:
+            if r.read() == b'pong':
+                return True
+    except Exception:
+        pass
+
+    creationflags = 0
+    if sys.platform == 'win32':
+        creationflags = subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+
+    try:
+        subprocess.Popen(
+            [sys.executable, os.path.abspath(__file__), '--proxy-daemon'],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=creationflags,
+            close_fds=True
+        )
+    except Exception:
+        return False
+
+    for _ in range(20):
+        time.sleep(0.05)
+        try:
+            with urllib.request.urlopen(ping_url, timeout=0.3) as r:
+                if r.read() == b'pong':
+                    return True
+        except Exception:
+            pass
+    return False
+
+def resolve_cyberfile_file(url):
+    m_dom = re.match(r'^https?://(?:www\.)?(cyberfile\.(?:me|su))/', url, re.I)
+    if not m_dom:
+        return {'success': False, 'error': 'Invalid Cyberfile URL'}
+    domain = m_dom.group(1).lower()
+
+    cj = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    opener.addheaders = [('User-Agent', USER_AGENT)]
+
+    # 1. Check if internal fileId or password was passed in URL fragment (#fileId=12345&password=...)
+    fid_m = re.search(r'[#&]fileId=(\d+)', url)
+    file_id = fid_m.group(1) if fid_m else None
+    pass_m = re.search(r'[#&]password=([^&#]+)', url)
+    file_password = urllib.parse.unquote(pass_m.group(1)) if pass_m else None
+    clean_url = url.split('#')[0]
+
+    # 2. If no fileId in fragment, scrape showFileInformation(fileId) from landing page
+    if not file_id:
+        for attempt in range(4):
+            try:
+                with opener.open(clean_url, timeout=15) as resp:
+                    page_html = resp.read().decode('utf-8', 'ignore')
+                m_fid = re.search(r'showFileInformation\((\d+)\)', page_html)
+                if m_fid:
+                    file_id = m_fid.group(1)
+                break
+            except urllib.error.HTTPError as e:
+                if e.code == 429 and attempt < 3:
+                    time.sleep(0.6 * (attempt + 1))
+                    continue
+                return {'success': False, 'error': f'Failed to fetch Cyberfile page: {e}'}
+            except Exception as e:
+                return {'success': False, 'error': f'Failed to fetch Cyberfile page: {e}'}
+
+    if not file_id:
+        return {'success': False, 'error': 'Could not extract internal Cyberfile fileId'}
+
+    # 3. Query /account/ajax/file_details (YetiShareCore.requestFileDetailsNewYetiShare) with 429 backoff
+    post_params = {'u': file_id}
+    if file_password:
+        post_params['filePassword'] = file_password
+    else:
+        post_params['p'] = 'true'
+    post_data = urllib.parse.urlencode(post_params).encode('utf-8')
+
+    data = None
+    last_err = None
+    for attempt in range(5):
+        req = urllib.request.Request(
+            f'https://{domain}/account/ajax/file_details',
+            data=post_data,
+            headers={
+                'User-Agent': USER_AGENT,
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Referer': clean_url
+            }
+        )
+        try:
+            with opener.open(req, timeout=15) as resp2:
+                data = json.loads(resp2.read().decode('utf-8', 'ignore'))
+                break
+        except urllib.error.HTTPError as e:
+            last_err = e
+            if e.code == 429 and attempt < 4:
+                time.sleep(0.5 * (attempt + 1))
+                continue
+            break
+        except Exception as e:
+            last_err = e
+            break
+
+    if not isinstance(data, dict):
+        return {'success': False, 'error': f'Failed to query file_details: {last_err}'}
+
+    detail_html = data.get('html') or ''
+    if not detail_html:
+        return {'success': False, 'error': 'Empty HTML in file_details response'}
+
+    # 4. Extract direct stream URL (YetiShareCore.getDllink patterns)
+    def extract_stream_url(h):
+        patterns = [
+            r'<source[^>]+src=[\'"]((?:https?:)?//[^\'"]+?download_token=[A-Za-z0-9]+[^\'"]*?)[\'"]',
+            r'openUrl\(\s*[\'"]((?:https?:)?//[^\'"]+?download_token=[A-Za-z0-9]+[^\'"]*?)[\'"]',
+            r'[\'"]((?:https?:)?//[^\'"]+?download_token=[A-Za-z0-9]+[^\'"]*?)[\'"]'
+        ]
+        for pat in patterns:
+            m_dl = re.search(pat, h)
+            if m_dl:
+                su = m_dl.group(1).replace('\\/', '/')
+                su = html_lib.unescape(su)
+                if su.startswith('//'):
+                    su = 'https:' + su
+                return su
+        return None
+
+    stream_url = extract_stream_url(detail_html)
+
+    # 4b. Password challenge retry: If password protected or stream URL missing, try candidate passwords
+    if not stream_url:
+        candidates = get_candidate_passwords(url)
+        for pw in candidates:
+            for p_key in ['filePassword', 'folderPassword']:
+                retry_params = {'u': file_id, p_key: pw}
+                retry_data = urllib.parse.urlencode(retry_params).encode('utf-8')
+                retry_req = urllib.request.Request(
+                    f'https://{domain}/account/ajax/file_details',
+                    data=retry_data,
+                    headers={
+                        'User-Agent': USER_AGENT,
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Referer': clean_url
+                    }
+                )
+                try:
+                    with opener.open(retry_req, timeout=15) as r_resp:
+                        r_json = json.loads(r_resp.read().decode('utf-8', 'ignore'))
+                        r_html = r_json.get('html') or ''
+                        su = extract_stream_url(r_html)
+                        if su:
+                            stream_url = su
+                            data = r_json
+                            detail_html = r_html
+                            break
+                except Exception:
+                    pass
+            if stream_url:
+                break
+
+    if not stream_url:
+        if 'password' in detail_html.lower():
+            return {'success': False, 'error': 'Password required for this file. Append #password=... or add to mpv/passwords.txt'}
+        return {'success': False, 'error': 'Could not locate download_token stream URL'}
+
+    # 5. Probe the storage node to verify the file payload actually exists
+    probe_req = urllib.request.Request(
+        stream_url,
+        headers={
+            'User-Agent': USER_AGENT,
+            'Referer': clean_url,
+            'Range': 'bytes=0-0'
+        }
+    )
+    try:
+        with urllib.request.urlopen(probe_req, timeout=6) as probe_resp:
+            content_type = (probe_resp.headers.get('Content-Type') or '').lower()
+            if 'text/html' in content_type:
+                return {'success': False, 'error': 'File payload is missing on storage node (HTTP 404: File cannot be located)'}
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return {'success': False, 'error': 'File payload is missing on storage node (HTTP 404: File cannot be located)'}
+        elif e.code == 410:
+            return {'success': False, 'error': 'File has expired or been removed from storage node'}
+    except Exception:
+        # Ignore network glitches/timeouts and proceed
+        pass
+
+    # 6. Extract filename
+    filename = (data.get('page_title') or '').strip()
+    if not filename:
+        path_part = stream_url.split('?')[0].rstrip('/').split('/')[-1]
+        filename = urllib.parse.unquote(path_part).replace('_', ' ')
+    else:
+        filename = html_lib.unescape(filename)
+
+    # 7. Route through local single-connection serializer proxy to prevent FFmpeg seek 429s
+    final_play_url = stream_url
+    if ensure_proxy_daemon():
+        final_play_url = f'http://{PROXY_HOST}:{PROXY_PORT}/stream?url={urllib.parse.quote(stream_url, safe="")}'
+
+    return {
+        'success': True,
+        'url': final_play_url,
+        'raw_url': stream_url,
+        'filename': filename,
+        'file_id': file_id
+    }
+
+def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == '--proxy-daemon':
+        run_proxy_daemon()
+        return
+
+    if len(sys.argv) < 2:
+        print(json.dumps({'success': False, 'error': 'No URL provided'}))
+        sys.exit(1)
+
+    target_url = sys.argv[1].strip()
+    result = resolve_cyberfile_file(target_url)
+    print(json.dumps(result))
+
+if __name__ == '__main__':
+    main()
