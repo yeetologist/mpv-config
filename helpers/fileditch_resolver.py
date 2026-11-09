@@ -143,8 +143,11 @@ def resolve_fileditch(url):
                 fname = urllib.parse.unquote(dllink.split('?')[0].rstrip('/').split('/')[-1])
                 return {'success': True, 'url': dllink, 'name': fname}
     except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return {'success': False, 'error': 'File not found (HTTP 404)'}
+        if exc.code in (404, 410):
+            return {'success': False, 'error': f'File not found (HTTP {exc.code})'}
+        if exc.code >= 500:
+            # CDN/origin failure: the browser sees the same wall, so do not spend 40 s on Playwright.
+            return {'success': False, 'error': f'Host error (HTTP {exc.code}); try again later'}
         fetch_error = exc
     except Exception as exc:
         fetch_error = exc
