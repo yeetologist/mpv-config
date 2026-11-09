@@ -445,6 +445,15 @@ def resolve_bunkr(url):
 
     return {'success': True, 'is_folder': True, 'title': title, 'files': files}
 
+# FilesterMeFolder.findPasswordForm() also matches a submit labelled "Folder password",
+# not just "Access Folder": some folders render the form without the password-form class.
+# Scoped to <form> like JD's getFormByRegex so a stray label cannot fake a lock.
+PASSWORD_FORM_RE = re.compile(r'<form[^>]*>(?:(?!</form>).)*?>\s*(?:Access\s*Folder|Folder\s*password)\s*<', re.S | re.I)
+
+def has_password_form(html):
+    return ('password-form' in html or 'Password Required' in html
+            or bool(PASSWORD_FORM_RE.search(html)))
+
 def resolve_filester(url):
     m = re.search(r'https?://(?:[\w.]+\.)?(filester\.[a-z]{2,6})/f/([a-fA-F0-9]{16})', url)
     if not m:
@@ -483,7 +492,7 @@ def resolve_filester(url):
                 break
 
             # Handle password protection on folder
-            if 'password-form' in html or 'Password Required' in html:
+            if has_password_form(html):
                 nonce_m = re.search(r'name=["\']nonce["\']\s+value=["\']([^"\']+)["\']', html)
                 action_m = re.search(r'action=["\']([^"\']+)["\']', html)
                 if nonce_m and action_m and passwords:
@@ -501,14 +510,14 @@ def resolve_filester(url):
                         try:
                             with opener.open(pw_req, timeout=10) as pw_resp:
                                 pw_html = pw_resp.read().decode('utf-8', errors='ignore')
-                                if 'password-form' not in pw_html and 'Password Required' not in pw_html:
+                                if not has_password_form(pw_html):
                                     html = pw_html
                                     active_password = pw
                                     break
                         except Exception:
                             continue
 
-                if 'password-form' in html or 'Password Required' in html:
+                if has_password_form(html):
                     return {'success': False, 'error': 'Password required for this folder. Append #password=yourpassword or add to mpv/passwords.txt'}
 
             if not root_title:

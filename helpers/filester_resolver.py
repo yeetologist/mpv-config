@@ -53,6 +53,15 @@ def get_candidate_passwords(url):
 
     return list(dict.fromkeys(passwords))
 
+# FilesterMeFolder.findPasswordForm() also matches a submit labelled "Folder password",
+# not just "Access Folder": some folders render the form without the password-form class.
+# Scoped to <form> like JD's getFormByRegex so a stray label cannot fake a lock.
+PASSWORD_FORM_RE = re.compile(r'<form[^>]*>(?:(?!</form>).)*?>\s*(?:Access\s*Folder|Folder\s*password)\s*<', re.S | re.I)
+
+def has_password_form(html):
+    return ('password-form' in html or 'Password Required' in html
+            or bool(PASSWORD_FORM_RE.search(html)))
+
 def unlock_filester_password(opener, host, page_url, html, passwords):
     nonce_m = re.search(r'name=["\']nonce["\']\s+value=["\']([^"\']+)["\']', html)
     action_m = re.search(r'action=["\']([^"\']+)["\']', html)
@@ -85,7 +94,7 @@ def unlock_filester_password(opener, host, page_url, html, passwords):
         try:
             with opener.open(req, timeout=10) as resp:
                 resp_html = resp.read().decode('utf-8', 'ignore')
-                if 'password-form' not in resp_html and 'Password Required' not in resp_html:
+                if not has_password_form(resp_html):
                     return True
         except Exception:
             continue
@@ -116,7 +125,7 @@ def resolve(url_or_slug, host=None):
         with opener.open(page_url, timeout=10) as p_resp:
             landing_html = p_resp.read().decode('utf-8', 'ignore')
 
-        if 'password-form' in landing_html or 'Password Required' in landing_html:
+        if has_password_form(landing_html):
             if not passwords:
                 return {
                     'success': False,
