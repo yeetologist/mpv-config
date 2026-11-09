@@ -1,6 +1,7 @@
 """Cron entry point: keep the resolvers in step with the JDownloader mirror.
 
-Runs every 3 days at 21:30 (created via Hermes cron, no_agent: its stdout is the message):
+Runs every 3 days at 21:30 (Hermes cron; the job's monitor decides whether the agent wakes, and
+this stdout is injected into the agent's prompt as context, so it always prints a summary):
 
   1. fast-forward the mirror (autostash keeps the local YetiShare pagination patch),
   2. rewrite the JD-SYNC generated blocks (Bunkr domains, Saint domains, Pixeldrain host
@@ -28,6 +29,23 @@ import jd_sync  # noqa: E402  (sibling module, path set above)
 
 MPV_DIR = Path(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MIRROR = Path(os.environ.get("JD_MIRROR", jd_sync.DEFAULT_MIRROR))
+
+# The JDownloader sources the resolvers are ports of. Only these appear in the agent's reading
+# list: `git log --name-only` over the whole plugin tree would list ~hundreds of unrelated hosts.
+TRACKED_PLUGINS = (
+    "AllDebridCom.java",
+    "Bunkr.java",
+    "BunkrAlbum.java",
+    "CyberfileSu.java",
+    "FileDitchCom.java",
+    "FilesterMe.java",
+    "FilesterMeFolder.java",
+    "GenericYetiShareFolder.java",
+    "GoFileIoCrawler.java",
+    "GofileIo.java",
+    "PixeldrainCom.java",
+    "SaintTo.java",
+)
 
 # Where each plugin's domains must show up for playback to keep working. Used only to raise
 # a NOTE: a domain can be covered by a generic pattern instead of a literal, so this is a
@@ -82,6 +100,32 @@ def unreferenced(facts: dict) -> list[str]:
     return notes
 
 
+def _last_sync_sha() -> str:
+    """Mirror commit recorded by this repo's newest ``sync: JDownloader mirror <sha>`` commit."""
+    for line in git("log", "--format=%s", "-60").stdout.splitlines():
+        match = re.match(r"sync: JDownloader mirror ([0-9a-f]{7,40})\b", line.strip())
+        if match:
+            return match.group(1)
+    return ""
+
+
+def upstream_changes(since: str, depth: int = 30) -> list[str]:
+    """Plugin files the mirror touched since *since* - the agent's reading list.
+
+    Without a sync marker commit there is no baseline, so fall back to the mirror's own recent
+    history: the first run should read everything that moved rather than trust a guessed sha.
+    """
+    cmd = (
+        ["git", "diff", "--name-only", f"{since}..HEAD", "--", jd_sync.PLUGINS] if since
+        else ["git", "log", f"-{depth}", "--name-only", "--format=", "--", jd_sync.PLUGINS]
+    )
+    out = subprocess.run(cmd, cwd=MIRROR, capture_output=True, text=True, timeout=120)
+    if out.returncode != 0:
+        return []
+    names = {line.strip().rsplit("/", 1)[-1] for line in out.stdout.splitlines() if line.strip()}
+    return sorted(names & set(TRACKED_PLUGINS))
+
+
 def main() -> int:
     if not (MIRROR / jd_sync.PLUGINS).is_dir():
         print(f"jd_sync: mirror missing at {MIRROR} - nothing done")
@@ -111,25 +155,25 @@ def main() -> int:
             done = git("-c", "user.name=jd-sync", "-c", "user.email=jd-sync@local", "commit", "-q", "-m", message)
             commit = done.stdout.strip() or ("committed" if done.returncode == 0 else f"commit failed: {done.stderr.strip()}")
 
-    if not changed and not drift_before and not drift_after and pulled_ok and not notes:
-        return 0  # quiet tick: nothing to say
+    head_short = subprocess.run(
+        ["git", "rev-parse", "--short", "HEAD"], cwd=MIRROR, capture_output=True, text=True
+    ).stdout.strip()
+    last_sync = _last_sync_sha()
+    moved = upstream_changes(last_sync)
 
-    lines: list[str] = []
-    if not pulled_ok:
-        lines.append(f"⚠ mirror pull failed: {pulled_detail}")
-    if changed:
-        lines.append(f"✅ synced from JDownloader mirror: {', '.join(changed)} ({commit})")
-    if drift_before and not changed:
-        lines.append("drift detected but nothing applied:")
-        lines += [f"  • {item}" for item in drift_before]
-    if drift_after:
-        lines.append("still drifted after apply:")
-        lines += [f"  • {item}" for item in drift_after]
+    # Always print: this stdout is the agent's context, not the delivery (the monitor decides
+    # whether the agent wakes, and silence here would make the job a no-op).
+    lines: list[str] = [
+        f"mirror: {head_short} (pull {'ok' if pulled_ok else 'FAILED - ' + pulled_detail})",
+        f"blocks: {', '.join(changed) if changed else 'unchanged'}" + (f" [{commit}]" if commit else ""),
+        f"drift after apply: {len(drift_after)}",
+    ]
+    scope = f"since {last_sync}" if last_sync else "in the mirror's last 30 commits (no sync baseline yet)"
+    lines.append(f"plugins changed upstream {scope}: {', '.join(moved) if moved else 'none'}")
+    lines += [f"  • {item}" for item in drift_after]
     if notes:
-        lines.append("notes (port by hand if relevant):")
+        lines.append("notes:")
         lines += [f"  • {note}" for note in notes]
-    if pulled_ok and not changed and (notes or drift_after):
-        lines.insert(0, f"mirror at {pulled_detail}")
     print("\n".join(lines))
     return 0
 
