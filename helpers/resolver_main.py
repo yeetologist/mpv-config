@@ -19,7 +19,7 @@ import json
 import os
 import sys
 
-SITES = ("alldebrid", "bunkr", "cyberfile", "fileditch", "filester", "folder", "gofile", "turbocr")
+SITES = ("alldebrid", "bunkr", "cyberfile", "fileditch", "filester", "folder", "gofile", "mydaddy", "turbocr")
 
 
 def _module(site: str):
@@ -43,6 +43,8 @@ def _module(site: str):
         import folder_resolver as module
     elif site == "gofile":
         import gofile_resolver as module
+    elif site == "mydaddy":
+        import mydaddy_resolver as module
     elif site == "turbocr":
         import turbocr_resolver as module
     else:
