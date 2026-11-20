@@ -26,7 +26,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 from pathlib import Path
 
 DEFAULT_MIRROR = r"D:\Documents\Github\jdownloader_mirror"
@@ -42,6 +41,8 @@ SOURCES = {
     "pixeldrain": ("hoster/PixeldrainCom.java", "Pixeldrain"),
     "saint": ("hoster/SaintTo.java", "Saint/turbo.cr"),
     "cyberfile": ("hoster/CyberfileSu.java", "Cyberfile"),
+    "dood": ("hoster/DoodstreamCom.java", "DoodStream"),
+    "lulustream": ("hoster/LulustreamCom.java", "LuluStream"),
     "alldebrid": ("hoster/AllDebridCom.java", "AllDebrid"),
 }
 
@@ -57,7 +58,7 @@ def _line_of(text: str, needle: str) -> int | None:
 
 def _first_domain_array(text: str) -> list[str]:
     """The first `new String[] { "a", "b" }` literal - every plugin's getPluginDomains()."""
-    match = re.search(r"new\s+String\[\]\s*\{([^}]*)\}", text, re.S)
+    match = re.search(r"new\s+String\[\]\s*\{([^}]*)\}", text, re.DOTALL)
     if not match:
         return []
     return re.findall(r'"([^"]+)"', match.group(1))
@@ -68,10 +69,20 @@ def _array_inside_method(text: str, method: str) -> list[str]:
     if start < 0:
         return []
     segment = text[start:start + 4000]
-    match = re.search(r"new\s+String\[\]\s*\{([^}]*)\}", segment, re.S)
+    match = re.search(r"new\s+String\[\]\s*\{([^}]*)\}", segment, re.DOTALL)
     if not match:
         return []
     return re.findall(r'"([^"]+)"', match.group(1))
+
+
+def _adds_inside_method(text: str, method: str) -> list[str]:
+    """`list.add("x")` calls inside one method - getDeadDomains() builds an ArrayList."""
+    start = text.find(method)
+    if start < 0:
+        return []
+    end = text.find("\n    }", start)
+    segment = text[start:end if end > start else start + 4000]
+    return re.findall(r'\.add\(\s*"([^"]+)"\s*\)', segment)
 
 
 def _string_constant(text: str, name: str) -> str | None:
@@ -103,7 +114,7 @@ def extract_facts(mirror: Path) -> dict:
             "line_main": _line_of(bunkr, "MAIN_BUNKR_DOMAIN"),
         }
 
-    for key in ("fileditch", "filester", "gofile", "pixeldrain", "saint", "cyberfile"):
+    for key in ("fileditch", "filester", "gofile", "pixeldrain", "saint", "cyberfile", "dood"):
         text = load(key)
         if text:
             facts[key] = {"domains": sorted(set(_first_domain_array(text)))}
@@ -114,6 +125,14 @@ def extract_facts(mirror: Path) -> dict:
             "api_base": _string_constant(alldebrid, "api_base_v_41"),
             "api_base_old": _string_constant(alldebrid, "api_base_v_40"),
             "line_api_base": _line_of(alldebrid, "api_base_v_41"),
+        }
+
+    lulustream = load("lulustream")
+    if lulustream:
+        facts["lulustream"] = {
+            "domains": sorted(set(_first_domain_array(lulustream))),
+            "dead_domains": sorted(set(_array_inside_method(lulustream, "getDeadDomains")
+                                       or _adds_inside_method(lulustream, "getDeadDomains"))),
         }
     return facts
 
@@ -139,7 +158,7 @@ def _sub_block(text: str, key: str, source: str, body: str) -> tuple[str, bool]:
         re.escape(BLOCK_START.format(key=key, source=source).split("(generated")[0])
         + r".*?"
         + re.escape(BLOCK_END.format(key=key)),
-        re.S,
+        re.DOTALL,
     )
     block = _render_block(key, source, body)
     if pattern.search(text):
@@ -179,6 +198,16 @@ def apply_facts(facts: dict, mpv_dir: Path) -> list[str]:
                 path.write_text(new_text, encoding="utf-8")
                 changed.append("helpers/turbocr_resolver.py")
 
+    dood = (facts.get("dood") or {}).get("domains") or []
+    if dood:
+        path = mpv_dir / "helpers" / "dood_resolver.py"
+        if path.is_file():
+            text = _read(path)
+            new_text, did_change = _sub_block(text, "dood", SOURCES["dood"][0], _python_set("SUPPORTED_DOMAINS", dood))
+            if did_change:
+                path.write_text(new_text, encoding="utf-8")
+                changed.append("helpers/dood_resolver.py")
+
     pixeldrain = (facts.get("pixeldrain") or {}).get("domains") or []
     if pixeldrain:
         pattern = _pixeldrain_regex(pixeldrain)
@@ -204,6 +233,20 @@ def apply_facts(facts: dict, mpv_dir: Path) -> list[str]:
             if did_change:
                 path.write_text(new_text, encoding="utf-8")
                 changed.append("helpers/alldebrid_resolver.py")
+
+    lulustream = facts.get("lulustream") or {}
+    if lulustream.get("domains"):
+        path = mpv_dir / "helpers" / "lulustream_resolver.py"
+        if path.is_file():
+            body = "\n".join([
+                _python_set("SUPPORTED_DOMAINS", lulustream["domains"]),
+                _python_set("DEAD_DOMAINS", lulustream.get("dead_domains") or []),
+            ])
+            text = _read(path)
+            new_text, did_change = _sub_block(text, "lulustream", SOURCES["lulustream"][0], body)
+            if did_change:
+                path.write_text(new_text, encoding="utf-8")
+                changed.append("helpers/lulustream_resolver.py")
 
     return sorted(set(changed))
 
@@ -231,7 +274,7 @@ def report(facts: dict, mpv_dir: Path) -> list[str]:
             problems.append(
                 f"bunkr: helper main domain {main.group(1)!r} != JD {facts['bunkr']['main_domain']!r}"
             )
-        album_block = re.search(r"BUNKR_ALBUM_DOMAINS = \{(.*?)\}", text, re.S)
+        album_block = re.search(r"BUNKR_ALBUM_DOMAINS = \{(.*?)\}", text, re.DOTALL)
         if album_block:
             have = set(re.findall(r"'([^']+)'", album_block.group(1)))
             want = set(facts["bunkr"].get("album_domains") or [])
@@ -248,6 +291,13 @@ def report(facts: dict, mpv_dir: Path) -> list[str]:
         want = set(facts["saint"]["domains"])
         if want - have:
             problems.append(f"saint: JD domain(s) missing ({', '.join(sorted(want - have))})")
+
+    dood_helper = mpv_dir / "helpers" / "dood_resolver.py"
+    if dood_helper.is_file() and (facts.get("dood") or {}).get("domains"):
+        have = set(re.findall(r"'([^']+)'", (_read(dood_helper).split("SUPPORTED_DOMAINS =", 1) + [""])[1].split("}", 1)[0]))
+        want = set(facts["dood"]["domains"])
+        if want - have:
+            problems.append(f"dood: JD domain(s) missing ({', '.join(sorted(want - have))})")
 
     ad = mpv_dir / "helpers" / "alldebrid_resolver.py"
     if ad.is_file() and facts.get("alldebrid", {}).get("api_base"):
@@ -266,13 +316,13 @@ def pull_mirror(mirror: Path) -> tuple[bool, str]:
         return False, "not a git checkout"
     command = ["git", "-c", "rebase.autoStash=true", "pull", "--rebase", "--autostash", "--ff", "--quiet"]
     try:
-        done = subprocess.run(command, cwd=mirror, capture_output=True, text=True, timeout=300)
-    except Exception as exc:  # noqa: BLE001 - reported, never raised
+        done = subprocess.run(command, check=False, cwd=mirror, capture_output=True, text=True, timeout=300)
+    except Exception as exc:
         return False, f"git pull failed: {exc}"
     if done.returncode != 0:
         lines = (done.stderr or done.stdout or "").strip().splitlines()
         return False, lines[-1] if lines else "git pull failed"
-    head = subprocess.run(["git", "log", "-1", "--oneline"], cwd=mirror, capture_output=True, text=True)
+    head = subprocess.run(["git", "log", "-1", "--oneline"], check=False, cwd=mirror, capture_output=True, text=True)
     return True, head.stdout.strip()
 
 

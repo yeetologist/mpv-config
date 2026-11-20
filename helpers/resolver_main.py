@@ -16,10 +16,9 @@ Usage (same contract as the helpers themselves - JSON on stdout, exit 0):
 from __future__ import annotations
 
 import json
-import os
 import sys
 
-SITES = ("alldebrid", "bunkr", "cyberfile", "fileditch", "filester", "folder", "gofile", "mydaddy", "turbocr")
+SITES = ("alldebrid", "bunkr", "cyberfile", "dood", "fileditch", "filester", "folder", "gofile", "lulustream", "mydaddy", "ppv", "timstreams", "turbocr")
 
 
 def _module(site: str):
@@ -35,6 +34,8 @@ def _module(site: str):
         import bunkr_resolver as module
     elif site == "cyberfile":
         import cyberfile_resolver as module
+    elif site == "dood":
+        import dood_resolver as module
     elif site == "fileditch":
         import fileditch_resolver as module
     elif site == "filester":
@@ -43,8 +44,14 @@ def _module(site: str):
         import folder_resolver as module
     elif site == "gofile":
         import gofile_resolver as module
+    elif site == "lulustream":
+        import lulustream_resolver as module
     elif site == "mydaddy":
         import mydaddy_resolver as module
+    elif site == "ppv":
+        import ppv_resolver as module
+    elif site == "timstreams":
+        import timstreams_resolver as module
     elif site == "turbocr":
         import turbocr_resolver as module
     else:
@@ -80,6 +87,16 @@ def main(argv: list[str] | None = None) -> int:
         import cyberfile_resolver
 
         cyberfile_resolver.run_proxy_daemon()
+        return 0
+    if args[0] == "--ppv-proxy":
+        import ppv_resolver
+
+        ppv_resolver.run_proxy(int(args[1]), args[2], args[3] if len(args) > 3 else "")
+        return 0
+    if args[0] == "--timstreams-proxy":
+        import timstreams_resolver
+
+        timstreams_resolver.run_proxy(int(args[1]), args[2], args[3] if len(args) > 3 else "")
         return 0
     site, rest = args[0], args[1:]
     if site not in SITES:

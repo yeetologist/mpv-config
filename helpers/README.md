@@ -1,12 +1,12 @@
 # mpv resolvers — how the pieces fit
 
-Eight site resolvers (Python) behind eight Lua hooks, plus two compiled helpers.
+Eleven site resolvers (Python) behind twelve Lua hooks, plus two compiled helpers.
 
 ```
 scripts/<site>-resolver.lua      on_load hook: match URL -> call helper -> set stream-open-filename
 helpers/<site>_resolver.py       one resolver per site; stdlib only (Mega needs pycryptodome)
 helpers/_deadline.py             hard wall-clock ceiling (mpv's subprocess has no timeout)
-helpers/bin/resolver.exe         frozen bundle of all eight (Nuitka), preferred by the hooks
+helpers/bin/resolver.exe         frozen bundle of all eleven (Nuitka), preferred by the hooks
 helpers/proxy/main.go            Go rewrite of the Cyberfile serialising proxy
 helpers/bin/cyberfile-proxy.exe  its build output; token + upstream allowlist
 helpers/jd_sync.py               pull JDownloader facts into the JD-SYNC blocks
@@ -50,7 +50,7 @@ python helpers/jd_sync.py --pull --apply     # rewrite the JD-SYNC blocks
 ```
 
 Auto-applied: Bunkr main/album/dead domains (both helpers), Saint domains, the Pixeldrain host
-regex, the AllDebrid API base. Everything else — endpoints, regexes, status codes — is reported
+regex, the AllDebrid API base, the LuluStream domain and dead-domain sets. Everything else — endpoints, regexes, status codes — is reported
 as a note for a human, because those need a diff read, not a sed.
 
 Cron (`mpv resolvers: JD mirror sync`, every 3 days at 21:30) is two stages:
