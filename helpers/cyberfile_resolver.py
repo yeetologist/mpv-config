@@ -2,6 +2,7 @@ import hmac
 import html as html_lib
 import http.client
 import http.cookiejar
+import io
 import json
 import os
 import re
@@ -21,9 +22,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from _deadline import run as run_with_deadline
 
-if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
+if isinstance(sys.stdout, io.TextIOWrapper):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
+        sys.stdout.reconfigure(encoding='utf-8')
     except Exception:
         pass
 

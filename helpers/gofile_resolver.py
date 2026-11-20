@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 import re
@@ -10,9 +11,9 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
 
-if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
+if isinstance(sys.stdout, io.TextIOWrapper):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
+        sys.stdout.reconfigure(encoding='utf-8')
     except Exception:
         pass
 

@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import re
@@ -14,9 +15,9 @@ from _deadline import run as run_with_deadline
 ALLDEBRID_API_BASE = 'https://api.alldebrid.com/v4.1'
 # <<< JD-SYNC: alldebrid
 
-if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
+if isinstance(sys.stdout, io.TextIOWrapper):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
+        sys.stdout.reconfigure(encoding='utf-8')
     except Exception:
         pass
 
