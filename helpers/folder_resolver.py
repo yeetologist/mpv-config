@@ -2,6 +2,7 @@ import base64
 import hashlib
 import html as html_lib
 import http.cookiejar
+import io
 import json
 import os
 import re
@@ -9,6 +10,7 @@ import struct
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -22,9 +24,9 @@ try:
 except ImportError:
     AES = None
 
-if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
+if isinstance(sys.stdout, io.TextIOWrapper):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
+        sys.stdout.reconfigure(encoding='utf-8')
     except Exception:
         pass
 
@@ -1087,6 +1089,51 @@ PLAYLIST_KEEP = 3          # keep the newest few for debugging, delete the rest
 PLAYLIST_MAX_AGE = 24 * 60 * 60
 
 
+def resolve_fileditch_album(url):
+    """fileditchalbums.st/<10-char id> -> its cards, following ?p=N (decrypter/FileDitchAlbumsFolder.java).
+
+    The cards link to fileditchvids.st pages, which fileditch-resolver.lua resolves per item.
+    """
+    m = re.search(r'https?://(?:www\.)?fileditchalbums\.st/([a-z0-9]{10})(?:[/?#]|$)', url, re.IGNORECASE)
+    if not m:
+        return {'success': False, 'error': 'Not a valid FileDitch album URL'}
+    album_id = m.group(1)
+    album_url = f'https://fileditchalbums.st/{album_id}'
+    title, files, seen = None, [], set()
+    for page in range(1, MAX_FOLDER_PAGES + 1):
+        page_url = album_url if page == 1 else f'{album_url}?p={page}'
+        req = urllib.request.Request(page_url, headers={'User-Agent': USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                html = resp.read().decode('utf-8', errors='ignore')
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and page == 1:
+                return {'success': False, 'error': 'FileDitch album not found (HTTP 404)'}
+            return {'success': False, 'error': f'Failed to fetch FileDitch album page {page}: HTTP {e.code}'}
+        except Exception as e:
+            return {'success': False, 'error': f'Failed to fetch FileDitch album page {page}: {e}'}
+        if title is None:
+            title_m = re.search(r'<h1 class="title"[^>]*>\s*([^<]+)', html)
+            title = html_lib.unescape(title_m.group(1)).strip() if title_m else f'FileDitch Album {album_id}'
+        new_items = 0
+        for card in re.findall(r'<article class="card"[^>]*>(.*?)</article>', html, re.DOTALL):
+            link_m = re.search(r'<a class="name"[^>]*href="([^"]+)"[^>]*>([^<]*)</a>', card)
+            if not link_m:
+                continue
+            item_url = html_lib.unescape(link_m.group(1))
+            if item_url in seen or not item_url.startswith('https://'):
+                continue
+            seen.add(item_url)
+            new_items += 1
+            name = html_lib.unescape(link_m.group(2)).strip() or urllib.parse.unquote(item_url.rsplit('/', 1)[-1])
+            files.append({'name': name, 'url': item_url})
+        # A page with nothing new means broken parsing or a repeated page: stop, like JD's fail-safe.
+        if new_items == 0 or not re.search(rf'href="[^"]*[?&]p={page + 1}"', html):
+            break
+    if not files:
+        return {'success': False, 'error': 'No files found in FileDitch album'}
+    return {'success': True, 'is_folder': True, 'title': title, 'files': files}
+
 def _prune_playlists(base_dir):
     """Delete stale temp_folder_*.m3u8 files: nothing else ever removed them (46 had piled up)."""
     try:
@@ -1156,6 +1203,8 @@ def main():
             return resolve_cyberfile(url)
         if re.search(TURBOCR_DOMAINS_RE, url, re.IGNORECASE) and '/a/' in url:
             return resolve_turbocr(url)
+        if 'fileditchalbums.st' in url.lower():
+            return resolve_fileditch_album(url)
         if '/getmagnet/' in url.lower():
             return resolve_alldebrid(url)
         return {'success': False, 'error': f'Unsupported folder hoster: {url}'}

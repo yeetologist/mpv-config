@@ -18,7 +18,7 @@ from __future__ import annotations
 import json
 import sys
 
-SITES = ("alldebrid", "bunkr", "cyberfile", "dood", "fileditch", "filester", "folder", "gofile", "lulustream", "mydaddy", "ppv", "timstreams", "turbocr")
+SITES = ("alldebrid", "bunkr", "cyberdrop", "cyberfile", "dood", "fileditch", "filester", "folder", "gofile", "lulustream", "mydaddy", "ppv", "timstreams", "turbocr")
 
 
 def _module(site: str):
@@ -32,6 +32,8 @@ def _module(site: str):
         import alldebrid_resolver as module
     elif site == "bunkr":
         import bunkr_resolver as module
+    elif site == "cyberdrop":
+        import cyberdrop_resolver as module
     elif site == "cyberfile":
         import cyberfile_resolver as module
     elif site == "dood":

@@ -8,6 +8,7 @@
 -- 4. Filester Folders: filester.(me|si|sh|gg)/f/<folder_id>
 -- 5. Mega Folders: mega.(nz|co.nz)/folder/<id>#<key>[/folder/<sub_id>], mega.nz/#F!<id>!<key>
 -- 6. Cyberfile Shared & Folders: cyberfile.(me|su)/shared/<id>, cyberfile.(me|su)/folder/<id>
+-- 7. FileDitch Albums: fileditchalbums.st/<album_id> (items play via fileditch-resolver.lua)
 
 local mp = require 'mp'
 local utils = require 'mp.utils'
@@ -108,6 +109,11 @@ local function is_folder_url(path)
         or path:match("^https?://[%w%.]*saint%.to/a/[%w%-_]+")
         or path:match("^https?://[%w%.]*saint2%.su/a/[%w%-_]+")
         or path:match("^https?://[%w%.]*saint2%.cr/a/[%w%-_]+")) then
+        return true
+    end
+
+    -- FileDitch albums (fileditchalbums.st/<10-char id>); items are fileditchvids.st pages
+    if path:match("^https?://[%w%.]*fileditchalbums%.st/[%w]+") then
         return true
     end
 

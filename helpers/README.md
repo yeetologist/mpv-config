@@ -1,12 +1,12 @@
 # mpv resolvers — how the pieces fit
 
-Eleven site resolvers (Python) behind twelve Lua hooks, plus two compiled helpers.
+Twelve site resolvers (Python) behind thirteen Lua hooks, plus two compiled helpers.
 
 ```
 scripts/<site>-resolver.lua      on_load hook: match URL -> call helper -> set stream-open-filename
 helpers/<site>_resolver.py       one resolver per site; stdlib only (Mega needs pycryptodome)
 helpers/_deadline.py             hard wall-clock ceiling (mpv's subprocess has no timeout)
-helpers/bin/resolver.exe         frozen bundle of all eleven (Nuitka), preferred by the hooks
+helpers/bin/resolver.exe         frozen bundle of all twelve (Nuitka), preferred by the hooks
 helpers/proxy/main.go            Go rewrite of the Cyberfile serialising proxy
 helpers/bin/cyberfile-proxy.exe  its build output; token + upstream allowlist
 helpers/jd_sync.py               pull JDownloader facts into the JD-SYNC blocks
