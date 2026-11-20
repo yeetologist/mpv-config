@@ -1,17 +1,17 @@
-import os
-import sys
-import re
-import json
 import html as html_lib
-import urllib.request
+import json
+import os
+import re
+import sys
 import urllib.parse
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
     except Exception:
         pass
 
@@ -30,8 +30,7 @@ SUPPORTED_DOMAINS = {
 def extract_domain_and_id(url):
     parsed = urllib.parse.urlparse(url)
     domain = parsed.netloc.lower()
-    if domain.startswith('www.'):
-        domain = domain[4:]
+    domain = domain.removeprefix('www.')
 
     # Match /v/<id>, /d/<id>, /e/<id>, /embed/<id>, /api/download.php?file=<id> (SaintTo.java lines 71-75)
     file_id = None
@@ -39,7 +38,7 @@ def extract_domain_and_id(url):
         r'/(?:v|d|e|embed)/([A-Za-z0-9\-_]+)',
         r'/api/download\.php\?file=([a-zA-Z0-9_/\+\=\-%]+)'
     ):
-        m = re.search(pat, parsed.path + ('?' + parsed.query if parsed.query else ''), re.I)
+        m = re.search(pat, parsed.path + ('?' + parsed.query if parsed.query else ''), re.IGNORECASE)
         if m:
             file_id = m.group(1)
             break
@@ -103,9 +102,9 @@ def resolve_turbocr(url):
             filename = html_lib.unescape(name_m.group(1)).split('—')[0].split('|')[0].strip() if name_m else f'{file_id}.mp4'
 
             # Extract stream source with flexible attribute ordering and <video> tag support
-            src_m = re.search(r'<(?:source|video)[^>]*\s+src=["\'](https?://[^"\']+)["\']', html, re.I)
+            src_m = re.search(r'<(?:source|video)[^>]*\s+src=["\'](https?://[^"\']+)["\']', html, re.IGNORECASE)
             if not src_m:
-                src_m = re.search(r'<a[^>]*\s+href=["\'](https?://[^"\']+)["\'][^>]*>\s*Download', html, re.I)
+                src_m = re.search(r'<a[^>]*\s+href=["\'](https?://[^"\']+)["\'][^>]*>\s*Download', html, re.IGNORECASE)
             if src_m:
                 stream_url = html_lib.unescape(src_m.group(1))
                 return {

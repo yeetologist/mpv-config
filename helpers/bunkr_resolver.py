@@ -1,17 +1,17 @@
-import os
-import sys
-import json
-import re
 import html as html_lib
+import json
+import os
+import re
+import sys
 import urllib.request
-from urllib.parse import urlparse, quote
+from urllib.parse import quote, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
     except Exception:
         pass
 
@@ -114,7 +114,7 @@ def resolve_bunkr(url):
         r'<h1[^>]*>([^<]+)</h1>',
         r'<title>([^<]+)</title>'
     ):
-        m = re.search(pat, html, re.S)
+        m = re.search(pat, html, re.DOTALL)
         if m:
             candidate = html_lib.unescape(m.group(1)).strip()
             candidate = re.sub(r'(?i)\s*\|\s*Bunkr.*$', '', candidate).strip()
@@ -215,7 +215,7 @@ def resolve_bunkr(url):
             pass
 
     # Path 3: Direct <source src="..."> tag fallback
-    src_m = re.search(r'<source[^>]+src=["\'](https?://[^"\']+)["\']', html, re.I)
+    src_m = re.search(r'<source[^>]+src=["\'](https?://[^"\']+)["\']', html, re.IGNORECASE)
     if src_m:
         direct_url = html_lib.unescape(src_m.group(1))
         if is_maintenance_url(direct_url):

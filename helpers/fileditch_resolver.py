@@ -1,21 +1,21 @@
-import sys
+import hashlib
+import html as html_lib
+import http.cookiejar
+import json
 import os
 import re
-import json
-import hashlib
 import subprocess
-import urllib.request
-import urllib.parse
+import sys
 import urllib.error
-import http.cookiejar
-import html as html_lib
+import urllib.parse
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
     except Exception:
         pass
 
@@ -83,7 +83,7 @@ def resolve_fileditch(url):
             final_url = resp.geturl()
 
         # Fast-fail on deleted/unreachable files (FileDitchCom.java:136-140)
-        if re.search(r'<h2>\s*File unreachable\s*</h2>', page_html, re.I) or re.search(r'>\s*This file has probably been removed', page_html, re.I):
+        if re.search(r'<h2>\s*File unreachable\s*</h2>', page_html, re.IGNORECASE) or re.search(r'>\s*This file has probably been removed', page_html, re.IGNORECASE):
             return {'success': False, 'error': 'File unreachable or removed'}
 
         # Legacy SHA-256 PoW challenge handler if present (FileDitchCom.java)
@@ -104,13 +104,13 @@ def resolve_fileditch(url):
                 'pow_diff': diff_m.group(1),
                 'pow_nonce': nonce,
             }
-            form_m = re.search(r'<form\b[^>]*>(?:(?!</form>).)*?pow_challenge.*?</form>', page_html, re.S | re.I)
+            form_m = re.search(r'<form\b[^>]*>(?:(?!</form>).)*?pow_challenge.*?</form>', page_html, re.DOTALL | re.IGNORECASE)
             if form_m:
-                for tag in re.finditer(r'<input\b[^>]*>', form_m.group(0), re.I):
-                    name_m2 = re.search(r'name=["\']([^"\']+)["\']', tag.group(0), re.I)
+                for tag in re.finditer(r'<input\b[^>]*>', form_m.group(0), re.IGNORECASE):
+                    name_m2 = re.search(r'name=["\']([^"\']+)["\']', tag.group(0), re.IGNORECASE)
                     if not name_m2:
                         continue
-                    value_m2 = re.search(r'value=["\']([^"\']*)["\']', tag.group(0), re.I)
+                    value_m2 = re.search(r'value=["\']([^"\']*)["\']', tag.group(0), re.IGNORECASE)
                     fields[name_m2.group(1)] = html_lib.unescape(value_m2.group(1)) if value_m2 else ''
                 fields['pow_nonce'] = nonce
             post_data = urllib.parse.urlencode(fields).encode('utf-8')
@@ -123,7 +123,7 @@ def resolve_fileditch(url):
                 page_html = resp2.read().decode('utf-8', errors='ignore')
 
         # Check for var u = [...]
-        js_m = re.search(r'var\s+u\s*=\s*\[(.*?)\]\.join\(["\']["\']\)', page_html, re.S)
+        js_m = re.search(r'var\s+u\s*=\s*\[(.*?)\]\.join\(["\']["\']\)', page_html, re.DOTALL)
         if js_m:
             dllink = js_m.group(1).replace('","', '').replace("','", '').replace('"', '').replace("'", '').replace('\\', '').strip()
             if dllink.startswith('http'):
@@ -137,7 +137,7 @@ def resolve_fileditch(url):
             r'<a[^>]+class=["\'][^"\']*btn-main[^"\']*["\'][^>]+href=["\'](https?://[^"\']+)["\']',
             r'<a[^>]+href=["\'](https?://sunscreenisvital\.live/[^"\']+)["\']'
         ):
-            m = re.search(pat, page_html, re.I)
+            m = re.search(pat, page_html, re.IGNORECASE)
             if m:
                 dllink = html_lib.unescape(m.group(1)).strip()
                 fname = urllib.parse.unquote(dllink.split('?')[0].rstrip('/').split('/')[-1])
@@ -162,7 +162,7 @@ def resolve_fileditch(url):
     if os.path.exists(js_helper):
         try:
             res = subprocess.run(
-                ['node', js_helper, url],
+                ['node', js_helper, url], check=False,
                 capture_output=True,
                 text=True,
                 timeout=40

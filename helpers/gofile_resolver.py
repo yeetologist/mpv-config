@@ -1,25 +1,25 @@
-import sys
+import hashlib
+import json
 import os
 import re
+import sys
 import time
-import hashlib
-import urllib.request
 import urllib.parse
-import json
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
     except Exception:
         pass
 
 def get_candidate_passwords(url):
     passwords = []
     # 1. From URL fragment / query: #password=secret or ?password=secret or #secret
-    m = re.search(r'[#&]password=([^&#]+)', url, re.I)
+    m = re.search(r'[#&]password=([^&#]+)', url, re.IGNORECASE)
     if m:
         passwords.append(urllib.parse.unquote(m.group(1)))
     else:

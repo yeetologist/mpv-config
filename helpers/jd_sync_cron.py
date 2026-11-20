@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import jd_sync  # noqa: E402  (sibling module, path set above)
+import jd_sync
 
 MPV_DIR = Path(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MIRROR = Path(os.environ.get("JD_MIRROR", jd_sync.DEFAULT_MIRROR))
@@ -43,6 +43,7 @@ TRACKED_PLUGINS = (
     "GenericYetiShareFolder.java",
     "GoFileIoCrawler.java",
     "GofileIo.java",
+    "LulustreamCom.java",
     "PixeldrainCom.java",
     "SaintTo.java",
 )
@@ -56,11 +57,12 @@ PLUGIN_FILES = {
     "gofile": ("helpers/gofile_resolver.py", "scripts/gofile-resolver.lua"),
     "cyberfile": ("helpers/cyberfile_resolver.py", "scripts/cyberfile-resolver.lua"),
     "pixeldrain": ("helpers/folder_resolver.py", "scripts/pixeldrain-eu-resolver.lua"),
+    "lulustream": ("helpers/lulustream_resolver.py", "scripts/lulustream-resolver.lua"),
 }
 
 
 def git(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", *args], cwd=MPV_DIR, capture_output=True, text=True, timeout=120)
+    return subprocess.run(["git", *args], check=False, cwd=MPV_DIR, capture_output=True, text=True, timeout=120)
 
 
 def _covered(plugin: str, domain: str, blob: str) -> bool:
@@ -119,7 +121,7 @@ def upstream_changes(since: str, depth: int = 30) -> list[str]:
         ["git", "diff", "--name-only", f"{since}..HEAD", "--", jd_sync.PLUGINS] if since
         else ["git", "log", f"-{depth}", "--name-only", "--format=", "--", jd_sync.PLUGINS]
     )
-    out = subprocess.run(cmd, cwd=MIRROR, capture_output=True, text=True, timeout=120)
+    out = subprocess.run(cmd, check=False, cwd=MIRROR, capture_output=True, text=True, timeout=120)
     if out.returncode != 0:
         return []
     names = {line.strip().rsplit("/", 1)[-1] for line in out.stdout.splitlines() if line.strip()}
@@ -133,7 +135,6 @@ def main() -> int:
 
     pulled_ok, pulled_detail = jd_sync.pull_mirror(MIRROR)
     facts = jd_sync.extract_facts(MIRROR)
-    drift_before = jd_sync.report(facts, MPV_DIR)
     changed = jd_sync.apply_facts(facts, MPV_DIR)
     drift_after = jd_sync.report(jd_sync.extract_facts(MIRROR), MPV_DIR)
     notes = unreferenced(facts)
@@ -143,9 +144,8 @@ def main() -> int:
         git("add", "--", *changed)
         status = git("status", "--porcelain")
         if status.stdout.strip():
-            head = git("log", "-1", "--format=%h %s", "--", jd_sync.PLUGINS)
             mirror_head = subprocess.run(
-                ["git", "rev-parse", "--short", "HEAD"], cwd=MIRROR, capture_output=True, text=True
+                ["git", "rev-parse", "--short", "HEAD"], check=False, cwd=MIRROR, capture_output=True, text=True
             ).stdout.strip()
             message = (
                 f"sync: JDownloader mirror {mirror_head}\n\n"
@@ -156,7 +156,7 @@ def main() -> int:
             commit = done.stdout.strip() or ("committed" if done.returncode == 0 else f"commit failed: {done.stderr.strip()}")
 
     head_short = subprocess.run(
-        ["git", "rev-parse", "--short", "HEAD"], cwd=MIRROR, capture_output=True, text=True
+        ["git", "rev-parse", "--short", "HEAD"], check=False, cwd=MIRROR, capture_output=True, text=True
     ).stdout.strip()
     last_sync = _last_sync_sha()
     moved = upstream_changes(last_sync)

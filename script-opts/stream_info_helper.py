@@ -5,13 +5,14 @@ Helper utility for mpv stream-info.lua:
 2. Opens URLs in the default web browser.
 """
 
-import os
-import sys
 import hashlib
+import os
+import subprocess
+import sys
 import tempfile
 import urllib.request
-import subprocess
 import webbrowser
+
 
 def get_hash(text: str) -> str:
     return hashlib.md5(text.encode("utf-8", errors="ignore")).hexdigest()[:12]
@@ -32,7 +33,7 @@ def fetch_thumbnail(url_or_path: str, output_path: str, width: int = 240, height
     temp_dir = tempfile.gettempdir()
 
     try:
-        if url_or_path.startswith("http://") or url_or_path.startswith("https://"):
+        if url_or_path.startswith(("http://", "https://")):
             ext = ".webp" if "webp" in url_or_path.lower() else ".jpg"
             temp_file = os.path.join(temp_dir, f"thumb_dl_{get_hash(url_or_path)}{ext}")
             
@@ -40,9 +41,8 @@ def fetch_thumbnail(url_or_path: str, output_path: str, width: int = 240, height
                 url_or_path,
                 headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
             )
-            with urllib.request.urlopen(req, timeout=8) as response:
-                with open(temp_file, "wb") as f:
-                    f.write(response.read())
+            with urllib.request.urlopen(req, timeout=8) as response, open(temp_file, "wb") as f:
+                f.write(response.read())
 
             input_src = temp_file
             is_temp = True
@@ -69,7 +69,7 @@ def fetch_thumbnail(url_or_path: str, output_path: str, width: int = 240, height
             cmd.insert(4, "-ss")
             cmd.insert(5, "00:00:01")
 
-        res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        res = subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
         
         if is_temp and os.path.exists(temp_file):
             try:
@@ -77,9 +77,7 @@ def fetch_thumbnail(url_or_path: str, output_path: str, width: int = 240, height
             except OSError:
                 pass
 
-        if res.returncode == 0 and os.path.exists(output_path) and os.path.getsize(output_path) == expected_size:
-            return True
-        return False
+        return bool(res.returncode == 0 and os.path.exists(output_path) and os.path.getsize(output_path) == expected_size)
 
     except Exception as e:
         sys.stderr.write(f"Error fetching thumbnail: {e}\n")
@@ -89,7 +87,7 @@ def open_url(url: str):
     if not url:
         return
     url = url.strip()
-    if url.startswith("http://") or url.startswith("https://"):
+    if url.startswith(("http://", "https://")):
         webbrowser.open(url)
     else:
         if len(url) == 11 and not "/" in url and not "\\" in url:

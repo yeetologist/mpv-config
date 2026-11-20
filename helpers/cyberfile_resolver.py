@@ -1,28 +1,29 @@
-import sys
-import os
-import re
-import time
-import json
-import socket
-import threading
-import subprocess
+import hmac
 import html as html_lib
-import urllib.request
-import urllib.parse
-import urllib.error
 import http.client
 import http.cookiejar
-import hmac
+import json
+import os
+import re
 import secrets
+import socket
+import subprocess
+import sys
 import tempfile
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _deadline import run as run_with_deadline
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+from _deadline import run as run_with_deadline
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
     except Exception:
         pass
 
@@ -70,7 +71,7 @@ def token_matches(supplied):
 def get_candidate_passwords(url):
     passwords = []
     # 1. From URL fragment / query: #password=secret or ?password=secret or #secret
-    m = re.search(r'[#&]password=([^&#]+)', url, re.I)
+    m = re.search(r'[#&]password=([^&#]+)', url, re.IGNORECASE)
     if m:
         passwords.append(urllib.parse.unquote(m.group(1)))
     else:
@@ -113,7 +114,7 @@ _active_conns = []
 _last_activity = time.time()
 
 def _abort_active_upstreams():
-    global _active_gen, _active_conns
+    global _active_gen
     with _state_lock:
         _active_gen += 1
         gen = _active_gen
@@ -253,7 +254,8 @@ class CyberfileSerialProxyHandler(BaseHTTPRequestHandler):
             with _state_lock:
                 if my_gen != _active_gen:
                     try:
-                        conn.close()
+                        if conn:
+                            conn.close()
                     except Exception:
                         pass
                     return
@@ -381,18 +383,18 @@ def _kill_port_owner():
     if sys.platform != 'win32':
         return
     try:
-        out = subprocess.run(['netstat', '-ano', '-p', 'TCP'], capture_output=True, text=True, timeout=10).stdout
+        out = subprocess.run(['netstat', '-ano', '-p', 'TCP'], check=False, capture_output=True, text=True, timeout=10).stdout
     except Exception:
         return
     for line in out.splitlines():
         parts = line.split()
-        if len(parts) >= 5 and parts[0].upper() == 'TCP' and parts[1].endswith(f':{PROXY_PORT}'):
-            if parts[3].upper() == 'LISTENING':
-                try:
-                    subprocess.run(['taskkill', '/PID', parts[4], '/F'],
-                                   capture_output=True, timeout=10)
-                except Exception:
-                    pass
+        if (len(parts) >= 5 and parts[0].upper() == 'TCP' and parts[1].endswith(f':{PROXY_PORT}')
+                and parts[3].upper() == 'LISTENING'):
+            try:
+                subprocess.run(['taskkill', '/PID', parts[4], '/F'], check=False,
+                               capture_output=True, timeout=10)
+            except Exception:
+                pass
 
 
 def ensure_proxy_daemon():
@@ -439,7 +441,7 @@ def ensure_proxy_daemon():
     return False
 
 def resolve_cyberfile_file(url):
-    m_dom = re.match(r'^https?://(?:www\.)?(cyberfile\.(?:me|su))/', url, re.I)
+    m_dom = re.match(r'^https?://(?:www\.)?(cyberfile\.(?:me|su))/', url, re.IGNORECASE)
     if not m_dom:
         return {'success': False, 'error': 'Invalid Cyberfile URL'}
     domain = m_dom.group(1).lower()

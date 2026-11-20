@@ -1,16 +1,16 @@
-import sys
+import base64
+import hashlib
+import html as html_lib
+import http.cookiejar
+import json
 import os
 import re
-import time
-import json
-import hashlib
-import urllib.request
-import urllib.parse
-import http.cookiejar
-import html as html_lib
-import tempfile
-import base64
 import struct
+import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
 
 MAX_FOLDER_PAGES = 200  # hard ceiling; JD's own crawlers stop on content, not page count
 
@@ -24,7 +24,7 @@ except ImportError:
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
     except Exception:
         pass
 
@@ -33,7 +33,7 @@ USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 def get_candidate_passwords(url):
     passwords = []
     # 1. From URL fragment / query: #password=secret or ?password=secret or #secret
-    m = re.search(r'[#&]password=([^&#]+)', url, re.I)
+    m = re.search(r'[#&]password=([^&#]+)', url, re.IGNORECASE)
     if m:
         passwords.append(urllib.parse.unquote(m.group(1)))
     else:
@@ -352,7 +352,7 @@ def resolve_bunkr(url):
             html = resp.read().decode('utf-8', errors='ignore')
             final_host = urllib.parse.urlparse(resp.geturl()).netloc or domain
 
-    title_m = re.search(r'<title>(.*?)</title>', html, re.I | re.S)
+    title_m = re.search(r'<title>(.*?)</title>', html, re.IGNORECASE | re.DOTALL)
     title = html_lib.unescape(title_m.group(1).split('|')[0]).strip() if title_m else f'Bunkr Album {album_id}'
 
     files = []
@@ -448,7 +448,7 @@ def resolve_bunkr(url):
 # FilesterMeFolder.findPasswordForm() also matches a submit labelled "Folder password",
 # not just "Access Folder": some folders render the form without the password-form class.
 # Scoped to <form> like JD's getFormByRegex so a stray label cannot fake a lock.
-PASSWORD_FORM_RE = re.compile(r'<form[^>]*>(?:(?!</form>).)*?>\s*(?:Access\s*Folder|Folder\s*password)\s*<', re.S | re.I)
+PASSWORD_FORM_RE = re.compile(r'<form[^>]*>(?:(?!</form>).)*?>\s*(?:Access\s*Folder|Folder\s*password)\s*<', re.DOTALL | re.IGNORECASE)
 
 def has_password_form(html):
     return ('password-form' in html or 'Password Required' in html
@@ -526,9 +526,9 @@ def resolve_filester(url):
                     title_m = re.search(r'>\s*([^<]*)\s*</h\d+>\s*<div[^>]*>\s*<span[^>]*>\s*Created', html)
                 if not title_m:
                     # FilesterMeFolder.java:120 og:title fallback
-                    title_m = re.search(r"""<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']""", html, re.I) or re.search(r"""<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']""", html, re.I)
+                    title_m = re.search(r"""<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']""", html, re.IGNORECASE) or re.search(r"""<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']""", html, re.IGNORECASE)
                 if not title_m:
-                    title_m = re.search(r'<title>(.*?)</title>', html, re.I)
+                    title_m = re.search(r'<title>(.*?)</title>', html, re.IGNORECASE)
                 if title_m:
                     root_title = html_lib.unescape(title_m.group(1).split('|')[0]).strip()
 
@@ -694,7 +694,7 @@ def resolve_mega(url):
             except Exception:
                 pass
 
-    media_files = [f for f in all_files if any(f['name'].lower().endswith(ext) for ext in MEDIA_EXTS)]
+    media_files = [f for f in all_files if any(str(f['name']).lower().endswith(ext) for ext in MEDIA_EXTS)]
     selected_files = media_files if media_files else all_files
 
     def natural_sort_key(item):
@@ -705,7 +705,7 @@ def resolve_mega(url):
     return {'success': True, 'is_folder': True, 'title': folder_title, 'files': selected_files}
 
 def resolve_cyberfile(url):
-    m = re.match(r'^https?://(?:www\.)?(cyberfile\.(?:me|su))/(?:folder|shared)/([a-zA-Z0-9_-]+)', url, re.I)
+    m = re.match(r'^https?://(?:www\.)?(cyberfile\.(?:me|su))/(?:folder|shared)/([a-zA-Z0-9_-]+)', url, re.IGNORECASE)
     if not m:
         return {'success': False, 'error': 'Not a valid Cyberfile folder or shared URL'}
 
@@ -812,7 +812,7 @@ def resolve_cyberfile(url):
             if not inner_html:
                 break
 
-            snippets = re.findall(r'<div[^>]*(dttitle.*?)(?:</span></div>|</div></div>)', inner_html, re.S)
+            snippets = re.findall(r'<div[^>]*(dttitle.*?)(?:</span></div>|</div></div>)', inner_html, re.DOTALL)
             new_on_page = 0
             for s in snippets:
                 furl_m = re.search(r'dtfullurl\s*=\s*"(https?[^"]+)"', s)
@@ -839,7 +839,7 @@ def resolve_cyberfile(url):
                 })
 
             subfolders_on_page = 0
-            for sub_m in re.finditer(r'folderId="(\d+)"[^>]*>.*?<span class="filename">([^<]+)</span>', inner_html, re.S):
+            for sub_m in re.finditer(r'folderId="(\d+)"[^>]*>.*?<span class="filename">([^<]+)</span>', inner_html, re.DOTALL):
                 subfolders_on_page += 1
                 sub_id = sub_m.group(1)
                 sub_name = html_lib.unescape(sub_m.group(2)).strip()
@@ -859,7 +859,7 @@ def resolve_cyberfile(url):
         '.mpg', '.mpeg', '.m4p', '.vob', '.m2ts', '.mts', '.ogv', '.3gp',
         '.mp3', '.flac', '.m4a', '.aac', '.wav', '.ogg', '.opus', '.mka', '.ape', '.wv'
     }
-    media_files = [f for f in all_files if any(f['name'].lower().endswith(ext) for ext in MEDIA_EXTS)]
+    media_files = [f for f in all_files if any(str(f['name']).lower().endswith(ext) for ext in MEDIA_EXTS)]
     selected_files = media_files if media_files else all_files
 
     def natural_sort_key(item):
@@ -874,12 +874,11 @@ def resolve_cyberfile(url):
 TURBOCR_DOMAINS_RE = r'(?:turbo\.cr|turbovid\.cr|saint\.to|saint2\.su|saint2\.cr)'
 
 def resolve_turbocr(url):
-    m = re.search(rf'https?://(?:www\.)?{TURBOCR_DOMAINS_RE}/a/([a-zA-Z0-9\-_]+)', url, re.I)
+    m = re.search(rf'https?://(?:www\.)?{TURBOCR_DOMAINS_RE}/a/([a-zA-Z0-9\-_]+)', url, re.IGNORECASE)
     if not m:
         return {'success': False, 'error': 'Not a valid turbo.cr album URL'}
     domain = urllib.parse.urlparse(url).netloc.lower()
-    if domain.startswith('www.'):
-        domain = domain[4:]
+    domain = domain.removeprefix('www.')
     album_id = m.group(1)
 
     target_url = f'https://{domain}/a/{album_id}'
@@ -890,12 +889,12 @@ def resolve_turbocr(url):
     except Exception as e:
         return {'success': False, 'error': f'Failed to fetch turbo.cr album: {e}'}
 
-    title_m = re.search(r'<title>([^<]+?)(?:\s*[-—|]\s*turbo\.cr|\s*-\s*Saint Video Hosting)?</title>', html, re.I)
+    title_m = re.search(r'<title>([^<]+?)(?:\s*[-—|]\s*turbo\.cr|\s*-\s*Saint Video Hosting)?</title>', html, re.IGNORECASE)
     title = html_lib.unescape(title_m.group(1)).strip() if title_m else f'turbo.cr Album {album_id}'
 
     files = []
     # 1. Look for const FILES = [ ... ]; (SaintToFolder.java lines 148-175)
-    json_m = re.search(r'const\s+FILES\s*=\s*(\[.*?\])(?:\s*;|\s*</script>|\s*[\r\n])', html, re.S)
+    json_m = re.search(r'const\s+FILES\s*=\s*(\[.*?\])(?:\s*;|\s*</script>|\s*[\r\n])', html, re.DOTALL)
     if json_m:
         try:
             raw_json = re.sub(r',\s*\]', ']', json_m.group(1))
@@ -942,7 +941,7 @@ def resolve_turbocr(url):
     return {'success': True, 'is_folder': True, 'title': title, 'files': files}
 
 def resolve_alldebrid(url):
-    m = re.search(r'alldebrid\.(?:com|fr|org|it|de|es)/getMagnet/(\d+)', url, re.I)
+    m = re.search(r'alldebrid\.(?:com|fr|org|it|de|es)/getMagnet/(\d+)', url, re.IGNORECASE)
     if not m:
         return {'success': False, 'error': 'Invalid AllDebrid magnet URL'}
     magnet_id = m.group(1)
@@ -1143,7 +1142,7 @@ def main():
     out_playlist = sys.argv[2].strip() if len(sys.argv) > 2 else None
 
     def _dispatch():
-        if re.search(PIXELDRAIN_DOMAINS_RE, url, re.I):
+        if re.search(PIXELDRAIN_DOMAINS_RE, url, re.IGNORECASE):
             return resolve_pixeldrain(url)
         if 'gofile.io' in url:
             return resolve_gofile(url)
@@ -1155,7 +1154,7 @@ def main():
             return resolve_mega(url)
         if 'cyberfile.me' in url or 'cyberfile.su' in url:
             return resolve_cyberfile(url)
-        if re.search(TURBOCR_DOMAINS_RE, url, re.I) and '/a/' in url:
+        if re.search(TURBOCR_DOMAINS_RE, url, re.IGNORECASE) and '/a/' in url:
             return resolve_turbocr(url)
         if '/getmagnet/' in url.lower():
             return resolve_alldebrid(url)

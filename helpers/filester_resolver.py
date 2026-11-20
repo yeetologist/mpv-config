@@ -1,21 +1,21 @@
-import sys
+import base64
+import http.cookiejar
+import json
 import os
 import re
-import json
+import sys
 import time
-import base64
-import urllib.request
 import urllib.error
 import urllib.parse
-from urllib.parse import urlparse, quote, unquote
-import http.cookiejar
+import urllib.request
+from urllib.parse import quote, unquote, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
     except Exception:
         pass
 
@@ -24,7 +24,7 @@ USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 def get_candidate_passwords(url):
     passwords = []
     # 1. From URL fragment / query: #password=secret or ?password=secret or #secret
-    m = re.search(r'[#&]password=([^&#]+)', url, re.I)
+    m = re.search(r'[#&]password=([^&#]+)', url, re.IGNORECASE)
     if m:
         passwords.append(unquote(m.group(1)))
     else:
@@ -56,7 +56,7 @@ def get_candidate_passwords(url):
 # FilesterMeFolder.findPasswordForm() also matches a submit labelled "Folder password",
 # not just "Access Folder": some folders render the form without the password-form class.
 # Scoped to <form> like JD's getFormByRegex so a stray label cannot fake a lock.
-PASSWORD_FORM_RE = re.compile(r'<form[^>]*>(?:(?!</form>).)*?>\s*(?:Access\s*Folder|Folder\s*password)\s*<', re.S | re.I)
+PASSWORD_FORM_RE = re.compile(r'<form[^>]*>(?:(?!</form>).)*?>\s*(?:Access\s*Folder|Folder\s*password)\s*<', re.DOTALL | re.IGNORECASE)
 
 def has_password_form(html):
     return ('password-form' in html or 'Password Required' in html

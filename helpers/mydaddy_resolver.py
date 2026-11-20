@@ -1,11 +1,11 @@
-import sys
+import html as html_lib
+import json
 import os
 import re
-import json
-import html as html_lib
-import urllib.request
+import sys
 import urllib.error
 import urllib.parse
+import urllib.request
 from urllib.parse import urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,7 +13,7 @@ from _deadline import run as run_with_deadline
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
-        getattr(sys.stdout, 'reconfigure')(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
     except Exception:
         pass
 
@@ -79,7 +79,7 @@ def _resolve_mydaddy_page(mydaddy_url: str, referer: str = 'https://hqporner.com
     # Extract all video source tags (handles both standard HTML and JS escaped string forms)
     # e.g., <source src="//s8.bigcdn.cc/pubs/.../1080.mp4" title="1080p Full HD" type="video/mp4" />
     quality_map: dict[int, str] = {}
-    sources = re.findall(r'<source\b[^>]*?src=["\']([^"\']*?(\d+)\.mp4)["\']', body, re.I)
+    sources = re.findall(r'<source\b[^>]*?src=["\']([^"\']*?(\d+)\.mp4)["\']', body, re.IGNORECASE)
     for raw_url, q_str in sources:
         # Normalize escaped slashes (\/) from JS strings
         url = raw_url.replace(r'\/', '/')
@@ -96,7 +96,7 @@ def _resolve_mydaddy_page(mydaddy_url: str, referer: str = 'https://hqporner.com
 
     # Fallback: scan any *.mp4 URLs containing quality numbers (e.g. download links in noscript/fallback)
     if not quality_map:
-        for raw_url, q_str in re.findall(r'["\'](//[^"\']+/(\d+)\.mp4)["\']', body, re.I):
+        for raw_url, q_str in re.findall(r'["\'](//[^"\']+/(\d+)\.mp4)["\']', body, re.IGNORECASE):
             url = ('https:' + raw_url).replace(r'\/', '/')
             try:
                 quality_map[int(q_str)] = url
@@ -116,7 +116,7 @@ def _resolve_mydaddy_page(mydaddy_url: str, referer: str = 'https://hqporner.com
 
     # Derive name fallback if none supplied
     if not title:
-        m_fid = re.search(r'/video/([a-z0-9]+)', mydaddy_url, re.I)
+        m_fid = re.search(r'/video/([a-z0-9]+)', mydaddy_url, re.IGNORECASE)
         title = m_fid.group(1) if m_fid else 'video'
 
     return {
@@ -136,14 +136,14 @@ def resolve(url: str) -> dict:
 
     # Case A: direct mydaddy.cc URL
     # e.g., https://mydaddy.cc/video/ab8d64834d9fad5cca
-    if re.search(r'https?://(?:www\.)?mydaddy\.cc/video/[a-z0-9]+', url, re.I):
+    if re.search(r'https?://(?:www\.)?mydaddy\.cc/video/[a-z0-9]+', url, re.IGNORECASE):
         return _resolve_mydaddy_page(url, referer='https://hqporner.com/')
 
     # Case B: hqporner.com or hqpornerpro.com page URL
     # Mirrors HqpornerCom.java lines 44-93
-    if re.search(r'https?://(?:\w+\.)?hqporner(?:pro)?\.com/', url, re.I):
+    if re.search(r'https?://(?:\w+\.)?hqporner(?:pro)?\.com/', url, re.IGNORECASE):
         try:
-            status, html = _fetch(url, referer='https://hqporner.com/')
+            _, html = _fetch(url, referer='https://hqporner.com/')
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return {'success': False, 'error': 'HQPorner page not found (HTTP 404)'}
@@ -175,18 +175,18 @@ def resolve(url: str) -> dict:
 
         # 3. Embed URL extraction (HqpornerCom.java lines 73-86 & PornEmbedParser.java)
         # Check for mydaddy.cc embeds in iframes or AJAX parameters
-        mydaddy_m = re.search(r'(?:https?:)?//(?:www\.)?mydaddy\.cc/video/([a-z0-9]+)', html, re.I)
+        mydaddy_m = re.search(r'(?:https?:)?//(?:www\.)?mydaddy\.cc/video/([a-z0-9]+)', html, re.IGNORECASE)
         if mydaddy_m:
             embed_url = f'https://mydaddy.cc/video/{mydaddy_m.group(1)}'
             return _resolve_mydaddy_page(embed_url, referer=url, title=title)
 
         # 4. Self-hosted embed fallback (HqpornerCom.java lines 87-118)
-        self_embed_m = re.search(r'["\'](/player/video\.php\?id=[a-f0-9]+)["\']', html, re.I)
+        self_embed_m = re.search(r'["\'](/player/video\.php\?id=[a-f0-9]+)["\']', html, re.IGNORECASE)
         if self_embed_m:
             player_url = urllib.parse.urljoin(url, self_embed_m.group(1))
             try:
                 _, p_html = _fetch(player_url, referer=url)
-                direct_urls = re.findall(r"data-fluid-hd[^>]*src='(https?://[^<>'\"\s]+\d+\.mp4)'", p_html, re.I)
+                direct_urls = re.findall(r"data-fluid-hd[^>]*src='(https?://[^<>'\"\s]+\d+\.mp4)'", p_html, re.IGNORECASE)
                 if direct_urls:
                     best_u = None
                     max_w = -1

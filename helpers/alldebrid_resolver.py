@@ -1,11 +1,11 @@
-import sys
+import json
 import os
 import re
-import json
+import sys
 import time
-import urllib.request
 import urllib.error
 import urllib.parse
+import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
@@ -16,7 +16,7 @@ ALLDEBRID_API_BASE = 'https://api.alldebrid.com/v4.1'
 
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
     except Exception:
         pass
 
@@ -62,7 +62,7 @@ def get_alldebrid_api_key():
 def get_candidate_passwords(url):
     passwords = []
     # 1. From URL fragment / query: #password=secret or ?password=secret or #secret
-    m = re.search(r'[#&]password=([^&#]+)', url, re.I)
+    m = re.search(r'[#&]password=([^&#]+)', url, re.IGNORECASE)
     if m:
         passwords.append(urllib.parse.unquote(m.group(1)))
     else:
@@ -234,7 +234,7 @@ def unlock_link(link, api_key=None):
                 last_error = f'HTTP Error {e.code}: {e.reason}'
             break
         except Exception as e:
-            last_error = f'Request failed: {str(e)}'
+            last_error = f'Request failed: {e!s}'
             break
 
     return {'success': False, 'error': last_error or 'Failed to unlock AllDebrid link'}
