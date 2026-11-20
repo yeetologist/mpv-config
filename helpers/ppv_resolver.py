@@ -5,11 +5,12 @@ Supports:
 - https://taifood-blog.asia/embed/<uri_name>
 
 For ppv.* URLs, queries api.ppv.st/api/streams (with api.ppv.cx fallback) to resolve the
-stream title and embed iframe URL, delegates to ppv_playwright_resolver.js to capture the
+stream title and embed iframe URL, delegates to ppv_playwright_resolver.ts (run by Bun) to capture the
 .m3u8 URL, and spawns a short-lived local HTTP proxy that strips the CDN's fake
 RIFF/WEBPVP8L header from each MPEG-TS segment so ffmpeg/mpv can play it.
 """
 
+import io
 import json
 import os
 import socket
@@ -25,9 +26,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
 
-if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
+if isinstance(sys.stdout, io.TextIOWrapper):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
+        sys.stdout.reconfigure(encoding='utf-8')
     except Exception:
         pass
 
@@ -88,26 +89,26 @@ def _lookup_ppv_stream(uri_name):
 
 
 def _run_playwright(embed_url, referer):
-    js_path = os.path.join(_helpers_dir(), 'ppv_playwright_resolver.js')
+    js_path = os.path.join(_helpers_dir(), 'ppv_playwright_resolver.ts')
     if not os.path.exists(js_path):
         return {'success': False, 'error': f'Playwright helper not found: {js_path}'}
 
     try:
         proc = subprocess.run(
-            ['node', js_path, embed_url, referer], check=False,
+            ['bun', js_path, embed_url, referer], check=False,
             capture_output=True,
             text=True,
             encoding='utf-8',
             timeout=30,
         )
     except FileNotFoundError:
-        return {'success': False, 'error': 'Node.js is required for PPV stream resolution'}
+        return {'success': False, 'error': 'Bun is required for PPV stream resolution'}
     except subprocess.TimeoutExpired:
         return {'success': False, 'error': 'Playwright resolver timed out'}
 
     stdout = (proc.stdout or '').strip()
     if not stdout:
-        err = (proc.stderr or '').strip() or f'Node exited with status {proc.returncode}'
+        err = (proc.stderr or '').strip() or f'Bun exited with status {proc.returncode}'
         return {'success': False, 'error': err}
 
     try:
@@ -235,7 +236,7 @@ def _start_proxy(m3u8_url, referer):
 
     creationflags = 0
     if sys.platform == 'win32':
-        creationflags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+        creationflags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
 
     ping_url = f'http://127.0.0.1:{port}/ping'
     for cmd in candidates:

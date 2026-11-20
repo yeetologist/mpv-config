@@ -1,6 +1,7 @@
 import hashlib
 import html as html_lib
 import http.cookiejar
+import io
 import json
 import os
 import re
@@ -13,9 +14,9 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
 
-if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
+if isinstance(sys.stdout, io.TextIOWrapper):
     try:
-        sys.stdout.reconfigure(encoding='utf-8')  # ty: ignore[not-callable]  # hasattr narrowing
+        sys.stdout.reconfigure(encoding='utf-8')
     except Exception:
         pass
 
@@ -154,7 +155,7 @@ def resolve_fileditch(url):
 
     # 2. Dynamic WebAssembly verification challenge (FileDitch September 2026 update)
     # Uses Playwright headless Chromium / Chrome to solve the canvas + WASM PoW challenge
-    js_helper = os.path.join(_helpers_dir(), 'fileditch_playwright_resolver.js')
+    js_helper = os.path.join(_helpers_dir(), 'fileditch_playwright_resolver.ts')
     if not os.path.exists(js_helper):
         # Say so: without this the only symptom is the generic challenge message below.
         return {'success': False,
@@ -162,13 +163,13 @@ def resolve_fileditch(url):
     if os.path.exists(js_helper):
         try:
             res = subprocess.run(
-                ['node', js_helper, url], check=False,
+                ['bun', js_helper, url], check=False,
                 capture_output=True,
                 text=True,
                 timeout=40
             )
-            # The JS helper prints its verdict as JSON and exits 1 when playwright-core is
-            # missing (fileditch_playwright_resolver.js:20-21), so never gate parsing on the
+            # The TS helper prints its verdict as JSON and exits 1 when playwright-core is
+            # missing (see loadPlaywright in fileditch_playwright_resolver.ts), so never gate parsing on the
             # exit code - otherwise the real reason is replaced by the generic message below.
             data = None
             if res.stdout:
