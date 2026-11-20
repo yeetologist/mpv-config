@@ -7,6 +7,13 @@ param(
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
+# The bundle unpacks to a fixed dir (the firewall allows that exact path). A bundle still running
+# from it - e.g. a ppv/cyberfile proxy - locks it and the new build cannot unpack, so stop them.
+# This cuts off any stream those proxies are serving.
+$UnpackDir = Join-Path $env:LOCALAPPDATA "mpv-resolvers\1.0.0.0"
+Get-Process | Where-Object { $_.Path -and ($_.Path -like "$UnpackDir\*" -or $_.Path -eq $Final) } |
+    ForEach-Object { Write-Output "Stopping running bundle PID $($_.Id)"; Stop-Process -Id $_.Id -Force }
+
 & $Python -m nuitka `
     --onefile `
     --onefile-no-compression `
