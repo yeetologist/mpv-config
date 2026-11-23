@@ -17,6 +17,8 @@ mpvHistory.log*
 tmp/
 watch_later/
 history_archive/
+audio_history.json
+state/
 backup/
 git/
 shaders/
