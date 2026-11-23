@@ -5,7 +5,7 @@ import os
 import re
 import sys
 import urllib.request
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _deadline import run as run_with_deadline
@@ -62,6 +62,25 @@ MAINTENANCE_PATTERNS = (
     '/maintenance.mp4',
     '/maint.mp4'
 )
+
+ARCHIVE_EXTS = {
+    '.zip', '.rar', '.7z', '.tar', '.gz', '.bz2', '.xz', '.zst', '.lz', '.lzma',
+    '.tgz', '.tbz', '.tbz2', '.txz', '.tzst', '.cab', '.iso', '.ace', '.arj',
+    '.lzh', '.lha', '.rev', '.par', '.par2',
+}
+SPLIT_ARCHIVE_RE = re.compile(
+    r'\.(?:r\d{2,3}|z\d{2,3}|(?:7z|zip|rar)\.\d{3}|part\d+\.rar|\d{3})$',
+    re.IGNORECASE,
+)
+
+
+def is_archive_name(value):
+    text = str(value or '').strip()
+    if not text:
+        return False
+    lower = unquote(text.split('?', 1)[0].split('#', 1)[0]).lower()
+    _, ext = os.path.splitext(lower)
+    return ext in ARCHIVE_EXTS or bool(SPLIT_ARCHIVE_RE.search(lower))
 
 def _fetch_page(url, ua):
     req = urllib.request.Request(url, headers={'User-Agent': ua})
@@ -123,6 +142,9 @@ def resolve_bunkr(url):
                 name = candidate
                 break
 
+    if is_archive_name(name):
+        return {'success': False, 'error': f'Skipping compressed archive: {name}'}
+
     # Path 1: jsCDN & signUrl (Bunkr.java lines 726-760)
     cdn_m = re.search(r'(?:var|const|let)\s+jsCDN\s*=\s*["\']([^"\']+)["\']', html)
     sign_m = re.search(r'(?:var|const|let)\s+signUrl\s*=\s*["\']([^"\']+)["\']', html)
@@ -143,6 +165,8 @@ def resolve_bunkr(url):
                     signed_url = f'{cdn}?token={token_data["token"]}&ex={token_data["ex"]}'
                     if name:
                         signed_url += f'&n={quote(name, safe="")}'
+                    if is_archive_name(name) or is_archive_name(parsed_cdn.path):
+                        return {'success': False, 'error': f'Skipping compressed archive: {name or signed_url}'}
                     return {
                         'success': True,
                         'url': signed_url,
@@ -207,6 +231,8 @@ def resolve_bunkr(url):
                             signed_url += f'&n={quote(name, safe="")}'
                         if is_maintenance_url(signed_url):
                             return {'success': False, 'error': 'Bunkr CDN node is currently under maintenance'}
+                        if is_archive_name(name) or is_archive_name(urlparse(signed_url).path):
+                            return {'success': False, 'error': f'Skipping compressed archive: {name or signed_url}'}
                         return {
                             'success': True,
                             'url': signed_url,
@@ -221,6 +247,8 @@ def resolve_bunkr(url):
         direct_url = html_lib.unescape(src_m.group(1))
         if is_maintenance_url(direct_url):
             return {'success': False, 'error': 'Bunkr CDN node is currently under maintenance'}
+        if is_archive_name(name) or is_archive_name(urlparse(direct_url).path):
+            return {'success': False, 'error': f'Skipping compressed archive: {name or direct_url}'}
         return {
             'success': True,
             'url': direct_url,

@@ -32,6 +32,25 @@ if isinstance(sys.stdout, io.TextIOWrapper):
 
 USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
 
+ARCHIVE_EXTS = {
+    '.zip', '.rar', '.7z', '.tar', '.gz', '.bz2', '.xz', '.zst', '.lz', '.lzma',
+    '.tgz', '.tbz', '.tbz2', '.txz', '.tzst', '.cab', '.iso', '.ace', '.arj',
+    '.lzh', '.lha', '.rev', '.par', '.par2',
+}
+SPLIT_ARCHIVE_RE = re.compile(
+    r'\.(?:r\d{2,3}|z\d{2,3}|(?:7z|zip|rar)\.\d{3}|part\d+\.rar|\d{3})$',
+    re.IGNORECASE,
+)
+
+
+def is_archive_name(value):
+    text = str(value or '').strip()
+    if not text:
+        return False
+    lower = urllib.parse.unquote(text.split('?', 1)[0].split('#', 1)[0]).lower()
+    _, ext = os.path.splitext(lower)
+    return ext in ARCHIVE_EXTS or bool(SPLIT_ARCHIVE_RE.search(lower))
+
 def get_candidate_passwords(url):
     passwords = []
     # 1. From URL fragment / query: #password=secret or ?password=secret or #secret
@@ -1210,6 +1229,17 @@ def main():
         return {'success': False, 'error': f'Unsupported folder hoster: {url}'}
 
     result = run_with_deadline(_dispatch, 180, 'Folder resolver')
+
+    if result.get('success') and result.get('files'):
+        filtered = [
+            f for f in result['files']
+            if not is_archive_name(f.get('name', ''))
+            and not is_archive_name(urllib.parse.urlparse(f.get('url', '')).path)
+        ]
+        if not filtered:
+            result = {'success': False, 'error': 'No playable files found (only compressed archives)'}
+        else:
+            result['files'] = filtered
 
     if result.get('success') and result.get('is_folder') and result.get('files'):
         m3u_file = write_m3u8(result, out_playlist)
