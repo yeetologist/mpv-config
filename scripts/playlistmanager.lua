@@ -24,6 +24,8 @@ local settings = {
   key_selectfile = "RIGHT LEFT",
   key_unselectfile = "",
   key_playfile = "ENTER",
+  -- open the entry under the cursor in a new, separate mpv window
+  key_opennewinstance = "CTRL+ENTER",
   key_removefile = "BS",
   key_closeplaylist = "ESC SHIFT+ENTER",
 
@@ -853,6 +855,15 @@ function playfile()
   end
 end
 
+function open_new_instance()
+  refresh_globals()
+  if plen == 0 then return end
+  local path = mp.get_property('playlist/'..cursor..'/filename')
+  if not path then return end
+  mp.commandv("run", "mpv", "--", path)
+  mp.osd_message("Opened in new mpv: "..get_name_from_index(cursor, true))
+end
+
 function file_filter(filenames)
     local files = {}
     for i = 1, #filenames do
@@ -1195,6 +1206,7 @@ function add_keybinds()
   bind_keys_forced(settings.key_selectfile, 'selectfile', selectfile)
   bind_keys_forced(settings.key_unselectfile, 'unselectfile', unselectfile)
   bind_keys_forced(settings.key_playfile, 'playfile', playfile)
+  bind_keys_forced(settings.key_opennewinstance, 'opennewinstance', open_new_instance)
   bind_keys_forced(settings.key_removefile, 'removefile', removefile, "repeatable")
   bind_keys_forced(settings.key_closeplaylist, 'closeplaylist', remove_keybinds)
 end
@@ -1218,6 +1230,7 @@ function remove_keybinds()
     unbind_keys(settings.key_selectfile, 'selectfile')
     unbind_keys(settings.key_unselectfile, 'unselectfile')
     unbind_keys(settings.key_playfile, 'playfile')
+    unbind_keys(settings.key_opennewinstance, 'opennewinstance')
     unbind_keys(settings.key_removefile, 'removefile')
     unbind_keys(settings.key_closeplaylist, 'closeplaylist')
   end
