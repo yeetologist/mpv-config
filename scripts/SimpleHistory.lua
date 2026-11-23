@@ -381,8 +381,85 @@ function format_time(seconds, sep, decimals, style)
 	end
 end
 
-function get_file()
+-- path saved to history: for entries expanded from a playlist (YouTube list, resolver
+-- album/folder), keep the playlist so reopening loads it instead of a single video
+function history_path()
 	local path = mp.get_property('path')
+	if not path then return end
+	local pl = mp.get_property('playlist-path')
+	if not pl or pl == path then return path end
+	-- marker: entry number + the entry itself, so reopening finds it even if the playlist shifted.
+	-- Signed/tokenized entry URLs change their query on every load, so when the URL without its
+	-- query is unique in this playlist, save that stable form instead.
+	local item, bare = path, path:match('^[^?#]*')
+	if bare ~= path then
+		item = bare
+		for i = 0, mp.get_property_number('playlist-count', 1) - 1 do
+			local f = mp.get_property('playlist/' .. i .. '/filename')
+			if f ~= path and f and f:match('^[^?#]*') == bare then item = path break end
+		end
+	end
+	local pos = '#mpv-pos=' .. (mp.get_property_number('playlist-pos', 0) + 1) .. '|'
+		.. item:gsub('[%%#|]', function(c) return string.format('%%%02X', c:byte()) end)
+	-- album/folder expanded by folder-resolver: save "album#mpv-pos=N"
+	local album = (mp.get_property_native('user-data/playlist-sources') or {})[pl]
+	if album then return album .. pos end
+	-- any other online playlist (yt-dlp sites, remote .m3u): save "playlist-url#mpv-pos=N"
+	if pl:match('^%a[%w+.-]*://') then return (pl:gsub('#mpv%-pos=[^#]*$', '')) .. pos end
+	return path
+end
+
+-- history entries for the same video match even if its playlist position (N) changed
+function same_entry(a, b)
+	local function key(p)
+		return p and (p:gsub('#mpv%-pos=%d+|', '#mpv-pos=|')) or p
+	end
+	return a == b or (a ~= nil and key(a) == key(b))
+end
+
+-- playlist index for a "#mpv-pos=N|item" marker: where "item" is now, else entry N
+function history_marker_index(n, item)
+	local count = mp.get_property_number('playlist-count', 1)
+	if item and item ~= '' then
+		item = item:gsub('%%(%x%x)', function(h) return string.char(tonumber(h, 16)) end)
+		for i = 0, count - 1 do
+			if mp.get_property('playlist/' .. i .. '/filename') == item then return i end
+		end
+		-- signed/tokenized entry URLs change their query on every load: accept a unique match
+		-- on the URL without its query (never guesses when several entries share it, e.g. /watch)
+		local function bare(u) return u and u:match('^[^?#]*') end
+		local found
+		for i = 0, count - 1 do
+			if bare(mp.get_property('playlist/' .. i .. '/filename')) == bare(item) then
+				if found then found = nil break end
+				found = i
+			end
+		end
+		if found then return found end
+	end
+	return math.min(n, count) - 1
+end
+
+-- reopening "playlist-url#mpv-pos=N|item": load the playlist without the marker, then jump
+-- to that entry (folder-resolver albums handle the marker themselves at priority 5)
+mp.add_hook('on_load', 9, function()
+	local path = mp.get_property('stream-open-filename', '')
+	local n, item = path:match('#mpv%-pos=(%d+)|?([^#]*)$')
+	if not n then return end
+	mp.set_property('stream-open-filename', (path:gsub('#mpv%-pos=[^#]*$', '')))
+	local source = mp.get_property('path')
+	local function jump()
+		mp.unregister_event(jump)
+		if mp.get_property('playlist-path') == source then
+			local i = history_marker_index(tonumber(n), item)
+			if i > 0 then mp.set_property_number('playlist-pos', i) end
+		end
+	end
+	mp.register_event('start-file', jump)
+end)
+
+function get_file()
+	local path = history_path()
 	if not path then return end
 	
 	local length = (mp.get_property_number('duration') or 0)
@@ -719,7 +796,7 @@ function get_list_contents(filter, sort)
 	
 	if filter == 'playing' then
 		for i = 1, #list_contents do
-			if list_contents[i].found_path == filePath then
+			if same_entry(list_contents[i].found_path, filePath) then
 				table.insert(filtered_table, list_contents[i])
 			end
 		end
@@ -2025,7 +2102,7 @@ function mark_chapter()
 	get_list_contents()
 	if not list_contents or not list_contents[1] then return end
 	for i = 1, #list_contents do
-		if list_contents[i].found_path == filePath and tonumber(list_contents[i].found_time) > 0 then
+		if same_entry(list_contents[i].found_path, filePath) and tonumber(list_contents[i].found_time) > 0 then
 			table.insert(chapters_time, tonumber(list_contents[i].found_time))
 		end
 	end
@@ -2117,7 +2194,7 @@ end
 function history_resume_option()
 	if o.resume_option == 'notification' or o.resume_option == 'force' then
 		local video_time = mp.get_property_number('time-pos')
-		local video_path = mp.get_property('path') --1.1.4# local variable instead of filePath
+		local video_path = history_path() --1.1.4# local variable instead of filePath
 		if video_time > 0 then return end
 		local logged_time = 0
 		local percentage = 0
@@ -2125,7 +2202,7 @@ function history_resume_option()
 		list_contents = read_log_table()
 		if not list_contents or not list_contents[1] then return end
 		for i = #list_contents, 1, -1 do
-			if list_contents[i].found_path == video_path and tonumber(list_contents[i].found_time) > 0 then --1.1.4# instead of filePath in case it is causing issue
+			if same_entry(list_contents[i].found_path, video_path) and tonumber(list_contents[i].found_time) > 0 then --1.1.4# instead of filePath in case it is causing issue
 				logged_time = tonumber(list_contents[i].found_time) + o.resume_offset
 				break
 			end
@@ -2189,7 +2266,7 @@ function history_resume()
 		list_contents = read_log_table()
 		if list_contents ~= nil and list_contents[1] then
 			for i = #list_contents, 1, -1 do
-				if list_contents[i].found_path == filePath and tonumber(list_contents[i].found_time) > 0 then
+				if same_entry(list_contents[i].found_path, filePath) and tonumber(list_contents[i].found_time) > 0 then
 					seekTime = tonumber(list_contents[i].found_time) + o.resume_offset
 					break
 				end

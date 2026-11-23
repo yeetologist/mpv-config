@@ -129,6 +129,10 @@ mp.add_hook("on_load", 5, function()
     local path = mp.get_property("path")
     if not path or not is_folder_url(path) then return end
 
+    -- "#mpv-pos=N" is added by SimpleHistory: start the album at entry N
+    local start_pos, start_item = path:match("#mpv%-pos=(%d+)|?([^#]*)$")
+    path = (path:gsub("#mpv%-pos=[^#]*$", ""))
+
     mp.msg.info("Folder Resolver: Intercepting album/folder link -> " .. path)
 
     local helper_script = mp.command_native({"expand-path", "~~/helpers/folder_resolver.py"})
@@ -154,7 +158,22 @@ mp.add_hook("on_load", 5, function()
                 if path:match("cyberfile%.") then
                     mp.set_property_bool("prefetch-playlist", false)
                 end
+                -- remember which album this temp playlist came from (read by SimpleHistory)
+                local sources = mp.get_property_native("user-data/playlist-sources") or {}
+                sources[data.playlist_file] = path
+                mp.set_property_native("user-data/playlist-sources", sources)
                 mp.commandv("loadlist", data.playlist_file, "replace")
+                if start_pos then
+                    local count = mp.get_property_number("playlist-count", 1)
+                    local idx = math.min(tonumber(start_pos), count) - 1
+                    local item = start_item:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)
+                    for i = 0, count - 1 do
+                        local f = mp.get_property("playlist/" .. i .. "/filename") or ""
+                        -- exact, or the query-less form SimpleHistory saves for tokenized URLs
+                        if item ~= "" and (f == item or (not item:find("?", 1, true) and f:match("^[^?#]*") == item)) then idx = i break end
+                    end
+                    if idx > 0 then mp.set_property_number("playlist-pos", idx) end
+                end
                 mp.osd_message("📂 " .. tostring(data.title) .. " (" .. tostring(data.count) .. " videos)", 3)
                 return
             elseif not data.is_folder and data.files and #data.files > 0 then
