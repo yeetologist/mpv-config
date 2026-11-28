@@ -14,7 +14,7 @@ Windows-focused `mpv` configuration with custom TypeScript (Bun) stream/hoster r
 | Category | Sites | Notes |
 |---|---|---|
 | **Live Streams** | `ppv.st` (+ mirrors, `taifood-blog.asia`), `tim-streams.com` (`timst.top`, `timst.cfd`) | Local `Bun.serve` HLS proxies strip fake headers / decode pixel-packed PNG segments. `ppv.st` includes toggleable live chat (`C`). |
-| **File Hosters** | Bunkr, Cyberdrop, Cyberfile, DoodStream, FileDitch, Filester, Gofile, LuluStream, Mydaddy / HQPorner, Turbo.cr / Saint, Pixeldrain | Cyberfile routes through a loopback single-connection serializer proxy (`127.0.0.1:29481`) to prevent seek HTTP 429s. Pixeldrain routes through `cdn.pixeldrain.eu.cc`. |
+| **File Hosters** | Bunkr, Cyberdrop, Cyberfile, DoodStream, FileDitch, Filester, Gofile, LuluStream, Turbo.cr / Saint, Pixeldrain | Cyberfile routes through a loopback single-connection serializer proxy (`127.0.0.1:29481`) to prevent seek HTTP 429s. Pixeldrain routes through `cdn.pixeldrain.eu.cc`. |
 | **Folders & Albums** | Bunkr albums, Cyberfile folders, FileDitch albums, Filester folders, Gofile folders, Mega folders, Pixeldrain lists/filesystems, Turbo.cr albums, AllDebrid magnets | Expands into an auto-pruned `.m3u8` playlist; compressed archives are skipped automatically. |
 | **Debrid** | AllDebrid (`v4.1`) | Supports `ALLDEBRID_API_KEY`, `ALLDEBRID_KEY_FILE`, or `alldebrid_key.txt` in the `mpv` directory, plus optional local WebDAV drive preference. |
 
