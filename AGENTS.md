@@ -30,10 +30,11 @@ Rules, invariants, and verification commands for AI agents and contributors.
 
 ## Adding a Site Resolver
 
-1. Add `helpers/<site>_resolver.ts` using `helpers/lib/deadline.ts` and `helpers/lib/http.ts`.
-2. Register `<site>` in `helpers/resolver_main.ts`.
-3. Add the URL matcher/handler in `scripts/resolvers.lua` (priority `5` for folders/albums, `10` for single files/streams).
-4. Run `bun run typecheck`, `bun run lint`, test via `bun helpers/resolver_main.ts <site> "<url>"`, and run the headless mpv smoke test.
+1. **Check `yt-dlp` first:** Before writing a custom resolver for a new domain, query `yt-dlp --list-extractors` (or test `yt-dlp --simulate "<url>"`). If `yt-dlp` already supports it cleanly, do **not** add a custom resolver — let mpv's built-in `ytdl_hook` handle it.
+2. Add `helpers/<site>_resolver.ts` using `helpers/lib/deadline.ts` and `helpers/lib/http.ts`.
+3. Register `<site>` in `helpers/resolver_main.ts`.
+4. Add the URL matcher/handler in `scripts/resolvers.lua` (priority `5` for folders/albums, `10` for single files/streams).
+5. Run `bun run typecheck`, `bun run lint`, test via `bun helpers/resolver_main.ts <site> "<url>"`, and run the headless mpv smoke test.
 
 ## Verification
 
