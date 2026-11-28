@@ -14,7 +14,7 @@ Rules, invariants, and verification commands for AI agents and contributors.
 
 ## Rules & Invariants
 
-1. **Keep resolvers unified in `scripts/resolvers.lua`:** Do not split back into separate `scripts/*-resolver.lua` files (each `.lua` script spawns its own LuaJIT VM + OS thread on startup).
+1. **Keep resolvers unified & O(1)-routed in `scripts/resolvers.lua`:** Do not split back into separate `scripts/*-resolver.lua` files (each `.lua` script spawns its own LuaJIT VM + OS thread on startup). Parse the hostname once and dispatch via O(1) domain hash tables (`HOST_MAP[clean_host]`) instead of chaining sequential `if url:match(...)` regexes when adding new hosters; keep `helpers/resolver_main.ts` using lazy dynamic `await import()`.
 2. **All global keybinds live in `input.conf`:** Lua scripts MUST set default keybinds to `nil` (or unbound) and expose `script-binding` / `script-message` targets. Never add duplicate bindings in `input.conf`.
 3. **Zero-build TypeScript on Bun only:** No Python, Go, or build step. Lua invokes `os.getenv("MPV_BUN") or "bun"` with `helpers/resolver_main.ts`.
 4. **Enforce deadlines in helpers:** mpv's `subprocess` has no timeout and blocks `on_load`. Every network/browser resolver MUST use `helpers/lib/deadline.ts`.
