@@ -208,8 +208,8 @@ local function undoLoop()
 end
 
 
-mp.add_key_binding("ctrl+z", "undo", undo)
-mp.add_key_binding("ctrl+Z", "redo", redo)
+mp.add_key_binding(nil, "undo", undo)
+mp.add_key_binding(nil, "redo", redo)
 
-mp.add_key_binding("ctrl+alt+z", "undoLoop", undoLoop)
-mp.add_key_binding("ctrl+alt+Z", "undoLoopCaps", undoLoop)
+mp.add_key_binding(nil, "undoLoop", undoLoop)
+mp.add_key_binding(nil, "undoLoopCaps", undoLoop)

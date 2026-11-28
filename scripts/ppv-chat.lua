@@ -609,4 +609,4 @@ mp.register_event("shutdown", function()
     stop_helper()
 end)
 
-mp.add_key_binding("C", "toggle", toggle_chat)
+mp.add_key_binding(nil, "toggle", toggle_chat)

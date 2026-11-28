@@ -52,12 +52,12 @@ mp.register_script_message('run-statement', script_messages.run_statement)
 mp.register_script_message('browse-directory', controls.browse_directory)
 mp.register_script_message("get-directory-contents", script_messages.get_directory_contents)
 
---declares the keybind to open the browser
-mp.add_key_binding('MENU','browse-files', controls.toggle)
-mp.add_key_binding('Ctrl+o','open-browser', controls.open)
+--declares the keybind to open the browser (bound in input.conf)
+mp.add_key_binding(nil,'browse-files', controls.toggle)
+mp.add_key_binding(nil,'open-browser', controls.open)
 
 if input_loaded then
-    mp.add_key_binding("Alt+o", "browse-directory/get-user-input", function()
+    mp.add_key_binding(nil, "browse-directory/get-user-input", function()
         input.get({
             prompt = "open directory:",
             id = "file-browser/browse-directory",
@@ -68,7 +68,7 @@ if input_loaded then
         })
     end)
 elseif user_input_loaded then
-    mp.add_key_binding("Alt+o", "browse-directory/get-user-input", function()
+    mp.add_key_binding(nil, "browse-directory/get-user-input", function()
         user_input.get_user_input(controls.browse_directory, {request_text = "open directory:"})
     end)
 end

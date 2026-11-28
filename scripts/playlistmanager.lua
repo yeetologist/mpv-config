@@ -9,7 +9,7 @@ local settings = {
   -- to bind multiple keys separate them by a space
 
   -- main key to show playlist
-  key_showplaylist = "SHIFT+ENTER",
+  key_showplaylist = "",
 
   -- display playlist while key is held down
   key_peek_at_playlist = "",
@@ -1472,6 +1472,7 @@ bind_keys(settings.key_shuffleplaylist, "shuffleplaylist", shuffleplaylist)
 bind_keys(settings.key_reverseplaylist, "reverseplaylist", reverseplaylist)
 bind_keys(settings.key_loadfiles, "loadfiles", playlist)
 bind_keys(settings.key_saveplaylist, "saveplaylist", activate_playlist_save)
+mp.add_key_binding(nil, "showplaylist", showplaylist)
 bind_keys(settings.key_showplaylist, "showplaylist", showplaylist)
 bind_keys(
   settings.key_peek_at_playlist,

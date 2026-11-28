@@ -71,4 +71,4 @@ mp.register_event("file-loaded", function()
     end
 end)
 
-mp.add_key_binding("ALT+p", "profile-cycle", cycle)
+mp.add_key_binding(nil, "profile-cycle", cycle)

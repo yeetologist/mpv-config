@@ -165,7 +165,7 @@ function file_loaded()
 
 	if ranges then
 		ON = true
-		mp.add_key_binding("b","sponsorblock",toggle)
+		mp.add_key_binding(nil,"sponsorblock",toggle)
 		mp.observe_property("time-pos", "native", skip_ads)
 	end
 end

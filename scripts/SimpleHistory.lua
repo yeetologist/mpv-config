@@ -1704,13 +1704,7 @@ function unbind_list_keys()
 		mp.remove_key_binding('list-filter-jump'..i)
 	end
 
-	for i = 1, #o.open_list_keybind do
-		if i == 1 then
-			mp.add_forced_key_binding(o.open_list_keybind[i][1], 'open-list', function()display_list(o.open_list_keybind[i][2]) end)
-		else
-			mp.add_forced_key_binding(o.open_list_keybind[i][1], 'open-list'..i, function()display_list(o.open_list_keybind[i][2]) end)
-		end
-	end
+	-- Global open-list keybinds are owned by input.conf (no forced re-binding on close)
 	
 	if o.quickselect_0to9_keybind and o.list_show_amount <= 10 then
 		mp.remove_key_binding("recent-1")
@@ -2345,14 +2339,8 @@ mp.observe_property("idle-active", "bool", function(_, v)
 	end
 end)
 
-bind_keys(o.history_resume_keybind, 'history-resume', history_resume)
-bind_keys(o.history_load_last_keybind, 'history-load-last', history_load_last)
-bind_keys(o.history_incognito_mode_keybind, 'history-incognito-mode', history_incognito_mode)
-
-for i = 1, #o.open_list_keybind do
-	if i == 1 then
-		mp.add_forced_key_binding(o.open_list_keybind[i][1], 'open-list', function()display_list(o.open_list_keybind[i][2]) end)
-	else
-		mp.add_forced_key_binding(o.open_list_keybind[i][1], 'open-list'..i, function()display_list(o.open_list_keybind[i][2]) end)
-	end
-end
+mp.add_key_binding(nil, 'history-resume', history_resume)
+mp.add_key_binding(nil, 'history-load-last', history_load_last)
+mp.add_key_binding(nil, 'history-incognito-mode', history_incognito_mode)
+mp.add_key_binding(nil, 'open-list', function() display_list('all') end)
+mp.add_key_binding(nil, 'open-list-recents', function() display_list('recents') end)
