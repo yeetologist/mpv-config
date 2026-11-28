@@ -7,7 +7,7 @@ Windows-focused `mpv` configuration with custom TypeScript (Bun) stream/hoster r
 - **Zero-build TypeScript/Bun resolvers:** 14 site resolvers, local HTTP/HLS proxies, and a WebSocket chat bridge running directly on Bun (`~20ms` cold start, no Python or Go required).
 - **Folder & album expansion:** Paste an album, folder, or magnet URL into `mpv` and it automatically expands into a playable `.m3u8` playlist (including AES-128 Mega decryption via `node:crypto` and `cdn.pixeldrain.eu.cc` routing for Pixeldrain).
 - **Live `ppv.st` chat overlay:** Press **`C`** while watching a `ppv.st` stream to toggle a right-side semi-transparent ASS chat panel (colored usernames, `[ADMIN]`/`[MOD]`/`[VIP]` badges, pinned message, viewer count, lazy WebSocket connect/disconnect).
-- **Rich HUD & navigation:** `stream-info` metadata HUD with thumbnails, `command_palette`, `quality-menu`, `thumbfast`, `SimpleHistory`, `SmartCopyPaste`, `sponsorblock_minimal`, and `profile_cycle`.
+- **Rich HUD & navigation:** `stream-info` metadata HUD with thumbnails, `command_palette`, `thumbfast`, `SimpleHistory`, `SmartCopyPaste`, `sponsorblock_minimal`, and `profile_cycle`.
 
 ## Supported Hosters & Live Streams
 
