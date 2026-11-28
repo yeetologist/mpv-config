@@ -352,6 +352,113 @@ function set_clipboard(text)
 	return ''
 end
 
+-- JDownloader-inspired URL extractor (mirrors jd.parser.html.HTMLParser.getHttpLinks)
+-- Extracts http(s)/rtmp/ftp/magnet URLs from arbitrary forum/pastebin/HTML/BBCode/Markdown text,
+-- rescues hxxp(s)://, splits concatenated URLs, decodes HTML entities, trims trailing delimiters,
+-- and deduplicates while preserving order.
+local function html_decode_basic(s)
+	return (s
+		:gsub("&amp;", "&")
+		:gsub("&#38;", "&")
+		:gsub("&#x26;", "&")
+		:gsub("&quot;", '"')
+		:gsub("&#34;", '"')
+		:gsub("&apos;", "'")
+		:gsub("&#39;", "'")
+		:gsub("&lt;", "<")
+		:gsub("&gt;", ">"))
+end
+
+local function trim_trailing_url_punct(u)
+	-- Cut off BBCode closing tags or JS single-quote tuple endings (HTMLParser.java:1417)
+	u = u:gsub("%[/[uU][rR][lL]%].*$", ""):gsub("%[/[lL][iI][nN][kK]%].*$", "")
+	u = u:gsub("',%s.*$", "")
+
+	-- Cut off at first unbalanced ']' (e.g. [url=https://example.com]Label[/url])
+	local sq_depth = 0
+	for i = 1, #u do
+		local ch = u:sub(i, i)
+		if ch == "[" then
+			sq_depth = sq_depth + 1
+		elseif ch == "]" then
+			if sq_depth == 0 then
+				u = u:sub(1, i - 1)
+				break
+			end
+			sq_depth = sq_depth - 1
+		end
+	end
+
+	while #u > 0 do
+		local last = u:sub(-1)
+		if last == "," or last == ";" or last == "." or last == "!" or last == "?" or last == ":"
+			or last == '"' or last == "'" or last == "<" or last == ">" or last == "`" then
+			u = u:sub(1, -2)
+		elseif last == ")" then
+			local _, opens = u:gsub("%(", "")
+			local _, closes = u:gsub("%)", "")
+			if closes > opens then u = u:sub(1, -2) else break end
+		elseif last == "]" then
+			local _, opens = u:gsub("%[", "")
+			local _, closes = u:gsub("%]", "")
+			if closes > opens then u = u:sub(1, -2) else break end
+		elseif last == "}" then
+			local _, opens = u:gsub("{", "")
+			local _, closes = u:gsub("}", "")
+			if closes > opens then u = u:sub(1, -2) else break end
+		else
+			break
+		end
+	end
+	return u
+end
+
+local function extract_urls_jd(text)
+	if not text or text == "" then return {} end
+	local s = html_decode_basic(text)
+	-- Rescue obfuscated hxxp:// / hxxps:// / h**p:// / h**ps:// (HTMLParser.httpRescue)
+	s = s:gsub("[hH][xX%*][xX%*][pP]([sS]?)://", "http%1://")
+
+	-- Collect start positions of all supported protocol tokens
+	local starts = {}
+	local search_pos = 1
+	while search_pos <= #s do
+		local best_s, best_e
+		for _, pat in ipairs({
+			"[hH][tT][tT][pP][sS]?://",
+			"[rR][tT][mM][pP][sS]?://",
+			"[fF][tT][pP][sS]?://",
+			"[mM][aA][gG][nN][eE][tT]:%?",
+		}) do
+			local ms, me = s:find(pat, search_pos)
+			if ms and (not best_s or ms < best_s) then
+				best_s, best_e = ms, me
+			end
+		end
+		if not best_s then break end
+		table.insert(starts, best_s)
+		search_pos = best_e + 1
+	end
+
+	if #starts == 0 then return {} end
+
+	local urls = {}
+	local seen = {}
+	for i = 1, #starts do
+		local seg_start = starts[i]
+		local seg_end = (i < #starts) and (starts[i + 1] - 1) or #s
+		local slice = s:sub(seg_start, seg_end)
+		-- Stop at first whitespace, quote, or angle bracket
+		local raw = slice:match("^[^%s\"'<>]+") or ""
+		local cleaned = trim_trailing_url_punct(raw)
+		if #cleaned >= 10 and not seen[cleaned] then
+			seen[cleaned] = true
+			table.insert(urls, cleaned)
+		end
+	end
+	return urls
+end
+
 function parse_clipboard(text)
 	if not text then return end
 	
@@ -359,41 +466,47 @@ function parse_clipboard(text)
 	local clip_table = {}
 	clip = text
 
+	-- JDownloader-style link extraction: if clipboard contains URLs anywhere (e.g. "URL: https://...",
+	-- forum metadata blocks, BBCode, Markdown, HTML), extract only the clean URLs and ignore junk lines.
+	local extracted_urls = extract_urls_jd(text)
+	if #extracted_urls > 0 then
+		-- Preserve SmartCopyPaste's single-URL `| time=` timestamp attribute when present
+		local single_time = nil
+		if #extracted_urls == 1 then
+			local raw_single = make_raw(text)
+			local attr = get_time_attribute(raw_single)
+			if attr and attr ~= '' then
+				local t = string.match(raw_single, attr .. '(%d*%.?%d*)')
+				if t then single_time = tonumber(t) end
+			end
+		end
 
+		for _, u in ipairs(extracted_urls) do
+			table.insert(clip_table, {u, single_time, get_extension(u)})
+		end
+
+		clip_file = extracted_urls[1]
+		clip_time = single_time
+		clip = clip_file
+		return clip, clip_file, clip_time, clip_table
+	end
+
+	-- Fallback: no URLs found -> parse local file paths line-by-line as before
 	for c in clip:gmatch("[^\n\r]+") do --3.2.1# fix for #80 , accidentally additional "+" was added to the gmatch
 		local c_pre_attribute, c_clip_file, c_clip_time, c_clip_extension
 		c = make_raw(c)
-		
-		if starts_protocol(protocols, c) then --3.2# handle protocols to allow for space as a seperator
-			for c_protocols in c:gmatch("[^%s]+") do --3.2# loop iterator using space
-				if starts_protocol(protocols, c_protocols) then --3.2# check if it starts with protocols again after a space
-					c_pre_attribute = get_time_attribute(c)
-					if string.match(c, '(.*)'..c_pre_attribute) then
-						c_clip_file = string.match(c_protocols, '(.*)'..c_pre_attribute)
-						c_clip_time = tonumber(string.match(c_protocols, c_pre_attribute..'(%d*%.?%d*)'))
-					elseif string.match(c, '^\"(.*)\"$') then
-						c_clip_file = string.match(c, '^\"(.*)\"$')
-					else
-						c_clip_file = c_protocols
-					end			
-					c_clip_extension = get_extension(c_clip_file)
-					table.insert(clip_table, {c_clip_file, c_clip_time, c_clip_extension})
-				end
-			end
-		else --3.2# otherwise continue as usual with new line seperators only
-			c_pre_attribute = get_time_attribute(c)
-			if string.match(c, '(.*)'..c_pre_attribute) then
-				c_clip_file = string.match(c, '(.*)'..c_pre_attribute)
-				c_clip_time = tonumber(string.match(c, c_pre_attribute..'(%d*%.?%d*)'))
-			elseif string.match(c, '^\"(.*)\"$') then
-				c_clip_file = string.match(c, '^\"(.*)\"$')
-			else
-				c_clip_file = c
-			end
-			
-			c_clip_extension = get_extension(c_clip_file)
-			table.insert(clip_table, {c_clip_file, c_clip_time, c_clip_extension})
+		c_pre_attribute = get_time_attribute(c)
+		if string.match(c, '(.*)'..c_pre_attribute) then
+			c_clip_file = string.match(c, '(.*)'..c_pre_attribute)
+			c_clip_time = tonumber(string.match(c, c_pre_attribute..'(%d*%.?%d*)'))
+		elseif string.match(c, '^\"(.*)\"$') then
+			c_clip_file = string.match(c, '^\"(.*)\"$')
+		else
+			c_clip_file = c
 		end
+		
+		c_clip_extension = get_extension(c_clip_file)
+		table.insert(clip_table, {c_clip_file, c_clip_time, c_clip_extension})
 	end
 
 	clip = make_raw(clip)
