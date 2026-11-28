@@ -189,7 +189,7 @@ mp.add_hook("on_load", 5, function()
         end
         if data.is_folder and data.playlist_file then
             mp.msg.info("Folder Resolver: Resolved '" .. tostring(data.title) .. "' (" .. tostring(data.count) .. " files)")
-            mp.set_property_bool("ytdl", false)
+            mp.set_property_bool("file-local-options/ytdl", false)
             if path:match("cyberfile%.") then
                 mp.set_property_bool("prefetch-playlist", false)
             end
@@ -214,7 +214,7 @@ mp.add_hook("on_load", 5, function()
             return
         elseif not data.is_folder and data.files and #data.files > 0 then
             local file = data.files[1]
-            mp.set_property_bool("ytdl", false)
+            mp.set_property_bool("file-local-options/ytdl", false)
             mp.set_property("stream-open-filename", file.url)
             if file.name then mp.set_property("force-media-title", file.name) end
             return
@@ -238,7 +238,7 @@ local function extract_pixeldrain_file_id(url)
 end
 
 local function handle_pixeldrain(path)
-    mp.set_property_bool("ytdl", false)
+    mp.set_property_bool("file-local-options/ytdl", false)
     mp.set_property("user-agent", UA)
     mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: https://pixeldrain.com/"})
 
@@ -272,7 +272,7 @@ end
 
 local function handle_gofile(path)
     if path:match("^https?://[%w%-_%.]*gofile%.io/download/") then
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         local token = path:match("#accountToken=([%w%-_]+)") or path:match("[?&]accountToken=([%w%-_]+)")
         if token then save_gofile_token(token) else token = load_gofile_token() end
         local clean_url = path:gsub("#accountToken=.*", ""):gsub("[?&]accountToken=[^&]*", ""):gsub("[?&]$", "")
@@ -289,7 +289,7 @@ local function handle_gofile(path)
     if path:match("^https?://[%w%-_%.]*gofile%.io/d/[%w%-_]+")
         or path:match("^https?://[%w%-_%.]*gofile%.io/%?c=[%w%-_]+")
         or path:match("^https?://[%w%-_%.]*gofile%.io/#download#[%w%-_]+") then
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         local res = call_helper("gofile", path)
         local data = parse_helper_json(res)
         if data and data.url then
@@ -342,7 +342,7 @@ mp.add_hook("on_load", 10, function()
         local res = call_helper("alldebrid", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
-            mp.set_property_bool("ytdl", false)
+            mp.set_property_bool("file-local-options/ytdl", false)
             mp.set_property("stream-open-filename", data.url)
             if data.filename and data.filename ~= "" then mp.set_property("force-media-title", data.filename) end
             local prefix = data.url:match("^[WwXxYy]:") and "⚡ AllDebrid (WebDAV): " or "🔓 AllDebrid: "
@@ -358,7 +358,7 @@ mp.add_hook("on_load", 10, function()
         or path:match("^https?://[%w%.]*bunkrr%..-/[fvdi]/[%w%-_%.]+")
         or path:match("^https?://get%.bunkr[%w]*%..-/file/%d+")
         or path:match("^https?://dl%.bunkr[%w]*%..-/file/%d+") then
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         local res = call_helper("bunkr", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
@@ -374,7 +374,7 @@ mp.add_hook("on_load", 10, function()
     -- 5. Cyberdrop single files
     local cd_tld, cd_kind = path:match("^https?://[%w%.]*cyberdrop%.(%a+)/([ef])/[%w]+")
     if cd_tld and cd_kind and CYBERDROP_TLDS[cd_tld] then
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         local res = call_helper("cyberdrop", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
@@ -395,7 +395,7 @@ mp.add_hook("on_load", 10, function()
             local res = call_helper("cyberfile", path)
             local data = parse_helper_json(res)
             if data and data.success and data.url then
-                mp.set_property_bool("ytdl", false)
+                mp.set_property_bool("file-local-options/ytdl", false)
                 mp.set_property_bool("prefetch-playlist", false)
                 mp.set_property("user-agent", UA)
                 mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: https://" .. clean_host .. "/"})
@@ -411,7 +411,7 @@ mp.add_hook("on_load", 10, function()
 
     -- 7. DoodStream
     if DOOD_DOMAINS[clean_host] and rest:match("^/[dDeE]/[%w%-_]+") then
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         mp.osd_message("⏳ DoodStream: Resolving stream URL...", 8)
         local res = call_helper("dood", path)
         local data = parse_helper_json(res)
@@ -435,7 +435,7 @@ mp.add_hook("on_load", 10, function()
         or path:match("^https?://[%w%.]*lumitakesomega3daily%..-/")
     local is_fd_cdn = path:match("^https?://[%w%.]*sunscreenisvital%.live/")
     if is_fd_page or is_fd_cdn then
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         mp.set_property_native("http-header-fields", {"Referer: https://fileditchfiles.st/", "User-Agent: " .. UA})
         if is_fd_page then
             mp.osd_message("⏳ FileDitch: Solving verification challenge...", 8)
@@ -454,7 +454,7 @@ mp.add_hook("on_load", 10, function()
 
     -- 9. Filester single files
     if path:match("^https?://[%w%.]*filester%.[%w]+/[dv]/[%w%-_]+") then
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         local res = call_helper("filester", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
@@ -475,7 +475,7 @@ mp.add_hook("on_load", 10, function()
             or rest:match("^/embed[-/][a-z0-9]+")
             or (first ~= nil and #first == 12 and first:match("^[a-z0-9]+$") ~= nil)
         if is_lulu then
-            mp.set_property_bool("ytdl", false)
+            mp.set_property_bool("file-local-options/ytdl", false)
             mp.osd_message("⏳ LuluStream: Resolving stream URL...", 8)
             local res = call_helper("lulustream", path)
             local data = parse_helper_json(res)
@@ -500,7 +500,7 @@ mp.add_hook("on_load", 10, function()
         or path:match("^https?://[%w%.]*hqpornerpro%.com/[%w%_%-]+")
     if is_mydaddy or is_hqporner then
         local label = is_mydaddy and "MyDaddy" or "HQPorner"
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         mp.osd_message("⏳ " .. label .. ": Resolving stream URL...", 8)
         local res = call_helper("mydaddy", path)
         local data = parse_helper_json(res)
@@ -520,7 +520,7 @@ mp.add_hook("on_load", 10, function()
     -- 12. PPV.st & taifood-blog.asia
     if (PPV_DOMAINS[clean_host] and rest:match("^/live/.+"))
         or (clean_host == "taifood-blog.asia" and rest:match("^/embed/.+")) then
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         mp.osd_message("⏳ PPV: Resolving stream URL...", 10)
         local res = call_helper("ppv", path)
         local data = parse_helper_json(res)
@@ -543,7 +543,7 @@ mp.add_hook("on_load", 10, function()
 
     -- 13. TimStreams
     if TIMSTREAMS_DOMAINS[clean_host] and rest:match("^/watch/.+") then
-        mp.set_property_bool("ytdl", false)
+        mp.set_property_bool("file-local-options/ytdl", false)
         mp.osd_message("⏳ TimStreams: Resolving stream URL...", 10)
         local res = call_helper("timstreams", path)
         local data = parse_helper_json(res)
@@ -571,7 +571,7 @@ mp.add_hook("on_load", 10, function()
         local res = call_helper("turbocr", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
-            mp.set_property_bool("ytdl", false)
+            mp.set_property_bool("file-local-options/ytdl", false)
             mp.set_property("user-agent", UA)
             mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: " .. path})
             mp.set_property("stream-open-filename", data.url)
