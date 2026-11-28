@@ -9,12 +9,8 @@ Rules, invariants, and verification commands for AI agents and contributors.
 
 - `input.conf` — Single source of truth for all global keybinds (0 duplicates).
 - `scripts/resolvers.lua` — Unified `on_load` hook for all 15 site & folder resolvers (priority `5` = folders/albums/magnets → `.m3u8`; priority `10` = single-file hosters, live streams, CDN header/redirect injection).
-- `scripts/SmartCopyPaste.lua` — Clipboard paste/copy with JDownloader-style URL extraction (`extract_urls_jd`) and local-path fallback.
-- `scripts/ppv-chat.lua` — Toggleable (`C`) `ppv.st` live chat ASS overlay (spawns `helpers/ppv_chat.ts`).
-- `script-modules/password-prompt.lua` — `mp.input` password prompt that reloads URLs with `#password=<encoded>`.
 - `helpers/resolver_main.ts` — Bun CLI dispatcher (`bun helpers/resolver_main.ts <site> <url>`) for `helpers/<site>_resolver.ts`.
 - `helpers/lib/` — Shared `env.ts`, `deadline.ts`, `http.ts`, `html.ts`, `playwright.ts`, `cyberfile_proxy.ts`.
-- `helpers/jd_sync.ts` — Syncs JDownloader mirror domains/endpoints into `// JD-SYNC` blocks.
 
 ## Rules & Invariants
 
