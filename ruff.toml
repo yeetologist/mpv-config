@@ -1,4 +1,0 @@
-[lint.per-file-ignores]
-# Resolvers deliberately swallow errors so mpv falls back instead of crashing.
-"helpers/*.py" = ["BLE001", "S110", "S112"]
-"script-opts/*.py" = ["BLE001", "S110", "S112"]

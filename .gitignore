@@ -24,6 +24,7 @@ git/
 shaders/
 __pycache__/
 *.pyc
+node_modules/
 
 # build artifacts: rebuild with helpers/build_exe.ps1 and
 # `go build -o helpers/bin/cyberfile-proxy.exe ./helpers/proxy`

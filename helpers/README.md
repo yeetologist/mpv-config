@@ -1,69 +1,45 @@
-# mpv resolvers — how the pieces fit
+# mpv helpers — TypeScript on Bun
 
-Twelve site resolvers (Python) behind thirteen Lua hooks, plus two compiled helpers.
-
-```
-scripts/<site>-resolver.lua      on_load hook: match URL -> call helper -> set stream-open-filename
-helpers/<site>_resolver.py       one resolver per site; stdlib only (Mega needs pycryptodome)
-helpers/_deadline.py             hard wall-clock ceiling (mpv's subprocess has no timeout)
-helpers/bin/resolver.exe         frozen bundle of all twelve (Nuitka), preferred by the hooks
-helpers/proxy/main.go            Go rewrite of the Cyberfile serialising proxy
-helpers/bin/cyberfile-proxy.exe  its build output; token + upstream allowlist
-helpers/jd_sync.py               pull JDownloader facts into the JD-SYNC blocks
-helpers/jd_sync_cron.py          cron entry point (quiet when upstream has not moved)
-helpers/build_exe.ps1            rebuild resolver.exe
-```
-
-## Interpreter policy
-
-The hooks prefer `helpers/bin/resolver.exe`; if it is missing **or firewalled**, they fall back
-to `python helpers/<site>_resolver.py`. `MPV_PYTHON` overrides the interpreter name.
-
-A per-process firewall (simplewall on this machine) blocks a freshly built binary until it is
-allowlisted. That shows up as `WinError 10013` inside the resolver's JSON, which is exactly what
-the Lua fallback keys on. Allowlist these two paths in simplewall to get the compiled paths:
+All site resolvers, local proxies, chat bridge, thumbnail helper, and JDownloader sync tools run on **Bun** (`helpers/*.ts` and `script-opts/stream_info_helper.ts`) with zero build step.
 
 ```
-%APPDATA%\mpv\helpers\bin\resolver.exe
-%APPDATA%\mpv\helpers\bin\cyberfile-proxy.exe
+scripts/<site>-resolver.lua      on_load hook: match URL -> bun helpers/resolver_main.ts <site> <url>
+scripts/ppv-chat.lua             toggleable (C) right-side ppv.st live chat OSD overlay
+helpers/resolver_main.ts         CLI dispatcher for all 14 site resolvers & proxy daemons
+helpers/<site>_resolver.ts       one resolver per site (in-process Playwright for ppv & fileditch)
+helpers/ppv_chat.ts              native WebSocket bridge for ppv.st chat
+helpers/lib/deadline.ts          hard wall-clock ceiling (mpv subprocess has no timeout)
+helpers/lib/http.ts              fetch wrapper, default UA, and CookieJar
+helpers/lib/html.ts              HTML entity decoding
+helpers/lib/playwright.ts        shared Playwright & local Chrome/Edge discovery
+helpers/lib/cyberfile_proxy.ts   Bun.serve single-connection serializer proxy for Cyberfile (port 29481)
+helpers/jd_sync.ts               sync JDownloader mirror facts into // JD-SYNC blocks
+helpers/jd_sync_cron.ts          cron entry point (pull, apply, commit, report)
+helpers/test_links.ts            live smoke-test runner for testing_links.txt
+script-opts/stream_info_helper.ts thumbnail BGRA converter & URL opener for stream-info.lua
 ```
 
-## Rebuilding
+## Runtime policy
+
+Lua hooks invoke `bun helpers/resolver_main.ts <site> <url>` directly (`MPV_BUN` overrides the `bun` executable name). No compilation step or Nuitka bundle is required.
+
+## Type-check, lint & test
 
 ```powershell
-# frozen bundle -> helpers/bin/resolver.exe
-pwsh -File helpers\build_exe.ps1
-
-# Go proxy -> helpers/bin/cyberfile-proxy.exe
-go build -ldflags="-s -w" -C helpers\proxy -o ..\bin\cyberfile-proxy.exe .
+bun run typecheck   # tsc --noEmit
+bun run lint        # biome check
+bun run test:links  # live check of testing_links.txt
 ```
-
-`helpers/bin/` is git-ignored: it is a build artifact, reproducible from the sources above.
 
 ## Upstream parity (JDownloader mirror)
 
-The resolvers are ports of JDownloader plugins, so the mirror is the authority:
+The resolvers are ports of JDownloader plugins (`D:\Documents\Github\jdownloader_mirror`):
 
-```bash
-python helpers/jd_sync.py --pull --check     # report drift, exit 1 when upstream moved
-python helpers/jd_sync.py --pull --apply     # rewrite the JD-SYNC blocks
+```powershell
+bun helpers/jd_sync.ts --pull --check   # report drift, exit 1 when upstream moved
+bun helpers/jd_sync.ts --pull --apply   # rewrite // JD-SYNC blocks
 ```
 
-Auto-applied: Bunkr main/album/dead domains (both helpers), Saint domains, the Pixeldrain host
-regex, the AllDebrid API base, the LuluStream domain and dead-domain sets. Everything else — endpoints, regexes, status codes — is reported
-as a note for a human, because those need a diff read, not a sed.
-
-Cron (`mpv resolvers: JD mirror sync`, every 3 days at 21:30) is two stages:
-
-1. `scripts/jd_sync_cron.py` (job script, no LLM) — pull, apply the generated blocks, commit.
-2. an agent pass — reads the upstream plugin diff since the last `sync: JDownloader mirror <sha>`
-   commit and ports the behavioural changes a script cannot judge: endpoints, API versions,
-   regexes, status codes, headers, new domains. It writes with the streaming rules in mind
-   (no chunk limits, no premium gating, keep `_deadline` ceilings, JSON contract intact) and
-   treats **cdn.pixeldrain.eu.cc as non-negotiable** — playback never goes to pixeldrain.com,
-   which enforces the 6 GB limit. Each port is cited as `hoster/X.java:<line>` and verified
-   with `py_compile`, an mpv load test and a real resolver run before it commits.
-
-`scripts/jd_sync_monitor.py` (the job's monitor) hashes the twelve tracked plugin files plus the
-JD-SYNC blocks; identical output skips the agent entirely, so a day where the mirror bot commits
-but no plugin changed costs nothing and says nothing.
+Cron (`mpv resolvers: JD mirror sync`) runs `bun helpers/jd_sync_cron.ts`:
+- Auto-applied: Bunkr main/album/dead domains (`bunkr_resolver.ts`, `folder_resolver.ts`), Saint/turbo.cr domains (`turbocr_resolver.ts`), DoodStream domains (`dood_resolver.ts`), Pixeldrain host regex (`folder_resolver.ts`), AllDebrid API base (`alldebrid_resolver.ts`), and LuluStream domains (`lulustream_resolver.ts`).
+- **Non-negotiable:** Pixeldrain playback always routes through `cdn.pixeldrain.eu.cc`.

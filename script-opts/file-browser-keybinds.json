@@ -6,9 +6,9 @@
             "run",
             "mpv",
             "--",
-            "%F"
+            "%f"
         ],
         "multiselect": true,
-        "multi-type": "concat"
+        "multi-type": "repeat"
     }
 ]

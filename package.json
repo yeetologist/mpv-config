@@ -1,0 +1,13 @@
+{
+    "name": "mpv-helpers",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "lint": "biome check",
+        "test:links": "bun helpers/test_links.ts"
+    },
+    "devDependencies": {
+        "@types/bun": "latest"
+    }
+}

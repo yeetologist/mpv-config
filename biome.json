@@ -1,6 +1,6 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
-  "files": { "includes": ["helpers/*.ts"] },
-  "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 120 },
-  "javascript": { "formatter": { "quoteStyle": "single" } }
+    "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+    "files": { "includes": ["helpers/**/*.ts", "script-opts/*.ts"] },
+    "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 120 },
+    "javascript": { "formatter": { "quoteStyle": "single" } }
 }

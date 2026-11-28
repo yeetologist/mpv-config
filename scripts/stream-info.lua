@@ -22,7 +22,7 @@ local opts = {
     text_color = "FFFFFF",          -- BGR hex primary text color
     subdued_color = "AAAAAA",       -- BGR hex secondary text color
     bg_opacity = "26",              -- Hex opacity for background box (26 ~= 85% opacity)
-    python_path = "py",             -- Python executable (py, py.exe, or python)
+    bun_path = "bun",               -- Bun executable
     browser_key = "b",              -- Key to open YouTube URL in browser while HUD is active
     overlay_id = 55                 -- Unique overlay id for mpv overlay-add
 }
@@ -43,7 +43,7 @@ local overlay_active = false
 local scoped_binding_active = false
 
 -- Resolve helper path
-local helper_path = mp.command_native({"expand-path", "~~/script-opts/stream_info_helper.py"})
+local helper_path = mp.command_native({"expand-path", "~~/script-opts/stream_info_helper.ts"})
 
 -- Cache directory for thumbnails
 local temp_dir = os.getenv("TEMP") or os.getenv("TMP") or "C:\\Windows\\Temp"
@@ -194,7 +194,7 @@ local function open_in_browser()
     -- Launch using Python helper or Windows start command
     mp.command_native_async({
         name = "subprocess",
-        args = { opts.python_path, helper_path, "open-url", url },
+        args = { opts.bun_path, helper_path, "open-url", url },
         detach = true
     }, function(success, res, err)
         if not success or not res or res.status ~= 0 then
@@ -271,7 +271,7 @@ local function prepare_thumbnail()
     mp.command_native_async({
         name = "subprocess",
         args = {
-            opts.python_path,
+            opts.bun_path,
             helper_path,
             "fetch",
             thumb_src,

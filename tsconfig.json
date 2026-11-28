@@ -1,19 +1,21 @@
 {
-  // Type-check only: Bun runs helpers/*.ts directly, so nothing is emitted.
-  "compilerOptions": {
-    "noEmit": true,
-    "target": "es2022",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
-    "lib": ["es2022", "dom"],
-    "strict": true,
-    "skipLibCheck": true,
-    "types": ["node"],
-    "typeRoots": ["C:/Users/BAM/AppData/Roaming/npm/node_modules/@types"],
-    // Types only: the helpers load playwright-core at runtime from this global install.
-    "paths": {
-      "playwright-core": ["C:/Users/BAM/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules/playwright-core"]
-    }
-  },
-  "include": ["helpers/*.ts"]
+    "compilerOptions": {
+        "noEmit": true,
+        "target": "es2022",
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "allowImportingTsExtensions": true,
+        "lib": ["es2022", "dom"],
+        "strict": true,
+        "skipLibCheck": true,
+        "types": ["bun"],
+        "paths": {
+            "playwright-core": [
+                "C:/Users/BAM/.bun/install/global/node_modules/playwright-core",
+                "C:/Users/BAM/AppData/Roaming/npm/node_modules/playwright-core",
+                "C:/Users/BAM/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules/playwright-core"
+            ]
+        }
+    },
+    "include": ["helpers/**/*.ts", "script-opts/*.ts"]
 }

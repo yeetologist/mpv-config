@@ -1,15 +1,13 @@
 -- lulustream-resolver.lua
 -- Resolves LuluStream-family links (/d/, /e/, /embed- and bare-id pages) into HLS streams in MPV.
 -- Reference implementation: JD mirror hoster/LulustreamCom.java (rev 53849) on top of
--- XFileSharingProBasic. Domain list mirrors SUPPORTED_DOMAINS in helpers/lulustream_resolver.py.
+-- XFileSharingProBasic. Domain list mirrors SUPPORTED_DOMAINS in helpers/lulustream_resolver.ts.
 
 local mp = require 'mp'
 local utils = require 'mp.utils'
 
-local PYTHON = os.getenv("MPV_PYTHON") or "python"
-
--- Prefer the frozen bundle (helpers/bin/resolver.exe), fallback to Python script
-local BUNDLE_EXE = mp.command_native({"expand-path", "~~/helpers/bin/resolver.exe"})
+local BUN = os.getenv("MPV_BUN") or "bun"
+local RESOLVER_MAIN = mp.command_native({"expand-path", "~~/helpers/resolver_main.ts"})
 
 -- The CDN behind the HLS links answers 403 to any non-browser agent, so the player must
 -- present this UA as well, not just the resolver process (verified: Lavf UA -> 403).
@@ -29,33 +27,13 @@ local LULU_DOMAINS = {
     ["luluvido.com"] = true,
 }
 
-local function spawn(args)
+local function call_helper(site, url)
     return mp.command_native({
         name = "subprocess",
         capture_stdout = true,
         capture_stderr = true,
-        args = args
+        args = {BUN, RESOLVER_MAIN, site, url}
     })
-end
-
-local function firewall_blocked(res)
-    local text = ((res and res.stdout) or "") .. ((res and res.stderr) or "")
-    return text:find("WinError 10013", 1, true) ~= nil
-        or text:find("forbidden by its access permissions", 1, true) ~= nil
-end
-
-local function call_helper(site, script, url)
-    local bundle = io.open(BUNDLE_EXE, "rb")
-    if not bundle then
-        return spawn({PYTHON, script, url})
-    end
-    bundle:close()
-    local res = spawn({BUNDLE_EXE, site, url})
-    if firewall_blocked(res) then
-        mp.msg.warn("Resolver bundle is blocked by local firewall; falling back to " .. PYTHON)
-        res = spawn({PYTHON, script, url})
-    end
-    return res
 end
 
 -- LulustreamCom.getAnnotationPatternPartLulustream(): /d/<id>, /d|e/<12>, /embed[-/]<12>,
@@ -84,8 +62,7 @@ mp.add_hook("on_load", 10, function()
 
     mp.osd_message("⏳ LuluStream: Resolving stream URL...", 8)
 
-    local helper_script = mp.command_native({"expand-path", "~~/helpers/lulustream_resolver.py"})
-    local res = call_helper("lulustream", helper_script, path)
+    local res = call_helper("lulustream", path)
 
     if res and res.status == 0 and res.stdout and res.stdout ~= "" then
         local data = utils.parse_json(res.stdout)

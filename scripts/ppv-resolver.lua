@@ -4,8 +4,9 @@
 local mp = require 'mp'
 local utils = require 'mp.utils'
 
-local PYTHON = os.getenv("MPV_PYTHON") or "python"
-local BUNDLE_EXE = mp.command_native({"expand-path", "~~/helpers/bin/resolver.exe"})
+local BUN = os.getenv("MPV_BUN") or "bun"
+local RESOLVER_MAIN = mp.command_native({"expand-path", "~~/helpers/resolver_main.ts"})
+
 local USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 local PPV_DOMAINS = {
@@ -22,33 +23,13 @@ local EMBED_DOMAINS = {
     ["taifood-blog.asia"] = true,
 }
 
-local function spawn(args)
+local function call_helper(site, url)
     return mp.command_native({
         name = "subprocess",
         capture_stdout = true,
         capture_stderr = true,
-        args = args
+        args = {BUN, RESOLVER_MAIN, site, url}
     })
-end
-
-local function firewall_blocked(res)
-    local text = ((res and res.stdout) or "") .. ((res and res.stderr) or "")
-    return text:find("WinError 10013", 1, true) ~= nil
-        or text:find("forbidden by its access permissions", 1, true) ~= nil
-end
-
-local function call_helper(site, script, url)
-    local bundle = io.open(BUNDLE_EXE, "rb")
-    if not bundle then
-        return spawn({PYTHON, script, url})
-    end
-    bundle:close()
-    local res = spawn({BUNDLE_EXE, site, url})
-    if firewall_blocked(res) then
-        mp.msg.warn("Resolver bundle is blocked by the local firewall; falling back to " .. PYTHON)
-        res = spawn({PYTHON, script, url})
-    end
-    return res
 end
 
 local function is_supported(url)
@@ -74,8 +55,7 @@ mp.add_hook("on_load", 10, function()
     mp.set_property_bool("ytdl", false)
     mp.osd_message("⏳ PPV: Resolving stream URL...", 10)
 
-    local helper_script = mp.command_native({"expand-path", "~~/helpers/ppv_resolver.py"})
-    local res = call_helper("ppv", helper_script, path)
+    local res = call_helper("ppv", path)
 
     if res and res.status == 0 and res.stdout and res.stdout ~= "" then
         local data = utils.parse_json(res.stdout)
@@ -91,6 +71,10 @@ mp.add_hook("on_load", 10, function()
             if data.referer and data.referer ~= "" then
                 mp.set_property_native("http-header-fields", {"Referer: " .. data.referer})
             end
+
+            local uri_name = path:match("^https?://[^/]+/live/([^?#]+)") or path:match("^https?://[^/]+/embed/([^?#]+)") or ""
+            uri_name = uri_name:gsub("^/+", ""):gsub("/+$", "")
+            mp.commandv("script-message-to", "ppv_chat", "set-stream", uri_name, tostring(data.stream_id or ""), data.name or "")
 
             mp.osd_message("▶ PPV: " .. (data.name or "Streaming"), 2)
             return
