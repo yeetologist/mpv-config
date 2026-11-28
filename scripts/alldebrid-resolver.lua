@@ -11,6 +11,7 @@
 
 local mp = require 'mp'
 local utils = require 'mp.utils'
+package.path = mp.command_native({"expand-path", "~~/script-modules/?.lua"}) .. ";" .. package.path
 local password_prompt = require 'password-prompt'
 
 local BUN = os.getenv("MPV_BUN") or "bun"
