@@ -1,0 +1,53 @@
+# Credentials and tokens — never version these.
+cookies.json
+cookies.txt
+alldebrid_key.txt
+*_key.txt
+*.key
+gofile_token.txt
+cyberfile_proxy.token
+passwords.txt
+dnsproxy.conf
+*.token
+auth.json
+.env
+testing_links.txt
+
+# Machine state / logs / generated data
+*.log
+*.log.bak
+test_debug.log
+mpvHistory.log*
+tmp/
+watch_later/
+history_archive/
+audio_history.json
+state/
+backup/
+git/
+shaders/
+__pycache__/
+*.pyc
+node_modules/
+
+# build artifacts: rebuild with helpers/build_exe.ps1 and
+# `go build -o helpers/bin/cyberfile-proxy.exe ./helpers/proxy`
+helpers/bin/
+nuitka-crash-report.xml
+nuitka-*.xml
+
+# mpv scratch artifacts
+temp_folder_*.m3u8
+*.m3u8
+test_debug*
+*.bak
+*.orig
+*.rej
+
+# editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+# embedded third-party git checkout (mpv file-browser script)
+scripts/file-browser/

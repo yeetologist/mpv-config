@@ -1,0 +1,14 @@
+[
+    {
+        "comment": "opens the selected file(s)/folder(s) in a new mpv window",
+        "key": "Ctrl+ENTER",
+        "command": [
+            "run",
+            "mpv",
+            "--",
+            "%f"
+        ],
+        "multiselect": true,
+        "multi-type": "repeat"
+    }
+]
