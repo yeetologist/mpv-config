@@ -1,0 +1,585 @@
+-- resolvers.lua
+-- Unified mpv on_load hook for all 15 site & folder resolvers.
+-- Replaces 15 separate *-resolver.lua scripts (cutting 14 LuaJIT VMs / OS threads on startup).
+--
+-- Priority 5:  Multi-file folders, albums, lists & magnets (expands to .m3u8 playlist)
+-- Priority 10: Single-file hosters, live streams, and CDN header/redirect injection
+
+local mp = require 'mp'
+local utils = require 'mp.utils'
+package.path = mp.command_native({"expand-path", "~~/script-modules/?.lua"}) .. ";" .. package.path
+local password_prompt = require 'password-prompt'
+
+local BUN = os.getenv("MPV_BUN") or "bun"
+local RESOLVER_MAIN = mp.command_native({"expand-path", "~~/helpers/resolver_main.ts"})
+local UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+local function call_helper(site, url)
+    return mp.command_native({
+        name = "subprocess",
+        capture_stdout = true,
+        capture_stderr = true,
+        args = {BUN, RESOLVER_MAIN, site, url}
+    })
+end
+
+local function parse_helper_json(res)
+    if res and res.status == 0 and res.stdout and res.stdout ~= "" then
+        return utils.parse_json(res.stdout)
+    end
+    return nil
+end
+
+local function handle_error(label, path, data, res, osd_duration)
+    if data and data.error then
+        mp.msg.warn(label .. " Resolver: " .. tostring(data.error))
+        if data.password_required then
+            password_prompt.prompt_and_reload(label, path)
+        else
+            mp.osd_message("⚠ " .. label .. ": " .. tostring(data.error), osd_duration or 4)
+        end
+    else
+        mp.msg.warn(label .. " Resolver: Helper failed (" .. (res and res.stderr or "unknown error") .. ")")
+        mp.osd_message("⚠ " .. label .. ": Resolver execution failed", 4)
+    end
+end
+
+-- =============================================================================
+-- SHARED HELPERS (Gofile token cache, Pixeldrain, domain tables)
+-- =============================================================================
+
+local TOKEN_TTL = 24 * 60 * 60
+
+local function get_gofile_token_path()
+    return mp.command_native({"expand-path", "~~/gofile_token.txt"})
+end
+
+local function save_gofile_token(token)
+    if not token or token == "" then return end
+    local f = io.open(get_gofile_token_path(), "w")
+    if f then
+        f:write(token .. "\n" .. os.time() .. "\n")
+        f:close()
+    end
+end
+
+local function load_gofile_token()
+    local p = get_gofile_token_path()
+    local f = io.open(p, "r")
+    if not f then return nil end
+    local body = f:read("*all")
+    f:close()
+    local token, stamp = (body or ""):match("([^%s]+)%s*(%d*)")
+    if token and token ~= "" then
+        local issued = tonumber(stamp)
+        if issued and (os.time() - issued) > TOKEN_TTL then
+            os.remove(p)
+            return nil
+        end
+        return token
+    end
+    return nil
+end
+
+local function is_pixeldrain_host(url)
+    return url:match("^https?://[%w%.]*pixeldrain%.[%a%.]+/")
+        or url:match("^https?://[%w%.]*pixeldra%.in/")
+end
+
+local DOOD_DOMAINS = {
+    ["dood.re"] = true, ["doods.pro"] = true, ["dood.so"] = true, ["doodstream.com"] = true,
+    ["dood.to"] = true, ["doodapi.com"] = true, ["dood.watch"] = true, ["dood.cx"] = true,
+    ["doodstream.co"] = true, ["dood.la"] = true, ["dood.ws"] = true, ["dood.pm"] = true,
+    ["dood.sh"] = true, ["dood.one"] = true, ["dood.tech"] = true, ["dood.wf"] = true,
+    ["dood.yt"] = true, ["dooood.com"] = true, ["ds2play.com"] = true, ["ds2video.com"] = true,
+    ["d0o0d.com"] = true, ["do0od.com"] = true, ["d0000d.com"] = true, ["d000d.com"] = true,
+    ["dood.li"] = true, ["dood.work"] = true, ["dooodster.com"] = true, ["vidply.com"] = true,
+    ["do7go.com"] = true, ["all3do.com"] = true, ["doply.net"] = true, ["vide0.net"] = true,
+    ["vvide0.com"] = true, ["d-s.io"] = true, ["dsvplay.com"] = true, ["myvidplay.com"] = true,
+    ["playmogo.com"] = true,
+}
+
+local LULU_DOMAINS = {
+    ["lulustream.com"] = true, ["luluvdo.com"] = true, ["luluvid.com"] = true, ["lulu.st"] = true,
+    ["tnmr.org"] = true, ["lulu0.ovh"] = true, ["luluvdoo.com"] = true, ["cdn1.site"] = true,
+    ["lulust.com"] = true, ["luluvido.com"] = true,
+}
+
+local PPV_DOMAINS = {
+    ["ppv.st"] = true, ["ppv.tj"] = true, ["ppvs.pk"] = true, ["ppv.rw"] = true,
+    ["ppv.ms"] = true, ["ppv.bi"] = true, ["ppv.ug"] = true,
+}
+
+local TIMSTREAMS_DOMAINS = {
+    ["tim-streams.com"] = true, ["timst.top"] = true, ["timst.cfd"] = true,
+}
+
+local CYBERDROP_TLDS = { cr = true, me = true, to = true, cc = true, ch = true }
+
+local CYBERFILE_RESERVED = {
+    folder = true, shared = true, account = true, upgrade = true, faq = true,
+    register = true, login = true, terms = true, themes = true, plugins = true,
+}
+
+-- =============================================================================
+-- PRIORITY 5: FOLDER / ALBUM / LIST / MAGNET EXPANSION
+-- =============================================================================
+
+local function is_folder_url(path)
+    if is_pixeldrain_host(path) then
+        if path:match("/l/[%w%-_]+") or path:match("/api/list/[%w%-_]+")
+            or path:match("/d/[%w%-_]+") or path:match("/filesystem/[%w%-_]+") then
+            return true
+        end
+    end
+    if path:match("^https?://[%w%.]*gofile%.io/d/[%w%-_]+")
+        or path:match("^https?://[%w%.]*gofile%.io/%?c=[%w%-_]+")
+        or path:match("^https?://[%w%.]*gofile%.io/#download#[%w%-_]+") then
+        return true
+    end
+    if path:match("^https?://[%w%.]*bunkr%..-/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*bunkrr%..-/a/[%w%-_]+") then
+        return true
+    end
+    if path:match("^https?://[%w%.]*filester%..-/f/[%w%-_]+") then
+        return true
+    end
+    if (path:match("^https?://[%w%.]*mega%.[%a%.]+/folder/[%w%-_]+#[%w%-_]+")
+        or path:match("^https?://[%w%.]*mega%.[%a%.]+/#F%![%w%-_]+%![%w%-_]+"))
+        and not path:match("/file/") then
+        return true
+    end
+    if path:match("^https?://[%w%.]*cyberfile%.me/shared/[%w%-_]+")
+        or path:match("^https?://[%w%.]*cyberfile%.su/shared/[%w%-_]+")
+        or path:match("^https?://[%w%.]*cyberfile%.me/folder/[%w%-_]+")
+        or path:match("^https?://[%w%.]*cyberfile%.su/folder/[%w%-_]+") then
+        return true
+    end
+    if path:match("^https?://[%w%.]*turbo%.cr/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*turbovid%.cr/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*saint%.to/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*saint2%.su/a/[%w%-_]+")
+        or path:match("^https?://[%w%.]*saint2%.cr/a/[%w%-_]+") then
+        return true
+    end
+    if path:match("^https?://[%w%.]*fileditchalbums%.st/[%w]+") then
+        return true
+    end
+    if path:match("^https?://[%w%.]*alldebrid%.[%a%.]+/getMagnet/%d+") then
+        return true
+    end
+    return false
+end
+
+mp.add_hook("on_load", 5, function()
+    local path = mp.get_property("path")
+    if not path or not path:match("^https?://") then return end
+    if not is_folder_url(path) then return end
+
+    local start_pos, start_item = path:match("#mpv%-pos=(%d+)|?([^#]*)$")
+    path = (path:gsub("#mpv%-pos=[^#]*$", ""))
+
+    mp.msg.info("Folder Resolver: Intercepting album/folder link -> " .. path)
+    local res = call_helper("folder", path)
+    local data = parse_helper_json(res)
+
+    if data and data.success then
+        if data.token and data.token ~= "" then
+            save_gofile_token(data.token)
+        end
+        if data.is_folder and data.playlist_file then
+            mp.msg.info("Folder Resolver: Resolved '" .. tostring(data.title) .. "' (" .. tostring(data.count) .. " files)")
+            mp.set_property_bool("ytdl", false)
+            if path:match("cyberfile%.") then
+                mp.set_property_bool("prefetch-playlist", false)
+            end
+            local sources = mp.get_property_native("user-data/playlist-sources") or {}
+            sources[data.playlist_file] = path
+            mp.set_property_native("user-data/playlist-sources", sources)
+            mp.commandv("loadlist", data.playlist_file, "replace")
+            if start_pos then
+                local count = mp.get_property_number("playlist-count", 1)
+                local idx = math.min(tonumber(start_pos), count) - 1
+                local item = start_item:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)
+                for i = 0, count - 1 do
+                    local f = mp.get_property("playlist/" .. i .. "/filename") or ""
+                    if item ~= "" and (f == item or (not item:find("?", 1, true) and f:match("^[^?#]*") == item)) then
+                        idx = i
+                        break
+                    end
+                end
+                if idx > 0 then mp.set_property_number("playlist-pos", idx) end
+            end
+            mp.osd_message("📂 " .. tostring(data.title) .. " (" .. tostring(data.count) .. " videos)", 3)
+            return
+        elseif not data.is_folder and data.files and #data.files > 0 then
+            local file = data.files[1]
+            mp.set_property_bool("ytdl", false)
+            mp.set_property("stream-open-filename", file.url)
+            if file.name then mp.set_property("force-media-title", file.name) end
+            return
+        end
+    end
+    handle_error("Folder", path, data, res, 4)
+end)
+
+-- =============================================================================
+-- PRIORITY 10: SINGLE-FILE HOSTERS, LIVE STREAMS & CDN HEADERS
+-- =============================================================================
+
+local function extract_pixeldrain_file_id(url)
+    return url:match("^https?://[%w%.]*pixeldrain%.[%a%.]+/u/([%w%-_]+)")
+        or url:match("^https?://[%w%.]*pixeldra%.in/u/([%w%-_]+)")
+        or url:match("^https?://[%w%.]*pixeldrain%.[%a%.]+/api/file/([%w%-_]+)")
+        or url:match("^https?://[%w%.]*pixeldra%.in/api/file/([%w%-_]+)")
+        or url:match("^https?://[%w%.]*pixeldrain%.[%a%.]+/file/([%w%-_]+)")
+        or url:match("^https?://[%w%.]*pixeldrain%.com/([%w%-_]+)$")
+        or url:match("^https?://[%w%.]*pixeldra%.in/([%w%-_]+)$")
+end
+
+local function handle_pixeldrain(path)
+    mp.set_property_bool("ytdl", false)
+    mp.set_property("user-agent", UA)
+    mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: https://pixeldrain.com/"})
+
+    if not path:match("pixeldrain%.eu%.cc") and (path:match("/l/") or path:match("/d/") or path:match("/filesystem/") or path:match("/list/")) then
+        return
+    end
+
+    if not path:match("^https?://[%w%.]*pixeldrain%.eu%.cc/") then
+        local file_id = extract_pixeldrain_file_id(path)
+        if file_id and not file_id:match("^(api|list|privacy|tos|faq|filesystem|l|d|about|home)$") then
+            path = "https://cdn.pixeldrain.eu.cc/" .. file_id
+            mp.set_property("stream-open-filename", path)
+        end
+    end
+
+    if path:match("^https?://cdn%.pixeldrain%.eu%.cc/") then
+        local res = mp.command_native({
+            name = "subprocess",
+            capture_stdout = true,
+            capture_stderr = true,
+            args = {"curl.exe", "-s", "-I", "--max-time", "20", "--retry", "1", "-A", UA, "-e", "https://pixeldrain.com/", path}
+        })
+        if res and res.status == 0 then
+            local location = (res.stdout or ""):match("[Ll]ocation:%s*(https?://[^\r\n]+)")
+            if location and location:find("pixeldrain%.eu%.cc") then
+                mp.set_property("stream-open-filename", location)
+            end
+        end
+    end
+end
+
+local function handle_gofile(path)
+    if path:match("^https?://[%w%-_%.]*gofile%.io/download/") then
+        mp.set_property_bool("ytdl", false)
+        local token = path:match("#accountToken=([%w%-_]+)") or path:match("[?&]accountToken=([%w%-_]+)")
+        if token then save_gofile_token(token) else token = load_gofile_token() end
+        local clean_url = path:gsub("#accountToken=.*", ""):gsub("[?&]accountToken=[^&]*", ""):gsub("[?&]$", "")
+        local headers = {"Referer: https://gofile.io/", "User-Agent: " .. UA}
+        if token and token ~= "" then
+            table.insert(headers, "Cookie: accountToken=" .. token)
+            table.insert(headers, "Authorization: Bearer " .. token)
+        end
+        mp.set_property_native("http-header-fields", headers)
+        mp.set_property("stream-open-filename", clean_url)
+        return true
+    end
+
+    if path:match("^https?://[%w%-_%.]*gofile%.io/d/[%w%-_]+")
+        or path:match("^https?://[%w%-_%.]*gofile%.io/%?c=[%w%-_]+")
+        or path:match("^https?://[%w%-_%.]*gofile%.io/#download#[%w%-_]+") then
+        mp.set_property_bool("ytdl", false)
+        local res = call_helper("gofile", path)
+        local data = parse_helper_json(res)
+        if data and data.url then
+            if data.token then save_gofile_token(data.token) end
+            local headers = {"Referer: https://gofile.io/", "User-Agent: " .. UA}
+            if data.token and data.token ~= "" then
+                table.insert(headers, "Cookie: accountToken=" .. data.token)
+                table.insert(headers, "Authorization: Bearer " .. data.token)
+            end
+            mp.set_property_native("http-header-fields", headers)
+            mp.set_property("stream-open-filename", data.url)
+            if data.name then mp.set_property("force-media-title", data.name) end
+        else
+            handle_error("Gofile", path, data, res, 4)
+        end
+        return true
+    end
+    return false
+end
+
+mp.add_hook("on_load", 10, function()
+    local stream_path = mp.get_property("stream-open-filename") or mp.get_property("path")
+    local path = mp.get_property("path")
+    if not stream_path or not stream_path:match("^https?://") then return end
+
+    -- 1. Pixeldrain (checks stream_path in case folder resolver rewrote a single file)
+    if is_pixeldrain_host(stream_path) then
+        handle_pixeldrain(stream_path)
+        return
+    end
+
+    -- 2. Gofile (checks stream_path for direct storage URLs or fallback webpage)
+    if stream_path:find("gofile%.io") and handle_gofile(stream_path) then
+        return
+    end
+
+    if not path or not path:match("^https?://") then return end
+    local host = path:match("^https?://([^/]+)")
+    if not host then return end
+    local clean_host = host:lower():gsub(":%d+$", ""):gsub("^www%.", "")
+    local rest = path:match("^https?://[^/]+(/.*)$") or "/"
+
+    -- 3. AllDebrid & Mega single files
+    if path:match("^https?://[%w%.]*alldebrid%.[%a%.]+/f/[%w%-_]+")
+        or path:match("^https?://[%w%.]*alldebrid%.[%a%.]+/service")
+        or path:match("^https?://[%w%.]*alldebrid%.[%a%.]+/dl/[%w%-_]+")
+        or path:match("^https?://[%w%.]*mega%.[%a%.]+/folder/[%w%-_]+#[%w%-_]+/file/[%w%-_]+")
+        or path:match("^https?://[%w%.]*mega%.[%a%.]+/file/[%w%-_]+#[%w%-_]+")
+        or path:match("^https?://[%w%.]*mega%.[%a%.]+/#%![%w%-_]+%![%w%-_]+") then
+        local res = call_helper("alldebrid", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property_bool("ytdl", false)
+            mp.set_property("stream-open-filename", data.url)
+            if data.filename and data.filename ~= "" then mp.set_property("force-media-title", data.filename) end
+            local prefix = data.url:match("^[WwXxYy]:") and "⚡ AllDebrid (WebDAV): " or "🔓 AllDebrid: "
+            mp.osd_message(prefix .. (data.filename or "Unlocked"), 2)
+        else
+            handle_error("AllDebrid", path, data, res, 5)
+        end
+        return
+    end
+
+    -- 4. Bunkr single files
+    if path:match("^https?://[%w%.]*bunkr%..-/[fvdi]/[%w%-_%.]+")
+        or path:match("^https?://[%w%.]*bunkrr%..-/[fvdi]/[%w%-_%.]+")
+        or path:match("^https?://get%.bunkr[%w]*%..-/file/%d+")
+        or path:match("^https?://dl%.bunkr[%w]*%..-/file/%d+") then
+        mp.set_property_bool("ytdl", false)
+        local res = call_helper("bunkr", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property_native("http-header-fields", {"Referer: https://bunkr.si/", "User-Agent: " .. UA})
+            mp.set_property("stream-open-filename", data.url)
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+        else
+            handle_error("Bunkr", path, data, res, 4)
+        end
+        return
+    end
+
+    -- 5. Cyberdrop single files
+    local cd_tld, cd_kind = path:match("^https?://[%w%.]*cyberdrop%.(%a+)/([ef])/[%w]+")
+    if cd_tld and cd_kind and CYBERDROP_TLDS[cd_tld] then
+        mp.set_property_bool("ytdl", false)
+        local res = call_helper("cyberdrop", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property("user-agent", UA)
+            mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: " .. (data.referer or path)})
+            mp.set_property("stream-open-filename", data.url)
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+        else
+            handle_error("Cyberdrop", path, data, res, 4)
+        end
+        return
+    end
+
+    -- 6. Cyberfile single files
+    if (clean_host == "cyberfile.me" or clean_host == "cyberfile.su") and not path:match("download_token=") then
+        local fuid = rest:match("^/([%w]+)")
+        if fuid and not CYBERFILE_RESERVED[fuid:lower()] then
+            local res = call_helper("cyberfile", path)
+            local data = parse_helper_json(res)
+            if data and data.success and data.url then
+                mp.set_property_bool("ytdl", false)
+                mp.set_property_bool("prefetch-playlist", false)
+                mp.set_property("user-agent", UA)
+                mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: https://" .. clean_host .. "/"})
+                mp.set_property("stream-open-filename", data.url)
+                if data.filename and data.filename ~= "" then mp.set_property("force-media-title", data.filename) end
+                mp.osd_message("▶ Cyberfile: " .. (data.filename or "Streaming"), 2)
+            else
+                handle_error("Cyberfile", path, data, res, 4)
+            end
+            return
+        end
+    end
+
+    -- 7. DoodStream
+    if DOOD_DOMAINS[clean_host] and rest:match("^/[dDeE]/[%w%-_]+") then
+        mp.set_property_bool("ytdl", false)
+        mp.osd_message("⏳ DoodStream: Resolving stream URL...", 8)
+        local res = call_helper("dood", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property("stream-open-filename", data.url)
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+            if data.referer and data.referer ~= "" then
+                mp.set_property_native("http-header-fields", {"Referer: " .. data.referer, "User-Agent: " .. UA})
+            end
+            mp.osd_message("▶ DoodStream: " .. (data.name or "Streaming"), 2)
+        else
+            handle_error("DoodStream", path, data, res, 4)
+        end
+        return
+    end
+
+    -- 8. FileDitch pages & direct CDN
+    local is_fd_page = path:match("^https?://[%w%.]*fileditch[%w]*%..-/")
+        or path:match("^https?://[%w%.]*theditch%..-/")
+        or path:match("^https?://[%w%.]*embedditch%..-/")
+        or path:match("^https?://[%w%.]*lumitakesomega3daily%..-/")
+    local is_fd_cdn = path:match("^https?://[%w%.]*sunscreenisvital%.live/")
+    if is_fd_page or is_fd_cdn then
+        mp.set_property_bool("ytdl", false)
+        mp.set_property_native("http-header-fields", {"Referer: https://fileditchfiles.st/", "User-Agent: " .. UA})
+        if is_fd_page then
+            mp.osd_message("⏳ FileDitch: Solving verification challenge...", 8)
+            local res = call_helper("fileditch", path)
+            local data = parse_helper_json(res)
+            if data and data.success and data.url then
+                mp.set_property("stream-open-filename", data.url)
+                if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+                mp.osd_message("▶ FileDitch: " .. (data.name or "Streaming"), 2)
+            else
+                handle_error("FileDitch", path, data, res, 4)
+            end
+        end
+        return
+    end
+
+    -- 9. Filester single files
+    if path:match("^https?://[%w%.]*filester%.[%w]+/[dv]/[%w%-_]+") then
+        mp.set_property_bool("ytdl", false)
+        local res = call_helper("filester", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property("user-agent", UA)
+            mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: " .. path})
+            mp.set_property("stream-open-filename", data.url)
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+        else
+            handle_error("Filester", path, data, res, 4)
+        end
+        return
+    end
+
+    -- 10. LuluStream
+    if LULU_DOMAINS[clean_host] then
+        local first = rest:match("^/([^/]+)")
+        local is_lulu = rest:match("^/d/[%w]+") or rest:match("^/[de]/[a-z0-9]+")
+            or rest:match("^/embed[-/][a-z0-9]+")
+            or (first ~= nil and #first == 12 and first:match("^[a-z0-9]+$") ~= nil)
+        if is_lulu then
+            mp.set_property_bool("ytdl", false)
+            mp.osd_message("⏳ LuluStream: Resolving stream URL...", 8)
+            local res = call_helper("lulustream", path)
+            local data = parse_helper_json(res)
+            if data and data.success and data.url then
+                mp.set_property("user-agent", UA)
+                mp.set_property("stream-open-filename", data.url)
+                if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+                if data.referer and data.referer ~= "" then
+                    mp.set_property_native("http-header-fields", {"Referer: " .. data.referer})
+                end
+                mp.osd_message("▶ LuluStream: " .. (data.name or "Streaming"), 2)
+            else
+                handle_error("LuluStream", path, data, res, 4)
+            end
+            return
+        end
+    end
+
+    -- 11. MyDaddy / HQPorner
+    local is_mydaddy = path:match("^https?://[%w%.]*mydaddy%.cc/video/[a-z0-9]+")
+    local is_hqporner = path:match("^https?://[%w%.]*hqporner%.com/hdporn/[%w%_%-]+%.html")
+        or path:match("^https?://[%w%.]*hqpornerpro%.com/[%w%_%-]+")
+    if is_mydaddy or is_hqporner then
+        local label = is_mydaddy and "MyDaddy" or "HQPorner"
+        mp.set_property_bool("ytdl", false)
+        mp.osd_message("⏳ " .. label .. ": Resolving stream URL...", 8)
+        local res = call_helper("mydaddy", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property("stream-open-filename", data.url)
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+            if data.referer and data.referer ~= "" then
+                mp.set_property_native("http-header-fields", {"Referer: " .. data.referer, "User-Agent: " .. UA})
+            end
+            mp.osd_message("▶ " .. label .. ": " .. (data.name or "Streaming"), 2)
+        else
+            handle_error(label, path, data, res, 4)
+        end
+        return
+    end
+
+    -- 12. PPV.st & taifood-blog.asia
+    if (PPV_DOMAINS[clean_host] and rest:match("^/live/.+"))
+        or (clean_host == "taifood-blog.asia" and rest:match("^/embed/.+")) then
+        mp.set_property_bool("ytdl", false)
+        mp.osd_message("⏳ PPV: Resolving stream URL...", 10)
+        local res = call_helper("ppv", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property("user-agent", UA)
+            mp.set_property("stream-open-filename", data.url)
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+            if data.referer and data.referer ~= "" then
+                mp.set_property_native("http-header-fields", {"Referer: " .. data.referer})
+            end
+            local uri_name = path:match("^https?://[^/]+/live/([^?#]+)") or path:match("^https?://[^/]+/embed/([^?#]+)") or ""
+            uri_name = uri_name:gsub("^/+", ""):gsub("/+$", "")
+            mp.commandv("script-message-to", "ppv_chat", "set-stream", uri_name, tostring(data.stream_id or ""), data.name or "")
+            mp.osd_message("▶ PPV: " .. (data.name or "Streaming"), 2)
+        else
+            handle_error("PPV", path, data, res, 4)
+        end
+        return
+    end
+
+    -- 13. TimStreams
+    if TIMSTREAMS_DOMAINS[clean_host] and rest:match("^/watch/.+") then
+        mp.set_property_bool("ytdl", false)
+        mp.osd_message("⏳ TimStreams: Resolving stream URL...", 10)
+        local res = call_helper("timstreams", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property("user-agent", UA)
+            mp.set_property("stream-open-filename", data.url)
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+            mp.osd_message("▶ TimStreams: " .. (data.name or "Streaming"), 2)
+        else
+            handle_error("TimStreams", path, data, res, 4)
+        end
+        return
+    end
+
+    -- 14. Turbo.cr / SaintTo & direct turbocdn.st
+    if path:match("^https?://[%w%.]*turbocdn%.st/") then
+        mp.set_property("user-agent", UA)
+        mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: https://turbo.cr/"})
+        return
+    end
+    if not path:match("/a/[%w%-_]+") and (
+        clean_host == "turbo.cr" or clean_host == "turbovid.cr"
+        or clean_host == "saint.to" or clean_host == "saint2.su" or clean_host == "saint2.cr"
+    ) and (rest:match("^/[vde]/[%w%-_]+") or rest:match("^/embed/[%w%-_]+") or rest:match("^/api/download%.php%?file=")) then
+        local res = call_helper("turbocr", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property_bool("ytdl", false)
+            mp.set_property("user-agent", UA)
+            mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: " .. path})
+            mp.set_property("stream-open-filename", data.url)
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+            mp.osd_message("▶ turbo.cr: " .. (data.name or "Streaming"), 2)
+        else
+            handle_error("turbo.cr", path, data, res, 4)
+        end
+        return
+    end
+end)

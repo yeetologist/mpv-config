@@ -39,12 +39,12 @@ const TRACKED_PLUGINS = new Set([
 ]);
 
 const PLUGIN_FILES: Record<string, string[]> = {
-    fileditch: ['helpers/fileditch_resolver.ts', 'scripts/fileditch-resolver.lua'],
-    filester: ['helpers/filester_resolver.ts', 'scripts/filester-resolver.lua'],
-    gofile: ['helpers/gofile_resolver.ts', 'scripts/gofile-resolver.lua'],
-    cyberfile: ['helpers/cyberfile_resolver.ts', 'scripts/cyberfile-resolver.lua'],
-    pixeldrain: ['helpers/folder_resolver.ts', 'scripts/pixeldrain-eu-resolver.lua'],
-    lulustream: ['helpers/lulustream_resolver.ts', 'scripts/lulustream-resolver.lua'],
+    fileditch: ['helpers/fileditch_resolver.ts', 'scripts/resolvers.lua'],
+    filester: ['helpers/filester_resolver.ts', 'scripts/resolvers.lua'],
+    gofile: ['helpers/gofile_resolver.ts', 'scripts/resolvers.lua'],
+    cyberfile: ['helpers/cyberfile_resolver.ts', 'scripts/resolvers.lua'],
+    pixeldrain: ['helpers/folder_resolver.ts', 'scripts/resolvers.lua'],
+    lulustream: ['helpers/lulustream_resolver.ts', 'scripts/resolvers.lua'],
 };
 
 function git(cwd: string, ...args: string[]) {

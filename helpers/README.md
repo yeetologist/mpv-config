@@ -3,7 +3,7 @@
 All site resolvers, local proxies, chat bridge, thumbnail helper, and JDownloader sync tools run on **Bun** (`helpers/*.ts` and `script-opts/stream_info_helper.ts`) with zero build step.
 
 ```
-scripts/<site>-resolver.lua      on_load hook: match URL -> bun helpers/resolver_main.ts <site> <url>
+scripts/resolvers.lua            unified on_load hook for all 15 site & folder resolvers -> bun helpers/resolver_main.ts
 scripts/ppv-chat.lua             toggleable (C) right-side ppv.st live chat OSD overlay
 helpers/resolver_main.ts         CLI dispatcher for all 14 site resolvers & proxy daemons
 helpers/<site>_resolver.ts       one resolver per site (in-process Playwright for ppv & fileditch)
