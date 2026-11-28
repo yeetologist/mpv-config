@@ -427,7 +427,14 @@ async function resolveGofile(url: string): Promise<FolderResult> {
             return { success: false, error: 'Gofile: premium account required for this link' };
         }
         if (status !== 'ok') {
-            if (files.length === 0) return { success: false, error: `Gofile status: ${status}` };
+            if (files.length === 0) {
+                const pwNeeded = status.toLowerCase().includes('password');
+                return {
+                    success: false,
+                    ...(pwNeeded ? { password_required: true } : {}),
+                    error: `Gofile status: ${status}`,
+                };
+            }
             break;
         }
 
@@ -661,6 +668,7 @@ async function resolveFilester(url: string): Promise<FolderResult> {
                 if (hasPasswordForm(html)) {
                     return {
                         success: false,
+                        password_required: true,
                         error: 'Password required for this folder. Append #password=yourpassword or add to mpv/passwords.txt',
                     };
                 }

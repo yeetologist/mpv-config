@@ -131,12 +131,13 @@ export async function resolve(urlOrSlug: string, hostArg?: string): Promise<Reso
             if (passwords.length === 0) {
                 return {
                     success: false,
+                    password_required: true,
                     error: 'Password required. Append #password=yourpassword to URL or add to mpv/passwords.txt',
                 };
             }
             const unlocked = await unlockFilesterPassword(jar, host, pageUrl, landingHtml, passwords);
             if (!unlocked) {
-                return { success: false, error: 'Incorrect password entered' };
+                return { success: false, password_required: true, error: 'Incorrect password entered' };
             }
         }
     } catch (err) {
@@ -160,7 +161,9 @@ export async function resolve(urlOrSlug: string, hostArg?: string): Promise<Reso
         });
 
         if (resp.status === 429) return { success: false, error: 'HTTP 429 Too Many Requests' };
-        if (resp.status === 403) return { success: false, error: 'Password required or forbidden (HTTP 403)' };
+        if (resp.status === 403) {
+            return { success: false, password_required: true, error: 'Password required or forbidden (HTTP 403)' };
+        }
         if (!resp.ok) return { success: false, error: `HTTP Error ${resp.status}: ${resp.statusText}` };
 
         const data = (await resp.json()) as FilesterApiResponse;

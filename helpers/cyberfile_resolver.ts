@@ -263,6 +263,7 @@ export async function resolve(url: string): Promise<ResolverResult> {
         if (detailHtml.toLowerCase().includes('password')) {
             return {
                 success: false,
+                password_required: true,
                 error: 'Password required for this file. Append #password=... or add to mpv/passwords.txt',
             };
         }

@@ -8,6 +8,7 @@
 
 local mp = require 'mp'
 local utils = require 'mp.utils'
+local password_prompt = require 'password-prompt'
 
 local BUN = os.getenv("MPV_BUN") or "bun"
 local RESOLVER_MAIN = mp.command_native({"expand-path", "~~/helpers/resolver_main.ts"})
@@ -134,6 +135,14 @@ mp.add_hook("on_load", 10, function()
                 mp.set_property("stream-open-filename", data.url)
                 if data.name then
                     mp.set_property("force-media-title", data.name)
+                end
+                return
+            elseif data and data.error then
+                mp.msg.warn("Gofile Resolver: " .. tostring(data.error))
+                if data.password_required then
+                    password_prompt.prompt_and_reload("Gofile", path)
+                else
+                    mp.osd_message("⚠ Gofile: " .. tostring(data.error), 4)
                 end
                 return
             end

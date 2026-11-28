@@ -143,6 +143,7 @@ export async function resolve(link: string, apiKeyArg?: string): Promise<Resolve
     };
 
     let lastError: string | null = null;
+    let passwordRequired = false;
     for (const pw of passwordsToTry) {
         const params = new URLSearchParams({ link: cleanLink });
         if (pw) params.set('password', pw);
@@ -282,14 +283,22 @@ export async function resolve(link: string, apiKeyArg?: string): Promise<Resolve
             const code = err.code || 'UNKNOWN_ERROR';
             const msg = err.message || 'Failed to unlock link';
             lastError = `${code}: ${msg}`;
-            if (code !== 'LINK_PASSWORD_PROTECTED') break;
+            if (code === 'LINK_PASSWORD_PROTECTED') {
+                passwordRequired = true;
+            } else {
+                break;
+            }
         } catch (err) {
             lastError = `Request failed: ${err instanceof Error ? err.message : String(err)}`;
             break;
         }
     }
 
-    return { success: false, error: lastError || 'Failed to unlock AllDebrid link' };
+    return {
+        success: false,
+        error: lastError || 'Failed to unlock AllDebrid link',
+        ...(passwordRequired ? { password_required: true } : {}),
+    };
 }
 
 export async function cli(target: string): Promise<ResolverResult> {

@@ -5,6 +5,7 @@
 
 local mp = require 'mp'
 local utils = require 'mp.utils'
+local password_prompt = require 'password-prompt'
 
 local BUN = os.getenv("MPV_BUN") or "bun"
 local RESOLVER_MAIN = mp.command_native({"expand-path", "~~/helpers/resolver_main.ts"})
@@ -50,7 +51,11 @@ mp.add_hook("on_load", 10, function()
                 return
             elseif data and data.error then
                 mp.msg.warn("Filester Resolver: " .. tostring(data.error))
-                mp.osd_message("⚠ Filester: " .. tostring(data.error), 4)
+                if data.password_required then
+                    password_prompt.prompt_and_reload("Filester", path)
+                else
+                    mp.osd_message("⚠ Filester: " .. tostring(data.error), 4)
+                end
                 return
             end
         end

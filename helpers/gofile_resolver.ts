@@ -142,6 +142,7 @@ export async function resolve(urlOrCid: string): Promise<ResolverResult> {
             if (pwStatus.includes('password') || status.toLowerCase().includes('password')) {
                 return {
                     success: false,
+                    password_required: true,
                     error: 'Password required for this Gofile. Append #password=... or add to mpv/passwords.txt',
                 };
             }
