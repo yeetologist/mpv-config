@@ -61,18 +61,20 @@ bun run typecheck
 bun run lint
 ```
 
-### Optional Environment Variables & Local Files (gitignored)
+### Optional `.env` & Local Files (gitignored)
+
+Copy [.env.example](.env.example) to `.env` in your `mpv` directory and uncomment what you need — all Bun helpers load it automatically regardless of `mpv`'s working directory (OS/CLI env vars override `.env`).
 
 | Name | Purpose |
 |---|---|
-| `MPV_BUN` | Override `bun` executable path for Lua hooks |
 | `ALLDEBRID_API_KEY` / `ALLDEBRID_KEY_FILE` / `alldebrid_key.txt` | AllDebrid API key |
 | `ALLDEBRID_WEBDAV_DRIVES` | Comma-separated local WebDAV roots (e.g. `W:\,X:\`) |
 | `ALLDEBRID_VFS_CACHE_DIR` | Optional rclone VFS cache root for magnet lookup |
-| `passwords.txt` | Local password list for protected Gofile / Filester / Cyberfile links |
-| `cookies.txt` | Optional cookies file for `yt-dlp` (uncomment in `mpv.conf`) |
 | `JD_MIRROR` | Path to local JDownloader mirror checkout for `helpers/jd_sync.ts` |
 | `PLAYWRIGHT_CORE_PATH` / `MPV_BROWSER_PATH` | Override Playwright or Chrome/Edge binary discovery |
+| `MPV_BUN` *(OS env)* | Override `bun` executable path for Lua hooks |
+| `passwords.txt` | Local password list for protected Gofile / Filester / Cyberfile links |
+| `cookies.txt` | Optional Netscape cookies file for `yt-dlp` (uncomment in `mpv.conf`) |
 
 ## Repository Layout
 

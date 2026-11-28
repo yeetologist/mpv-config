@@ -9,6 +9,8 @@
  *   bun helpers/resolver_main.ts --timstreams-proxy <port> <m3u8> [referer]
  */
 
+import './lib/env.ts';
+
 export const SITES = [
     'alldebrid',
     'bunkr',

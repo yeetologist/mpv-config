@@ -10,6 +10,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import './lib/env.ts';
 
 export const DEFAULT_MIRROR = process.env.JD_MIRROR || '';
 export const DEFAULT_MPV = join(process.env.APPDATA || '', 'mpv');

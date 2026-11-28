@@ -7,6 +7,7 @@ import { createDecipheriv, createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
+import './lib/env.ts';
 import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
 import { unescapeHtml } from './lib/html.ts';
 import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';

@@ -4,6 +4,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import './lib/env.ts';
 import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
 import { fetchWithTimeout } from './lib/http.ts';
 

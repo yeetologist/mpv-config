@@ -5,6 +5,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import './env.ts';
 
 export interface LaunchOptions {
     headless?: boolean;
