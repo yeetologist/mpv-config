@@ -49,5 +49,3 @@ test_debug*
 .idea/
 Thumbs.db
 desktop.ini
-# embedded third-party git checkout (mpv file-browser script)
-scripts/file-browser/
