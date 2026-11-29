@@ -360,6 +360,11 @@
     "reason": "jd_internal"
   },
   {
+    "id": "GfyCatCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "GiganewsCom",
     "kind": "hoster",
     "reason": "usenet"
@@ -722,7 +727,7 @@
   {
     "id": "NovelcoolCom",
     "kind": "hoster",
-    "reason": "ebook_doc"
+    "reason": "static_image_or_manga"
   },
   {
     "id": "OldGamesCom",
@@ -875,6 +880,16 @@
     "reason": "captcha_solver"
   },
   {
+    "id": "PornportalCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PostimagesOrg",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "PremboxCom",
     "kind": "hoster",
     "reason": "multihoster"
@@ -923,6 +938,11 @@
     "id": "RealDebridCom",
     "kind": "hoster",
     "reason": "multihoster"
+  },
+  {
+    "id": "Rule34Us",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
   },
   {
     "id": "SimplyDebridCom",
@@ -985,9 +1005,24 @@
     "reason": "multihoster"
   },
   {
+    "id": "Up2imgCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "UpdateRequiredHostPlugin",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
     "id": "UploadedpremiumlinkNet",
     "kind": "hoster",
     "reason": "multihoster"
+  },
+  {
+    "id": "UseNet",
+    "kind": "hoster",
+    "reason": "usenet"
   },
   {
     "id": "UseNetEwekaNl",
@@ -1015,6 +1050,16 @@
     "reason": "usenet"
   },
   {
+    "id": "VizCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "WallhavenCc",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "WorldDebridCom",
     "kind": "hoster",
     "reason": "multihoster"
@@ -1030,9 +1075,34 @@
     "reason": "usenet"
   },
   {
+    "id": "YoupicCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "ZapiszSe",
     "kind": "hoster",
     "reason": "multihoster"
+  },
+  {
+    "id": "ZzupCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "AbbyWintersComGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "AbloadDeGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "AhMeComGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
   },
   {
     "id": "AnimegalleriesNetCrawler",
@@ -1090,6 +1160,16 @@
     "reason": "software_apk_rom_mod"
   },
   {
+    "id": "ComicOnlineFree",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "CompuPasteCom",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
     "id": "DanbooruDonmaiUsCrawler",
     "kind": "decrypter",
     "reason": "static_image_or_manga"
@@ -1120,6 +1200,11 @@
     "reason": "static_image_or_manga"
   },
   {
+    "id": "EfuktComDecrypter",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "EightMusesComDecrypter",
     "kind": "decrypter",
     "reason": "static_image_or_manga"
@@ -1138,6 +1223,16 @@
     "id": "EpubbooksComCrawler",
     "kind": "decrypter",
     "reason": "ebook_doc"
+  },
+  {
+    "id": "Etsy",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "FaceBookComGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
   },
   {
     "id": "FakkuNet",
@@ -1175,6 +1270,11 @@
     "reason": "static_image_or_manga"
   },
   {
+    "id": "FuskatorCom",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "GelbooruCom",
     "kind": "decrypter",
     "reason": "static_image_or_manga"
@@ -1186,6 +1286,16 @@
   },
   {
     "id": "HentaiFoundryComGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "HighLivingDe",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "HitomiLa",
     "kind": "decrypter",
     "reason": "static_image_or_manga"
   },
@@ -1210,6 +1320,11 @@
     "reason": "static_image_or_manga"
   },
   {
+    "id": "ImagebamCom",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "ImagenetzDeCrawler",
     "kind": "decrypter",
     "reason": "static_image_or_manga"
@@ -1226,6 +1341,16 @@
   },
   {
     "id": "ImagetwistComGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgBoxCom",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgBoxComGallery",
     "kind": "decrypter",
     "reason": "static_image_or_manga"
   },
@@ -1265,6 +1390,21 @@
     "reason": "pastebin"
   },
   {
+    "id": "KndGrlsCom",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "LewdWebNet",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "Lhtranslation",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "LibGenCrawler",
     "kind": "decrypter",
     "reason": "ebook_doc"
@@ -1290,6 +1430,11 @@
     "reason": "software_apk_rom_mod"
   },
   {
+    "id": "MangaTx",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "MangadexOrg",
     "kind": "decrypter",
     "reason": "static_image_or_manga"
@@ -1300,7 +1445,17 @@
     "reason": "static_image_or_manga"
   },
   {
+    "id": "MangareaderTo",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "MangatownComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "MetArtCrawler",
     "kind": "decrypter",
     "reason": "static_image_or_manga"
   },
@@ -1335,6 +1490,16 @@
     "reason": "static_image_or_manga"
   },
   {
+    "id": "MotherLessComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "MywikifeetCom",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
     "id": "NexusmodsComCrawler",
     "kind": "decrypter",
     "reason": "software_apk_rom_mod"
@@ -1360,6 +1525,16 @@
     "reason": "software_apk_rom_mod"
   },
   {
+    "id": "ParteeeyDeGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PasfoxCom",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
     "id": "Paste2OrgCrawler",
     "kind": "decrypter",
     "reason": "pastebin"
@@ -1371,6 +1546,11 @@
   },
   {
     "id": "PastebinComCrawler",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "PastedCo",
     "kind": "decrypter",
     "reason": "pastebin"
   },
@@ -1415,12 +1595,52 @@
     "reason": "static_image_or_manga"
   },
   {
+    "id": "PornportalComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PrntSc",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "SankakucomplexComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "SmaleTubeComGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "SpasteCom",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
     "id": "TextupFr",
     "kind": "decrypter",
     "reason": "pastebin"
   },
   {
     "id": "UboachanNet",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "Up2imgComAlbum",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "VizComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ZipComic",
     "kind": "decrypter",
     "reason": "static_image_or_manga"
   }

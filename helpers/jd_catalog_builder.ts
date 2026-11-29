@@ -9,7 +9,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { EngineType, PluginCatalog, PluginCatalogEntry } from './lib/plugin_types.ts';
+import type { EngineType, PluginCatalog, PluginCatalogEntry, PluginSpec } from './lib/plugin_types.ts';
 
 export interface TargetList {
     hosters: string[];
@@ -420,12 +420,21 @@ function classifyExclusion(
     src: string,
 ): ExclusionEntry['reason'] | null {
     if (MEDIA_ALLOWLIST.has(id)) return null;
-    if (JD_INTERNALS.has(id)) return 'jd_internal';
-    if (parent === 'UseNet') return 'usenet';
+    if (JD_INTERNALS.has(id) || /FEATURE\.INTERNAL/.test(src)) return 'jd_internal';
+    if (parent === 'UseNet' || /FEATURE\.USENET/.test(src)) return 'usenet';
     if (parent.includes('CaptchaSolver')) return 'captcha_solver';
     if (kind === 'hoster' && /FEATURE\.MULTIHOST/.test(src)) return 'multihoster';
-    if (parent === 'AbstractPastebinHoster' || parent === 'AbstractPastebinCrawler') return 'pastebin';
-    if (parent === 'ImgShotCore' || parent === 'AbstractChan') return 'static_image_or_manga';
+    if (parent === 'AbstractPastebinHoster' || parent === 'AbstractPastebinCrawler' || /FEATURE\.PASTEBIN/.test(src)) {
+        return 'pastebin';
+    }
+    if (
+        parent === 'ImgShotCore' ||
+        parent === 'AbstractChan' ||
+        /FEATURE\.IMAGE_HOST|FEATURE\.IMAGE_GALLERY/.test(src) ||
+        /^ImgBoxCom/i.test(id)
+    ) {
+        return 'static_image_or_manga';
+    }
     if (EXCLUDE_IMAGE_MANGA_RE.test(id)) return 'static_image_or_manga';
     if (EXCLUDE_EBOOK_DOC_RE.test(id)) return 'ebook_doc';
     if (EXCLUDE_SOFTWARE_ROM_RE.test(id)) return 'software_apk_rom_mod';
@@ -433,7 +442,7 @@ function classifyExclusion(
     return null;
 }
 
-function detectEngine(kind: 'hoster' | 'decrypter', parent: string): EngineType {
+function detectEngine(kind: 'hoster' | 'decrypter', parent: string, id: string, src: string): EngineType {
     if (kind === 'hoster') {
         if (parent === 'XFileSharingProBasic' || parent === 'XFileSharingProBasicSpecialFilejoker') return 'xfs';
         if (parent === 'KernelVideoSharingComV2') return 'kvs';
@@ -442,13 +451,130 @@ function detectEngine(kind: 'hoster' | 'decrypter', parent: string): EngineType 
         if (parent === 'TurbobitCore') return 'turbobit';
         if (parent === 'VideoFCTwoCore') return 'videofc2';
         if (parent === 'EvilangelCore') return 'evilangel';
-        return 'standalone';
+        if (
+            /FEATURE\.(?:VIDEO_STREAMING|AUDIO_STREAMING|XXX)/.test(src) ||
+            /\.m3u8|\.mp4|video_url|<video|<source|sources\s*:/i.test(src)
+        ) {
+            return 'jd_video_spec';
+        }
+        return 'jd_file_spec';
     }
     if (parent === 'PornEmbedParser') return 'porn_embed';
     if (parent === 'MightyScriptAdLinkFly') return 'adlinkfly';
     if (parent.includes('GenericHTTPDirectoryIndexCrawler')) return 'http_dir_index';
     if (parent === 'abstractSafeLinking') return 'safelinking';
-    return 'standalone';
+    if (
+        /folder|album|playlist|list|gallery|collection|series|season|channel|crawler|dir|user|profile|posts/i.test(id)
+    ) {
+        return 'jd_folder_spec';
+    }
+    return 'jd_redirector_spec';
+}
+
+function unescapeJavaStringLiteral(raw: string): string {
+    return raw
+        .replace(/\\\\/g, '\u0000')
+        .replace(/\\"/g, '"')
+        .replace(/\\n/g, '\n')
+        .replace(/\\r/g, '\r')
+        .replace(/\\t/g, '\t')
+        .replaceAll('\u0000', '\\');
+}
+
+export function sanitizeJavaRegexToJs(raw: string): string | null {
+    let s = unescapeJavaStringLiteral(raw).trim();
+    if (s.length < 6 || s.length > 260) return null;
+    // Strip leading Java inline flags (?i), (?s), (?m), (?is), (?im), etc.
+    s = s.replace(/^\(\?[ismuxd-]+\)/g, '');
+    // Reject unsupported Java-only regex constructs
+    if (/\(\?[ismuxd-]*[:)]/.test(s) || /\(\?>/.test(s) || /[+*?]\+/.test(s) || /\\p\{/i.test(s) || /\\[QEA]/.test(s)) {
+        return null;
+    }
+    try {
+        new RegExp(s, 'i');
+        return s;
+    } catch {
+        return null;
+    }
+}
+
+const SPEC_LINK_REGEX_HINT =
+    /(?:https?:|\/\/|\.m3u8|\.mp4|\.mp3|video|source|file|download|iframe|embed|href=|src=|location|dllink|stream|play)/i;
+const SPEC_LINK_REGEX_SKIP = /(?:<title|<h1|filesize|file\s*size|mb|gb|kb|bytes|error|not\s+found|deleted|removed)/i;
+const SPEC_JSON_MEDIA_KEYS = new Set([
+    'url',
+    'file',
+    'link',
+    'src',
+    'hls',
+    'mp4',
+    'video_url',
+    'download_url',
+    'downloadUrl',
+    'dlink',
+    'stream',
+    'direct_link',
+    'href',
+    'media_url',
+    'play_url',
+    'sources',
+    'video',
+]);
+
+export function extractPluginSpec(src: string, kind: 'hoster' | 'decrypter'): PluginSpec {
+    const regexes: string[] = [];
+    const seenRe = new Set<string>();
+    const addRegex = (raw: string) => {
+        if (regexes.length >= 8) return;
+        const clean = sanitizeJavaRegexToJs(raw);
+        if (!clean || seenRe.has(clean)) return;
+        if (!SPEC_LINK_REGEX_HINT.test(clean) || SPEC_LINK_REGEX_SKIP.test(clean)) return;
+        seenRe.add(clean);
+        regexes.push(clean);
+    };
+
+    for (const m of src.matchAll(/\.getRegex\(\s*"((?:[^"\\]|\\.)+)"\s*\)/g)) {
+        addRegex(m[1]);
+    }
+    for (const m of src.matchAll(/Pattern\.compile\(\s*"((?:[^"\\]|\\.)+)"/g)) {
+        addRegex(m[1]);
+    }
+
+    const offlineRegexes: string[] = [];
+    const seenOff = new Set<string>();
+    for (const m of src.matchAll(/containsHTML\(\s*"((?:[^"\\]|\\.)+)"\s*\)[\s\S]{0,160}?FILE_NOT_FOUND/g)) {
+        if (offlineRegexes.length >= 4) break;
+        const clean = sanitizeJavaRegexToJs(m[1]);
+        if (clean && !seenOff.has(clean)) {
+            seenOff.add(clean);
+            offlineRegexes.push(clean);
+        }
+    }
+
+    const jsonKeys = new Set<string>();
+    for (const m of src.matchAll(/(?:PluginJSonUtils\.getJson\([^,]+,\s*|\.get\(\s*)"([A-Za-z0-9_]+)"\s*\)/g)) {
+        if (SPEC_JSON_MEDIA_KEYS.has(m[1])) jsonKeys.add(m[1]);
+    }
+
+    const apiUrls = new Set<string>();
+    for (const m of src.matchAll(/"((?:https?:\/\/[^"\s]+)?\/(?:api|ajax|v1|v2)\/[a-zA-Z0-9_/-]{2,80})"/g)) {
+        if (apiUrls.size >= 4) break;
+        apiUrls.add(m[1]);
+    }
+
+    const formM = /getFormby(?:Action|Property|Key)\(\s*(?:"[^"]*"\s*,\s*)?"([^"]{2,80})"\s*\)/.exec(src);
+    const spec: PluginSpec = {};
+    if (regexes.length > 0) spec.regexes = regexes;
+    if (offlineRegexes.length > 0) spec.offlineRegexes = offlineRegexes;
+    if (apiUrls.size > 0) spec.apiUrls = Array.from(apiUrls);
+    if (jsonKeys.size > 0) spec.jsonKeys = Array.from(jsonKeys).sort();
+    if (formM) spec.formMatch = formM[1];
+    if (/getRedirectLocation\s*\(/.test(src)) spec.followsRedirect = true;
+    if (kind === 'decrypter' && /HTMLParser\.getHttpLinks/.test(src)) spec.usesHttpLinks = true;
+    if (/FEATURE\.COOKIE_LOGIN_ONLY/.test(src)) spec.cookieLoginOnly = true;
+    if (/CaptchaHelper|getCaptchaCode/.test(src)) spec.hasCaptcha = true;
+    if (/FEATURE\.AUDIO_STREAMING/.test(src)) spec.isAudio = true;
+    return spec;
 }
 
 function luaQuote(s: string): string {
@@ -543,6 +669,7 @@ export function buildCatalogAndRegistry(
         domainToDecrypter: {},
     };
     const exclusions: ExclusionEntry[] = [];
+    const pluginSpecs: Record<string, PluginSpec> = {};
     let alreadyImplemented = 0;
 
     const processList = (names: string[], kind: 'hoster' | 'decrypter') => {
@@ -567,7 +694,7 @@ export function buildCatalogAndRegistry(
                 continue;
             }
 
-            const engine = detectEngine(kind, parent);
+            const engine = detectEngine(kind, parent, id, src);
             const { domains, deadDomains, mainDomain } = extractDomainsFromJava(src, pluginsBase);
             const filteredDomains = domains.filter((d) => !isReservedDomain(d));
 
@@ -579,6 +706,19 @@ export function buildCatalogAndRegistry(
             const effectiveEngine: EngineType = hasStandalone ? 'standalone' : engine;
             const implemented = hasStandalone || hasEngine;
             const flags = extractFlags(engine, src);
+
+            if (
+                !hasStandalone &&
+                (engine === 'jd_video_spec' ||
+                    engine === 'jd_file_spec' ||
+                    engine === 'jd_folder_spec' ||
+                    engine === 'jd_redirector_spec')
+            ) {
+                const spec = extractPluginSpec(src, kind);
+                if (Object.keys(spec).length > 0) {
+                    pluginSpecs[`${kind}:${id}`] = spec;
+                }
+            }
 
             const entry: PluginCatalogEntry = {
                 id,
@@ -611,6 +751,7 @@ export function buildCatalogAndRegistry(
 
     writeFileSync(join(genDir, 'jd_catalog.json'), `${JSON.stringify(catalog, null, 2)}\n`, 'utf8');
     writeFileSync(join(genDir, 'jd_exclusions.json'), `${JSON.stringify(exclusions, null, 2)}\n`, 'utf8');
+    writeFileSync(join(genDir, 'jd_plugin_specs.json'), `${JSON.stringify(pluginSpecs, null, 2)}\n`, 'utf8');
     writeFileSync(join(modDir, 'jd_registry.lua'), renderLuaRegistry(catalog), 'utf8');
 
     const audit = computeAudit(targets, catalog, exclusions, alreadyImplemented);

@@ -3,10 +3,16 @@
 All site resolvers, local proxies, chat bridge, thumbnail helper, and JDownloader sync tools run on **Bun** (`helpers/*.ts` and `script-opts/stream_info_helper.ts`) with zero build step.
 
 ```
-scripts/resolvers.lua            unified on_load hook for all 15 site & folder resolvers -> bun helpers/resolver_main.ts
+scripts/resolvers.lua            unified on_load hook (15 built-ins + O(1) JD registry & dynamic AllDebrid cache)
+script-modules/jd_registry.lua   auto-generated O(1) Lua HOST_MAP / FOLDER_HOST_MAP / BROAD_PATH_GUARDS
 scripts/ppv-chat.lua             toggleable (C) right-side ppv.st live chat OSD overlay
-helpers/resolver_main.ts         CLI dispatcher for all 14 site resolvers & proxy daemons
-helpers/<site>_resolver.ts       one resolver per site (in-process Playwright for ppv & fileditch)
+helpers/resolver_main.ts         CLI dispatcher for built-in resolvers, `jd`/`jd-crawl`, & proxy daemons
+helpers/<site>_resolver.ts       15 hand-tuned built-in resolvers (in-process Playwright for ppv & fileditch)
+helpers/engines/*.ts             shared JD family & Java-spec engines (XFS, KVS, YetiShare, PornEmbed, AdLinkFly, etc.)
+helpers/plugins/{hosters,decrypters}/*.ts  bespoke standalone JD ports (Lixstream, Mixdrop, GDrive, Kemono, etc.)
+helpers/generated/*.json         JD catalog, exclusions manifest, target list, and validated Java-extracted specs
+helpers/jd_catalog_builder.ts    builds jd_catalog.json, jd_plugin_specs.json, and script-modules/jd_registry.lua
+helpers/tests/*.test.ts          Bun unit, fixture, regex-validity, and registry integrity tests
 helpers/ppv_chat.ts              native WebSocket bridge for ppv.st chat
 helpers/lib/deadline.ts          hard wall-clock ceiling (mpv subprocess has no timeout)
 helpers/lib/http.ts              fetch wrapper, default UA, and CookieJar

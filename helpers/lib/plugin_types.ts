@@ -18,7 +18,25 @@ export type EngineType =
     | 'http_dir_index'
     | 'safelinking'
     | 'evilangel'
+    | 'jd_video_spec'
+    | 'jd_file_spec'
+    | 'jd_folder_spec'
+    | 'jd_redirector_spec'
     | 'standalone';
+
+export interface PluginSpec {
+    regexes?: string[];
+    offlineRegexes?: string[];
+    apiUrls?: string[];
+    jsonKeys?: string[];
+    formMatch?: string;
+    paginationRegex?: string;
+    followsRedirect?: boolean;
+    usesHttpLinks?: boolean;
+    cookieLoginOnly?: boolean;
+    hasCaptcha?: boolean;
+    isAudio?: boolean;
+}
 
 export interface PluginCatalogEntry {
     id: string;

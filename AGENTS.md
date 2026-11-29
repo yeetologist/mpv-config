@@ -8,9 +8,10 @@ Rules, invariants, and verification commands for AI agents and contributors.
 ## Architecture
 
 - `input.conf` — Single source of truth for all global keybinds (0 duplicates).
-- `scripts/resolvers.lua` — Unified `on_load` hook for all 15 site & folder resolvers (priority `5` = folders/albums/magnets → `.m3u8`; priority `10` = single-file hosters, live streams, CDN header/redirect injection).
-- `helpers/resolver_main.ts` — Bun CLI dispatcher (`bun helpers/resolver_main.ts <site> <url>`) for `helpers/<site>_resolver.ts`.
-- `helpers/lib/` — Shared `env.ts`, `deadline.ts`, `http.ts`, `html.ts`, `playwright.ts`, `cyberfile_proxy.ts`.
+- `scripts/resolvers.lua` — Unified `on_load` hook: 15 hand-tuned resolvers + dynamic AllDebrid host cache + O(1) `script-modules/jd_registry.lua` dispatch (priority `5` = folders/albums/crawlers/magnets → `.m3u8`; priority `10` = single-file hosters, live streams, CDN header/redirect injection).
+- `helpers/resolver_main.ts` — Bun CLI dispatcher (`bun helpers/resolver_main.ts <site> <url>`, `jd <plugin> <url>`, `jd-crawl <plugin> <url>`, `--refresh-ad-hosts`).
+- `helpers/engines/` & `helpers/plugins/{hosters,decrypters}/` — Shared JDownloader family/spec engines and bespoke standalone ports driven by `helpers/generated/jd_catalog.json` & `jd_plugin_specs.json`.
+- `helpers/lib/` — Shared `env.ts`, `deadline.ts`, `http.ts`, `html.ts`, `playwright.ts`, `cookies.ts`, `unpack.ts`, `playlist.ts`, `chain.ts`, `spec_loader.ts`, `cyberfile_proxy.ts`, `stream_proxy.ts`.
 
 ## Rules & Invariants
 
@@ -39,9 +40,10 @@ Rules, invariants, and verification commands for AI agents and contributors.
 ## Verification
 
 ```powershell
-# TypeScript
+# TypeScript & unit/registry tests
 bun run typecheck
 bun run lint
+bun test helpers/tests/
 
 # Headless mpv smoke test (--keep-open=no --idle=no required; mpv.conf sets keep-open=yes)
 mpv --config-dir="$env:APPDATA\mpv" --keep-open=no --idle=no --vo=null --ao=null --length=0.05 --msg-level=all=error "av://lavfi:color=c=black:s=16x16:d=0.05"
@@ -49,8 +51,10 @@ mpv --config-dir="$env:APPDATA\mpv" --keep-open=no --idle=no --vo=null --ao=null
 # Isolated Lua unit test (mpv's LuaJIT)
 mpv --no-config --load-scripts=no --vo=null --ao=null --idle=no --keep-open=no --script="path\to\test.lua" "av://lavfi:color=c=black:s=16x16:d=0.05"
 
-# Direct resolver / live links / JDownloader parity
+# Direct resolver / live links / JDownloader parity & coverage
 bun helpers/resolver_main.ts <site> "<url>"
 bun run test:links
 bun helpers/jd_sync.ts --pull --check
+bun helpers/jd_sync.ts --build-catalog
+bun helpers/jd_sync.ts --audit-coverage
 ```
