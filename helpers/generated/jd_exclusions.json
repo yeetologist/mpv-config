@@ -1,0 +1,1427 @@
+[
+  {
+    "id": "AccioDebridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "AnimegalleriesNet",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "AnotepadCom",
+    "kind": "hoster",
+    "reason": "pastebin"
+  },
+  {
+    "id": "ApkadminCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ApkmirrorCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ArtstationCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BaixarPremiumNet",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "BaixarPremiumNetComprarpremiumCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "BatoTo",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BdsmlrCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BestdebridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "BooruOrg",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BoxbitApp",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "CboxeraCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "ChipDe",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "CnetCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "CocoleechCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "ConexaomegaCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "ConexaomegaComBr",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "ContasturboCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "CooldebridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "CoolromCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "DailyleechCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "DanbooruDonmaiUs",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "DdebridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "DebridFileCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "DebridItaliaCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "DebridLinkCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "DebridLinkFr2",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "DebridplanetCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "DeepbridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "DepicMe",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "DeviantArtCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "DigitalcomicmuseumCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "DirectHTTP",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "DocdroidNet",
+    "kind": "hoster",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "DociPl",
+    "kind": "hoster",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "DocplayerNet",
+    "kind": "hoster",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "DocworkspaceCom",
+    "kind": "hoster",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "DropxTo",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "EHentaiOrg",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "EasyBytezCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "EightMusesCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "EmuParadiseMe",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "EpubbooksCom",
+    "kind": "hoster",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "EsouboryCz",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "FakirdebridNet",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "FakkuNet",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "FappicCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "FastPicRu",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "FileBitPl",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "FileHippoCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "FileHorseCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "FileSystem",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "FiveEuroUseNetCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "FivehundretPxCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "FivemodFileRu",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ForumXDADevelopersCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "FourPlayersDe",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "FreediscussionsCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "FreetpOrg",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "Ftp",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "FuraffinityNet",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "GameMapsCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "GamesDatabaseCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "GamesReveurDe",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "GeT24Org",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "GelbooruCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "GenericF4M",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "GenericImgShot",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "GenericM3u8",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "GenericUseNet",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "GiganewsCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "GiphyCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "GooglePremium",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "Grab8Com",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "HentaiFoundryCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "HitNewsCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "HotpicCc",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "HshopEristaMe",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "HuabanCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ILoadUsenet",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "ImageFap",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImageNetzDe",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImageVenueCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImagepondNet",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImagesHackCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImagetwistCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgSpiceCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgSrcRu",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgbankCz",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgbaronCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgbbCo",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgclickNet",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgcubbyCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgnovaCc",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgpornTo",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgpvCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImxTo",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "IssuuCom",
+    "kind": "hoster",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "JdLog",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "JpgChurch",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "JubaGetCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "LeechallIo",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "LibGenInfo",
+    "kind": "hoster",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "LinkCrawlerRetry",
+    "kind": "hoster",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "LinkSnappyCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "LinkgenVip",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "LinkifierCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "LinksvipNet",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "ListalCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "LiteapksCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "LiteroticaCom",
+    "kind": "hoster",
+    "reason": "text_or_lyrics_or_subs"
+  },
+  {
+    "id": "LololyricsCom",
+    "kind": "hoster",
+    "reason": "text_or_lyrics_or_subs"
+  },
+  {
+    "id": "LusciousNet",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "MajorgeeksCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "Mangafox",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "MangatownCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "MathworksCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "MaximumUsenetCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "MegaDebridEu",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "MegagamesCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "MegarapidoNet",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "MicrosoftCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "MobilismOrg",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "ModDbCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ModTheSimsInfo",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ModelKarteiDe",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ModsTo",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ModsbaseCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ModsfireCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "MultiShareCz",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "MultiVipNet",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "MultiupOrg",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "MydebridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "NFormationNet",
+    "kind": "hoster",
+    "reason": "text_or_lyrics_or_subs"
+  },
+  {
+    "id": "NeodebridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "NewsAstraWebCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "NewsDemonCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "NewsGroupDirectCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "NewsHostingCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "NewsTweaknewsEu",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "NexusmodsCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "NhentaiNet",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "NovelcoolCom",
+    "kind": "hoster",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "OldGamesCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "OneXCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "OpdebCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "OpenSubtitlesOrg",
+    "kind": "hoster",
+    "reason": "text_or_lyrics_or_subs"
+  },
+  {
+    "id": "OracleCom",
+    "kind": "hoster",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "PalcomixCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PanBaiduCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "Paste2Org",
+    "kind": "hoster",
+    "reason": "pastebin"
+  },
+  {
+    "id": "PastebinCom",
+    "kind": "hoster",
+    "reason": "pastebin"
+  },
+  {
+    "id": "PdfdriveCom",
+    "kind": "hoster",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "PicbaronCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PicdropCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PichostBiz",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PicstateCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PimpandhostCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PixRouteCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PixaBayCom",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PixhostTo",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PixivNet",
+    "kind": "hoster",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PlikoPl",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "PluginForCaptchaSolverAntiCaptchaCom",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PluginForCaptchaSolverAzcaptcha",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PluginForCaptchaSolverCapmonsterCloud",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PluginForCaptchaSolverCaptchasIo",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PluginForCaptchaSolverCheapcaptchaCom",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PluginForCaptchaSolverDeathByCaptcha",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PluginForCaptchaSolverEndcaptcha",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PluginForCaptchaSolverImagetyperz",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PluginForCaptchaSolverNineKw",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PluginForCaptchaSolverTwoCaptcha",
+    "kind": "hoster",
+    "reason": "captcha_solver"
+  },
+  {
+    "id": "PremboxCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "PremiumNewsDe",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "PremiumTo",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "ProLeechLink",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "PureUseNetNL",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "RPNetBiz",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "RapidbIt",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "RapidoxPl",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "RapidsPl",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "RealDebridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "SimplyDebridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "SmoozedCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "SnelNLUsenet",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "StoragePortalCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "SunnyUsenetCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "SuperdownComBr",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "ThunderNewsCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "TorboxApp",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "TransferChomikujPl",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "TransloadMe",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "TwojLimitPl",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "UlabsDe",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "UploadedpremiumlinkNet",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "UseNetEwekaNl",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "UseNetFarm",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "UsenetBucketCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "UsenetNow",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "UsenextCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "WorldDebridCom",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "XSUseNetCom",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "XsNewsNl",
+    "kind": "hoster",
+    "reason": "usenet"
+  },
+  {
+    "id": "ZapiszSe",
+    "kind": "hoster",
+    "reason": "multihoster"
+  },
+  {
+    "id": "AnimegalleriesNetCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "AnotepadComCrawler",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "ArtStationComProjects",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ArtstationComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BatoToCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BatoToCrawlerV2",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BatoToCrawlerV3",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BdsmlrComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BooruOrg",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "BooruOrgCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ChipDeDecrypter",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "DanbooruDonmaiUsCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "DeviantArtComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "DeviantartShortlinks",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "DociPl",
+    "kind": "decrypter",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "DociPlCrawler",
+    "kind": "decrypter",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "EHentaiOrgCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "EightMusesComDecrypter",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "EmuParadiseMe",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "EmuParadiseMeCrawler",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "EpubbooksComCrawler",
+    "kind": "decrypter",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "FakkuNet",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "FileHippoComDecrypter",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "FivehundretPxComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "FivemodFileRu",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "FourPlayersDeCrawler",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "Ftp",
+    "kind": "decrypter",
+    "reason": "jd_internal"
+  },
+  {
+    "id": "FuraffinityNetCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "GelbooruCom",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "GelbooruComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "HentaiFoundryComGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "HotpicCcGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "HuabanComDecrypter",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImageFapCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImageVenueComGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImagenetzDeCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImagepondNetGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImagesHackComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImagetwistComGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImgSrcRuCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "ImxToGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "IssuuCom",
+    "kind": "decrypter",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "IssuuComCrawler",
+    "kind": "decrypter",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "JpgChurchCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "JustPasteIt",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "JwpasteCom",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "LibGenCrawler",
+    "kind": "decrypter",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "LiteapksComCrawler",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "LnkAcbIm",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "LusciousNetAlbum",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "MajorgeeksComCrawler",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "MangadexOrg",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "Mangafox",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "MangatownComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "MicrosoftComCrawler",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "MicrosoftComDecrypter",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "MicrosoftComShorturlCrawler",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ModDbComDecrypter",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ModTheSimsInfoCrawler",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "ModelKarteiDeCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "NexusmodsComCrawler",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "NhentaiNet",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "NhentaiNetCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "NovelcoolComCrawler",
+    "kind": "decrypter",
+    "reason": "ebook_doc"
+  },
+  {
+    "id": "OracleComCrawler",
+    "kind": "decrypter",
+    "reason": "software_apk_rom_mod"
+  },
+  {
+    "id": "Paste2OrgCrawler",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "PasteHereXyz",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "PastebinComCrawler",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "PastehillCom",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "PicdropComAlbum",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PimpandhostComAlbum",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PixabayComCrawler",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PixhostToGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PixivNetGallery",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PixivNetSketch",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "PonychanNet",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  },
+  {
+    "id": "TextupFr",
+    "kind": "decrypter",
+    "reason": "pastebin"
+  },
+  {
+    "id": "UboachanNet",
+    "kind": "decrypter",
+    "reason": "static_image_or_manga"
+  }
+]

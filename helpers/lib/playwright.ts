@@ -26,12 +26,14 @@ export interface PlaywrightRoute {
 export interface PlaywrightPage {
     addInitScript(fn: () => void): Promise<void>;
     route(url: string, handler: (route: PlaywrightRoute) => Promise<void> | void): Promise<void>;
-    on(event: 'request', listener: (req: { url(): string }) => void): void;
+    on(event: 'request', listener: (req: { url(): string; headers?: () => Record<string, string> }) => void): void;
     goto(url: string, options?: { waitUntil?: string; timeout?: number }): Promise<unknown>;
     waitForSelector(
         selector: string,
         options?: { state?: string; timeout?: number },
     ): Promise<PlaywrightElement | null>;
+    waitForTimeout?(ms: number): Promise<void>;
+    click?(selector: string, options?: { timeout?: number }): Promise<void>;
     $(selector: string): Promise<PlaywrightElement | null>;
     title(): Promise<string>;
 }
@@ -109,4 +111,108 @@ export function loadPlaywright(): Playwright | null {
 
 export function getBrowserExecutablePath(): string | undefined {
     return browserCandidates().find((c) => existsSync(c));
+}
+
+export interface SniffMediaOptions {
+    timeoutMs?: number;
+    referer?: string;
+    waitSelector?: string;
+    clickSelector?: string;
+}
+
+export interface SniffMediaResult {
+    url?: string;
+    title?: string;
+    headers?: Record<string, string>;
+    error?: string;
+}
+
+const MEDIA_URL_RE = /\.(?:m3u8|mp4|mpd|webm)(?:[?#]|$)|\/(?:hls|playlist|master|index)[^/]*\.m3u8/i;
+const SKIP_SNIFF_RE =
+    /(?:\.js|\.css|\.png|\.jpg|\.jpeg|\.webp|\.gif|\.svg|\.woff|doubleclick|googlesyndication|analytics)/i;
+
+/**
+ * Headless Chromium/Edge network sniffer for JS-rendered players & short timers (<=15s).
+ */
+export async function sniffMediaUrl(targetUrl: string, opts: SniffMediaOptions = {}): Promise<SniffMediaResult> {
+    const pw = loadPlaywright();
+    if (!pw) {
+        return { error: 'Playwright is not installed (install playwright-core or set PLAYWRIGHT_CORE_PATH)' };
+    }
+    const executablePath = getBrowserExecutablePath();
+    const timeoutMs = Math.min(Math.max(opts.timeoutMs ?? 12000, 2000), 15000);
+
+    let browser: PlaywrightBrowser | null = null;
+    try {
+        browser = await pw.chromium.launch({
+            headless: true,
+            executablePath,
+            args: ['--disable-blink-features=AutomationControlled', '--no-sandbox'],
+        });
+        const context = await browser.newContext({
+            viewport: { width: 1280, height: 720 },
+            locale: 'en-US',
+            extraHTTPHeaders: opts.referer ? { Referer: opts.referer } : undefined,
+        });
+        const page = await context.newPage();
+
+        let foundUrl: string | undefined;
+        let foundHeaders: Record<string, string> | undefined;
+
+        page.on('request', (req) => {
+            if (foundUrl) return;
+            const u = req.url();
+            if (!u.startsWith('http') || SKIP_SNIFF_RE.test(u)) return;
+            if (MEDIA_URL_RE.test(u)) {
+                foundUrl = u;
+                const reqHeaders = req.headers?.();
+                if (reqHeaders?.referer) {
+                    foundHeaders = { Referer: reqHeaders.referer };
+                }
+            }
+        });
+
+        await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: timeoutMs }).catch(() => undefined);
+
+        if (!foundUrl && opts.clickSelector && page.click) {
+            await page.click(opts.clickSelector, { timeout: 3000 }).catch(() => undefined);
+        }
+
+        if (!foundUrl && opts.waitSelector) {
+            await page
+                .waitForSelector(opts.waitSelector, { state: 'attached', timeout: Math.min(5000, timeoutMs) })
+                .catch(() => null);
+        }
+
+        if (!foundUrl) {
+            const videoEl = (await page.$('video source[src]')) ?? (await page.$('video[src]'));
+            if (videoEl) {
+                const src = await videoEl.evaluate((el) => el.getAttribute('src') || '');
+                if (src && /^https?:\/\//i.test(src)) {
+                    foundUrl = src;
+                }
+            }
+        }
+
+        if (!foundUrl && page.waitForTimeout) {
+            const deadline = Date.now() + Math.min(4000, timeoutMs / 2);
+            while (!foundUrl && Date.now() < deadline) {
+                await page.waitForTimeout(250);
+            }
+        }
+
+        const title = await page.title().catch(() => '');
+        if (foundUrl) {
+            return {
+                url: foundUrl,
+                title: title || undefined,
+                headers: foundHeaders ?? { Referer: targetUrl },
+            };
+        }
+        return { error: 'No media stream detected by Playwright sniffer' };
+    } catch (err) {
+        return { error: `Playwright sniffer failed: ${err instanceof Error ? err.message : String(err)}` };
+    } finally {
+        if (browser) await browser.close().catch(() => undefined);
+    }
 }

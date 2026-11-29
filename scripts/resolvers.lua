@@ -9,18 +9,116 @@ local mp = require 'mp'
 local utils = require 'mp.utils'
 package.path = mp.command_native({"expand-path", "~~/script-modules/?.lua"}) .. ";" .. package.path
 local password_prompt = require 'password-prompt'
+local ok_jd, jd_registry = pcall(require, 'jd_registry')
+local JD_HOST_MAP = (ok_jd and type(jd_registry) == "table" and jd_registry.HOST_MAP) or {}
+local JD_FOLDER_MAP = (ok_jd and type(jd_registry) == "table" and jd_registry.FOLDER_HOST_MAP) or {}
+local JD_BROAD_GUARDS = (ok_jd and type(jd_registry) == "table" and jd_registry.BROAD_PATH_GUARDS) or {}
+local ok_ad, ad_hosts = pcall(require, 'alldebrid_hosts_cache')
+local AD_HOST_MAP = (ok_ad and type(ad_hosts) == "table" and ad_hosts.DOMAINS) or {}
 
 local BUN = os.getenv("MPV_BUN") or "bun"
 local RESOLVER_MAIN = mp.command_native({"expand-path", "~~/helpers/resolver_main.ts"})
 local UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-local function call_helper(site, url)
+local stream_proxy_enabled = true
+
+local function headers_list_to_map(header_list)
+    local hmap = {}
+    if type(header_list) == "table" then
+        for _, line in ipairs(header_list) do
+            local k, v = tostring(line):match("^%s*([^:]+):%s*(.-)%s*$")
+            if k and v and v ~= "" then
+                hmap[k] = v
+            end
+        end
+    end
+    return hmap
+end
+
+local function wrap_stream_url(url, header_list)
+    if not stream_proxy_enabled or not url or not url:match("^https?://") then
+        return url
+    end
+    if url:match("^https?://127%.0%.0%.1[:/]") or url:match("^https?://localhost[:/]") then
+        return url
+    end
+    local hjson = utils.format_json(headers_list_to_map(header_list)) or "{}"
+    local res = mp.command_native({
+        name = "subprocess",
+        capture_stdout = true,
+        capture_stderr = true,
+        args = {BUN, RESOLVER_MAIN, "--stream-wrap", url, hjson}
+    })
+    if res and res.status == 0 and res.stdout and res.stdout ~= "" then
+        local data = utils.parse_json(res.stdout)
+        if data and data.success and data.url then
+            mp.msg.info("Stream Proxy (" .. tostring(data.mode or "range") .. "): " .. url)
+            return data.url
+        end
+    end
+    return url
+end
+
+mp.add_key_binding(nil, "toggle-stream-proxy", function()
+    stream_proxy_enabled = not stream_proxy_enabled
+    mp.osd_message("⚡ Multi-conn Stream Proxy: " .. (stream_proxy_enabled and "ON" or "OFF"), 2.5)
+    local cur = mp.get_property("path")
+    if cur and cur:match("^https?://") then
+        local pos = mp.get_property_number("time-pos")
+        mp.commandv("loadfile", cur, "replace")
+        if pos and pos > 1 then
+            local function restore_pos()
+                mp.unregister_event(restore_pos)
+                mp.commandv("seek", pos, "absolute")
+            end
+            mp.register_event("file-loaded", restore_pos)
+        end
+    end
+end)
+
+local function call_helper(site, ...)
+    local args = {BUN, RESOLVER_MAIN, site}
+    for i = 1, select("#", ...) do
+        local v = select(i, ...)
+        if v ~= nil then
+            table.insert(args, tostring(v))
+        end
+    end
     return mp.command_native({
         name = "subprocess",
         capture_stdout = true,
         capture_stderr = true,
-        args = {BUN, RESOLVER_MAIN, site, url}
+        args = args
     })
+end
+
+local function matches_broad_guard(clean_host, rest)
+    local guard = JD_BROAD_GUARDS[clean_host]
+    if not guard then return true end
+    return rest:match(guard) ~= nil
+end
+
+local function build_headers_list(data)
+    local headers = {}
+    local has_ua = false
+    local has_ref = false
+    if type(data.headers) == "table" then
+        for k, v in pairs(data.headers) do
+            if type(k) == "string" and v ~= nil and tostring(v) ~= "" then
+                local kl = k:lower()
+                if kl == "user-agent" then has_ua = true end
+                if kl == "referer" then has_ref = true end
+                table.insert(headers, k .. ": " .. tostring(v))
+            end
+        end
+    end
+    if not has_ref and data.referer and data.referer ~= "" then
+        table.insert(headers, "Referer: " .. tostring(data.referer))
+    end
+    if not has_ua then
+        table.insert(headers, "User-Agent: " .. UA)
+    end
+    return headers
 end
 
 local function parse_helper_json(res)
@@ -174,13 +272,29 @@ end
 mp.add_hook("on_load", 5, function()
     local path = mp.get_property("path")
     if not path or not path:match("^https?://") then return end
-    if not is_folder_url(path) then return end
 
     local start_pos, start_item = path:match("#mpv%-pos=(%d+)|?([^#]*)$")
-    path = (path:gsub("#mpv%-pos=[^#]*$", ""))
+    local clean_path = (path:gsub("#mpv%-pos=[^#]*$", ""))
 
-    mp.msg.info("Folder Resolver: Intercepting album/folder link -> " .. path)
-    local res = call_helper("folder", path)
+    local is_builtin_folder = is_folder_url(clean_path)
+    local jd_crawler_id = nil
+    if not is_builtin_folder then
+        local host = clean_path:match("^https?://([^/]+)")
+        if host then
+            local clean_host = host:lower():gsub(":%d+$", ""):gsub("^www%.", "")
+            local rest = clean_path:match("^https?://[^/]+(/.*)$") or "/"
+            local cand = JD_FOLDER_MAP[clean_host]
+            if cand and matches_broad_guard(clean_host, rest) then
+                jd_crawler_id = cand
+            end
+        end
+    end
+    if not is_builtin_folder and not jd_crawler_id then return end
+
+    path = clean_path
+    local label = jd_crawler_id or "Folder"
+    mp.msg.info(label .. " Resolver: Intercepting album/folder/crawler link -> " .. path)
+    local res = jd_crawler_id and call_helper("jd-crawl", jd_crawler_id, path) or call_helper("folder", path)
     local data = parse_helper_json(res)
 
     if data and data.success then
@@ -188,7 +302,7 @@ mp.add_hook("on_load", 5, function()
             save_gofile_token(data.token)
         end
         if data.is_folder and data.playlist_file then
-            mp.msg.info("Folder Resolver: Resolved '" .. tostring(data.title) .. "' (" .. tostring(data.count) .. " files)")
+            mp.msg.info(label .. " Resolver: Resolved '" .. tostring(data.title) .. "' (" .. tostring(data.count) .. " files)")
             mp.set_property_bool("file-local-options/ytdl", false)
             if path:match("cyberfile%.") then
                 mp.set_property_bool("prefetch-playlist", false)
@@ -210,7 +324,19 @@ mp.add_hook("on_load", 5, function()
                 end
                 if idx > 0 then mp.set_property_number("playlist-pos", idx) end
             end
-            mp.osd_message("📂 " .. tostring(data.title) .. " (" .. tostring(data.count) .. " videos)", 3)
+            mp.osd_message("📂 " .. tostring(data.title) .. " (" .. tostring(data.count) .. " items)", 3)
+            return
+        elseif data.handoff_ytdl and data.url then
+            mp.set_property("stream-open-filename", data.url)
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+            return
+        elseif data.url then
+            local headers = build_headers_list(data)
+            mp.set_property_bool("file-local-options/ytdl", false)
+            mp.set_property("user-agent", UA)
+            mp.set_property_native("http-header-fields", headers)
+            mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
             return
         elseif not data.is_folder and data.files and #data.files > 0 then
             local file = data.files[1]
@@ -220,7 +346,7 @@ mp.add_hook("on_load", 5, function()
             return
         end
     end
-    handle_error("Folder", path, data, res, 4)
+    handle_error(label, path, data, res, 4)
 end)
 
 -- =============================================================================
@@ -240,7 +366,8 @@ end
 local function handle_pixeldrain(path)
     mp.set_property_bool("file-local-options/ytdl", false)
     mp.set_property("user-agent", UA)
-    mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: https://pixeldrain.com/"})
+    local headers = {"User-Agent: " .. UA, "Referer: https://pixeldrain.com/"}
+    mp.set_property_native("http-header-fields", headers)
 
     if not path:match("pixeldrain%.eu%.cc") and (path:match("/l/") or path:match("/d/") or path:match("/filesystem/") or path:match("/list/")) then
         return
@@ -250,23 +377,11 @@ local function handle_pixeldrain(path)
         local file_id = extract_pixeldrain_file_id(path)
         if file_id and not file_id:match("^(api|list|privacy|tos|faq|filesystem|l|d|about|home)$") then
             path = "https://cdn.pixeldrain.eu.cc/" .. file_id
-            mp.set_property("stream-open-filename", path)
         end
     end
 
     if path:match("^https?://cdn%.pixeldrain%.eu%.cc/") then
-        local res = mp.command_native({
-            name = "subprocess",
-            capture_stdout = true,
-            capture_stderr = true,
-            args = {"curl.exe", "-s", "-I", "--max-time", "20", "--retry", "1", "-A", UA, "-e", "https://pixeldrain.com/", path}
-        })
-        if res and res.status == 0 then
-            local location = (res.stdout or ""):match("[Ll]ocation:%s*(https?://[^\r\n]+)")
-            if location and location:find("pixeldrain%.eu%.cc") then
-                mp.set_property("stream-open-filename", location)
-            end
-        end
+        mp.set_property("stream-open-filename", wrap_stream_url(path, headers))
     end
 end
 
@@ -282,7 +397,7 @@ local function handle_gofile(path)
             table.insert(headers, "Authorization: Bearer " .. token)
         end
         mp.set_property_native("http-header-fields", headers)
-        mp.set_property("stream-open-filename", clean_url)
+        mp.set_property("stream-open-filename", wrap_stream_url(clean_url, headers))
         return true
     end
 
@@ -300,7 +415,7 @@ local function handle_gofile(path)
                 table.insert(headers, "Authorization: Bearer " .. data.token)
             end
             mp.set_property_native("http-header-fields", headers)
-            mp.set_property("stream-open-filename", data.url)
+            mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
             if data.name then mp.set_property("force-media-title", data.name) end
         else
             handle_error("Gofile", path, data, res, 4)
@@ -362,8 +477,9 @@ mp.add_hook("on_load", 10, function()
         local res = call_helper("bunkr", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
-            mp.set_property_native("http-header-fields", {"Referer: https://bunkr.si/", "User-Agent: " .. UA})
-            mp.set_property("stream-open-filename", data.url)
+            local headers = {"Referer: https://bunkr.si/", "User-Agent: " .. UA}
+            mp.set_property_native("http-header-fields", headers)
+            mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
             if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
         else
             handle_error("Bunkr", path, data, res, 4)
@@ -378,9 +494,10 @@ mp.add_hook("on_load", 10, function()
         local res = call_helper("cyberdrop", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
+            local headers = {"User-Agent: " .. UA, "Referer: " .. (data.referer or path)}
             mp.set_property("user-agent", UA)
-            mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: " .. (data.referer or path)})
-            mp.set_property("stream-open-filename", data.url)
+            mp.set_property_native("http-header-fields", headers)
+            mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
             if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
         else
             handle_error("Cyberdrop", path, data, res, 4)
@@ -416,11 +533,14 @@ mp.add_hook("on_load", 10, function()
         local res = call_helper("dood", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
-            mp.set_property("stream-open-filename", data.url)
-            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+            local headers = (data.referer and data.referer ~= "")
+                and {"Referer: " .. data.referer, "User-Agent: " .. UA}
+                or {"User-Agent: " .. UA}
             if data.referer and data.referer ~= "" then
-                mp.set_property_native("http-header-fields", {"Referer: " .. data.referer, "User-Agent: " .. UA})
+                mp.set_property_native("http-header-fields", headers)
             end
+            mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
             mp.osd_message("▶ DoodStream: " .. (data.name or "Streaming"), 2)
         else
             handle_error("DoodStream", path, data, res, 4)
@@ -436,18 +556,21 @@ mp.add_hook("on_load", 10, function()
     local is_fd_cdn = path:match("^https?://[%w%.]*sunscreenisvital%.live/")
     if is_fd_page or is_fd_cdn then
         mp.set_property_bool("file-local-options/ytdl", false)
-        mp.set_property_native("http-header-fields", {"Referer: https://fileditchfiles.st/", "User-Agent: " .. UA})
+        local headers = {"Referer: https://fileditchfiles.st/", "User-Agent: " .. UA}
+        mp.set_property_native("http-header-fields", headers)
         if is_fd_page then
             mp.osd_message("⏳ FileDitch: Solving verification challenge...", 8)
             local res = call_helper("fileditch", path)
             local data = parse_helper_json(res)
             if data and data.success and data.url then
-                mp.set_property("stream-open-filename", data.url)
+                mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
                 if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
                 mp.osd_message("▶ FileDitch: " .. (data.name or "Streaming"), 2)
             else
                 handle_error("FileDitch", path, data, res, 4)
             end
+        else
+            mp.set_property("stream-open-filename", wrap_stream_url(path, headers))
         end
         return
     end
@@ -458,9 +581,10 @@ mp.add_hook("on_load", 10, function()
         local res = call_helper("filester", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
+            local headers = {"User-Agent: " .. UA, "Referer: " .. path}
             mp.set_property("user-agent", UA)
-            mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: " .. path})
-            mp.set_property("stream-open-filename", data.url)
+            mp.set_property_native("http-header-fields", headers)
+            mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
             if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
         else
             handle_error("Filester", path, data, res, 4)
@@ -480,12 +604,15 @@ mp.add_hook("on_load", 10, function()
             local res = call_helper("lulustream", path)
             local data = parse_helper_json(res)
             if data and data.success and data.url then
+                local headers = (data.referer and data.referer ~= "")
+                    and {"Referer: " .. data.referer, "User-Agent: " .. UA}
+                    or {"User-Agent: " .. UA}
                 mp.set_property("user-agent", UA)
-                mp.set_property("stream-open-filename", data.url)
-                if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
                 if data.referer and data.referer ~= "" then
                     mp.set_property_native("http-header-fields", {"Referer: " .. data.referer})
                 end
+                mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
+                if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
                 mp.osd_message("▶ LuluStream: " .. (data.name or "Streaming"), 2)
             else
                 handle_error("LuluStream", path, data, res, 4)
@@ -505,11 +632,14 @@ mp.add_hook("on_load", 10, function()
         local res = call_helper("mydaddy", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
-            mp.set_property("stream-open-filename", data.url)
-            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+            local headers = (data.referer and data.referer ~= "")
+                and {"Referer: " .. data.referer, "User-Agent: " .. UA}
+                or {"User-Agent: " .. UA}
             if data.referer and data.referer ~= "" then
-                mp.set_property_native("http-header-fields", {"Referer: " .. data.referer, "User-Agent: " .. UA})
+                mp.set_property_native("http-header-fields", headers)
             end
+            mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
             mp.osd_message("▶ " .. label .. ": " .. (data.name or "Streaming"), 2)
         else
             handle_error(label, path, data, res, 4)
@@ -560,8 +690,10 @@ mp.add_hook("on_load", 10, function()
 
     -- 14. Turbo.cr / SaintTo & direct turbocdn.st
     if path:match("^https?://[%w%.]*turbocdn%.st/") then
+        local headers = {"User-Agent: " .. UA, "Referer: https://turbo.cr/"}
         mp.set_property("user-agent", UA)
-        mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: https://turbo.cr/"})
+        mp.set_property_native("http-header-fields", headers)
+        mp.set_property("stream-open-filename", wrap_stream_url(path, headers))
         return
     end
     if not path:match("/a/[%w%-_]+") and (
@@ -571,14 +703,58 @@ mp.add_hook("on_load", 10, function()
         local res = call_helper("turbocr", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
+            local headers = {"User-Agent: " .. UA, "Referer: " .. path}
             mp.set_property_bool("file-local-options/ytdl", false)
             mp.set_property("user-agent", UA)
-            mp.set_property_native("http-header-fields", {"User-Agent: " .. UA, "Referer: " .. path})
-            mp.set_property("stream-open-filename", data.url)
+            mp.set_property_native("http-header-fields", headers)
+            mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
             if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
             mp.osd_message("▶ turbo.cr: " .. (data.name or "Streaming"), 2)
         else
             handle_error("turbo.cr", path, data, res, 4)
+        end
+        return
+    end
+
+    -- 15. Dynamic AllDebrid host fast path (falls through to JD native resolver on failure)
+    if AD_HOST_MAP[clean_host] and matches_broad_guard(clean_host, rest) then
+        local ad_res = call_helper("alldebrid", path)
+        local ad_data = parse_helper_json(ad_res)
+        if ad_data and ad_data.success and ad_data.url then
+            mp.set_property_bool("file-local-options/ytdl", false)
+            mp.set_property("stream-open-filename", ad_data.url)
+            if ad_data.filename and ad_data.filename ~= "" then
+                mp.set_property("force-media-title", ad_data.filename)
+            end
+            local prefix = ad_data.url:match("^[WwXxYy]:") and "⚡ AllDebrid (WebDAV): " or "🔓 AllDebrid: "
+            mp.osd_message(prefix .. (ad_data.filename or "Unlocked"), 2)
+            return
+        else
+            mp.msg.info("AllDebrid dynamic fallback (" .. clean_host .. "): " .. tostring((ad_data and ad_data.error) or "unavailable"))
+        end
+    end
+
+    -- 16. JDownloader O(1) registry hosters
+    local jd_plugin_id = JD_HOST_MAP[clean_host]
+    if jd_plugin_id and matches_broad_guard(clean_host, rest) then
+        mp.osd_message("⏳ " .. jd_plugin_id .. ": Resolving stream URL...", 8)
+        local res = call_helper("jd", jd_plugin_id, path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            if data.handoff_ytdl then
+                mp.set_property("stream-open-filename", data.url)
+                if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+                return
+            end
+            local headers = build_headers_list(data)
+            mp.set_property_bool("file-local-options/ytdl", false)
+            mp.set_property("user-agent", UA)
+            mp.set_property_native("http-header-fields", headers)
+            mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
+            if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
+            mp.osd_message("▶ " .. jd_plugin_id .. ": " .. (data.name or "Streaming"), 2)
+        else
+            handle_error(jd_plugin_id, path, data, res, 4)
         end
         return
     end

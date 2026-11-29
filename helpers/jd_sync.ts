@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import './lib/env.ts';
+import { auditCoverage, buildCatalogAndRegistry } from './jd_catalog_builder.ts';
 
 export const DEFAULT_MIRROR = process.env.JD_MIRROR || '';
 export const DEFAULT_MPV = join(process.env.APPDATA || '', 'mpv');
@@ -375,6 +376,9 @@ function main(argv: string[]): number {
     let apply = false;
     let pull = false;
     let asJson = false;
+    let buildCatalog = false;
+    let doAudit = false;
+    let listMd: string | undefined;
 
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
@@ -382,10 +386,20 @@ function main(argv: string[]): number {
         else if (a === '--apply') apply = true;
         else if (a === '--pull') pull = true;
         else if (a === '--json') asJson = true;
+        else if (a === '--build-catalog') buildCatalog = true;
+        else if (a === '--audit-coverage') doAudit = true;
+        else if (a === '--list-md' && argv[i + 1]) listMd = argv[++i];
         else if (a === '--mirror' && argv[i + 1]) mirror = argv[++i];
         else if (a === '--mpv' && argv[i + 1]) mpvDir = argv[++i];
     }
-    if (!check && !apply) check = true;
+
+    if (doAudit && !buildCatalog && !apply && !check) {
+        const audit = auditCoverage(mpvDir);
+        console.log(JSON.stringify(audit, null, 2));
+        return 0;
+    }
+
+    if (!check && !apply && !buildCatalog) check = true;
 
     const result: Record<string, unknown> = {
         mirror,
@@ -407,6 +421,22 @@ function main(argv: string[]): number {
         result.pulled = { ok, detail };
     }
 
+    if (buildCatalog || (apply && existsSync(join(mpvDir, 'helpers', 'generated', 'jd_target_list.json')))) {
+        const built = buildCatalogAndRegistry(mirror, mpvDir, listMd);
+        result.coverage = built.audit;
+        if (!asJson && buildCatalog) {
+            console.log(
+                `jd_catalog: ${built.audit.eligible_implemented}/${built.audit.eligible_total} eligible implemented ` +
+                    `(${built.audit.already_implemented} existing, ${built.audit.excluded} excluded, ` +
+                    `${built.audit.hoster_domains_active} hoster domains, ${built.audit.decrypter_domains_active} decrypter domains)`,
+            );
+        }
+        if (buildCatalog && !check && !apply) {
+            if (asJson) console.log(JSON.stringify(result, null, 2));
+            return 0;
+        }
+    }
+
     const facts = extractFacts(mirror);
     let drift = report(facts, mpvDir);
     let applied: string[] = [];
@@ -414,6 +444,10 @@ function main(argv: string[]): number {
     if (apply) {
         applied = applyFacts(facts, mpvDir);
         if (applied.length > 0) drift = report(extractFacts(mirror), mpvDir);
+    }
+
+    if (doAudit) {
+        result.coverage = auditCoverage(mpvDir);
     }
 
     result.applied = applied;

@@ -1,0 +1,97 @@
+/**
+ * Shared types for manifest-driven JDownloader engines and standalone plugins.
+ */
+import type { ResolverResult } from './deadline.ts';
+import type { CookieJar } from './http.ts';
+
+export type ResolverHeaders = Record<string, string>;
+
+export type EngineType =
+    | 'xfs'
+    | 'kvs'
+    | 'yetishare'
+    | 'porn_embed'
+    | 'adlinkfly'
+    | 'k2s'
+    | 'turbobit'
+    | 'videofc2'
+    | 'http_dir_index'
+    | 'safelinking'
+    | 'evilangel'
+    | 'standalone';
+
+export interface PluginCatalogEntry {
+    id: string;
+    kind: 'hoster' | 'decrypter';
+    engine: EngineType;
+    modulePath?: string;
+    implemented: boolean;
+    domains: string[];
+    deadDomains: string[];
+    mainDomain?: string;
+    urlPattern?: string;
+    flags?: Record<string, boolean | string | number | string[]>;
+}
+
+export interface PluginCatalog {
+    generated_at: string;
+    hosters: Record<string, PluginCatalogEntry>;
+    decrypters: Record<string, PluginCatalogEntry>;
+    domainToHoster: Record<string, string>;
+    domainToDecrypter: Record<string, string>;
+}
+
+export interface PluginContext {
+    url: string;
+    host: string;
+    jar: CookieJar;
+    entry: PluginCatalogEntry;
+    hop: number;
+    signal?: AbortSignal;
+}
+
+export interface HosterResult extends ResolverResult {
+    success: boolean;
+    url?: string;
+    name?: string;
+    referer?: string;
+    headers?: ResolverHeaders;
+    error?: string;
+    password_required?: boolean;
+    captcha_required?: boolean;
+    auth_required?: boolean;
+    handoff_ytdl?: boolean;
+}
+
+export interface CrawlItem {
+    url: string;
+    name?: string;
+    headers?: ResolverHeaders;
+    referer?: string;
+}
+
+export interface DecrypterResult extends ResolverResult {
+    success: boolean;
+    items?: CrawlItem[];
+    title?: string;
+    url?: string;
+    name?: string;
+    referer?: string;
+    headers?: ResolverHeaders;
+    playlist_file?: string;
+    is_folder?: boolean;
+    count?: number;
+    handoff_ytdl?: boolean;
+    error?: string;
+    password_required?: boolean;
+    captcha_required?: boolean;
+    auth_required?: boolean;
+}
+
+export interface HosterPlugin {
+    resolve(ctx: PluginContext): Promise<HosterResult>;
+}
+
+export interface DecrypterPlugin {
+    crawl(ctx: PluginContext): Promise<DecrypterResult>;
+}

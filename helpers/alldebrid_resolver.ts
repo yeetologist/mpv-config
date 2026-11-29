@@ -2,9 +2,10 @@
  * AllDebrid v4.1 link unlocker with local WebDAV drive preference (W:\, X:\).
  * Mirrors JDownloader's hoster/AllDebridCom.java.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import './lib/env.ts';
+import { isReservedDomain, isValidDomain } from './jd_catalog_builder.ts';
 import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
 import { fetchWithTimeout } from './lib/http.ts';
 
@@ -299,6 +300,135 @@ export async function resolve(link: string, apiKeyArg?: string): Promise<Resolve
         error: lastError || 'Failed to unlock AllDebrid link',
         ...(passwordRequired ? { password_required: true } : {}),
     };
+}
+
+export interface AdHostEntry {
+    domain?: string;
+    domains?: string[];
+    status?: boolean;
+}
+
+export interface AdHostsPayload {
+    status?: string;
+    data?: {
+        hosts?: Record<string, AdHostEntry>;
+        streams?: Record<string, AdHostEntry>;
+    };
+    error?: {
+        code?: string;
+        message?: string;
+    };
+}
+
+/**
+ * Parse `/v4.1/user/hosts` or `/v4.1/hosts` payload into normalized, non-reserved domains.
+ * Always filters out Pixeldrain and the 15 hand-tuned mpv resolvers.
+ */
+export function parseAllDebridHostsPayload(payload: AdHostsPayload): string[] {
+    const out = new Set<string>();
+    const collect = (group?: Record<string, AdHostEntry>) => {
+        if (!group) return;
+        for (const info of Object.values(group)) {
+            if (info?.status === false) continue;
+            const cands: string[] = [];
+            if (typeof info?.domain === 'string') cands.push(info.domain);
+            if (Array.isArray(info?.domains)) cands.push(...info.domains);
+            for (const raw of cands) {
+                const d = raw
+                    .trim()
+                    .toLowerCase()
+                    .replace(/^www\./, '');
+                if (!isValidDomain(d) || isReservedDomain(d)) continue;
+                out.add(d);
+            }
+        }
+    };
+    collect(payload.data?.hosts);
+    collect(payload.data?.streams);
+    return Array.from(out).sort();
+}
+
+export async function fetchSupportedHosts(
+    apiKeyArg?: string,
+): Promise<{ success: boolean; domains: string[]; count: number; error?: string }> {
+    const apiKey = apiKeyArg || getAllDebridApiKey();
+    const endpoint = apiKey ? `${ALLDEBRID_API_BASE}/user/hosts?agent=mpv` : `${ALLDEBRID_API_BASE}/hosts?agent=mpv`;
+    const headers: Record<string, string> = {
+        'User-Agent': 'mpv-alldebrid-resolver/1.0',
+        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+    };
+    try {
+        const resp = await fetchWithTimeout(endpoint, { headers, timeoutMs: 15000 });
+        if (!resp.ok) {
+            return { success: false, domains: [], count: 0, error: `HTTP ${resp.status}: ${resp.statusText}` };
+        }
+        const json = (await resp.json()) as AdHostsPayload;
+        if (json.status !== 'success') {
+            return {
+                success: false,
+                domains: [],
+                count: 0,
+                error: json.error?.message || 'AllDebrid hosts API returned error',
+            };
+        }
+        const domains = parseAllDebridHostsPayload(json);
+        return { success: true, domains, count: domains.length };
+    } catch (err) {
+        return {
+            success: false,
+            domains: [],
+            count: 0,
+            error: err instanceof Error ? err.message : String(err),
+        };
+    }
+}
+
+export function renderAllDebridHostsLua(domains: string[], generatedAtSec = Math.floor(Date.now() / 1000)): string {
+    const lines = [
+        '-- AUTO-GENERATED (gitignored) from AllDebrid /v4.1/user/hosts.',
+        'return {',
+        `    generated_at = ${generatedAtSec},`,
+        '    DOMAINS = {',
+        ...domains.map((d) => `        ["${d.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"] = true,`),
+        '    },',
+        '}',
+        '',
+    ];
+    return lines.join('\n');
+}
+
+export async function refreshAllDebridHostsCache(
+    mpvDir: string,
+    force = false,
+): Promise<{ updated: boolean; count: number; error?: string }> {
+    const modDir = join(mpvDir, 'script-modules');
+    mkdirSync(modDir, { recursive: true });
+    const cachePath = join(modDir, 'alldebrid_hosts_cache.lua');
+    const ttlHours = Number.parseFloat(process.env.ALLDEBRID_HOSTS_TTL_HOURS || '24') || 24;
+    const ttlSec = Math.max(1, ttlHours) * 3600;
+
+    if (!force && existsSync(cachePath)) {
+        try {
+            const existing = readFileSync(cachePath, 'utf8');
+            const m = /generated_at\s*=\s*(\d+)/.exec(existing);
+            if (m) {
+                const age = Math.floor(Date.now() / 1000) - Number.parseInt(m[1], 10);
+                if (age >= 0 && age < ttlSec) {
+                    const count = (existing.match(/\]\s*=\s*true,/g) ?? []).length;
+                    return { updated: false, count };
+                }
+            }
+        } catch {
+            // refresh on unreadable cache
+        }
+    }
+
+    const res = await fetchSupportedHosts();
+    if (!res.success) {
+        return { updated: false, count: 0, error: res.error };
+    }
+    writeFileSync(cachePath, renderAllDebridHostsLua(res.domains), 'utf8');
+    return { updated: true, count: res.count };
 }
 
 export async function cli(target: string): Promise<ResolverResult> {

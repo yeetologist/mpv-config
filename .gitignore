@@ -2,6 +2,8 @@
 cookies.json
 cookies.txt
 alldebrid_key.txt
+script-modules/alldebrid_hosts_cache.lua
+alldebrid_hosts_cache.json
 *_key.txt
 *.key
 gofile_token.txt

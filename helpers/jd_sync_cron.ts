@@ -9,6 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { refreshAllDebridHostsCache } from './alldebrid_resolver.ts';
 import {
     applyFacts,
     DEFAULT_MIRROR,
@@ -123,7 +124,7 @@ function upstreamChanges(since: string, depth = 30): string[] {
         .sort();
 }
 
-function main(): number {
+async function main(): Promise<number> {
     if (!isDir(join(MIRROR, PLUGINS))) {
         console.log(`jd_sync: mirror missing at ${MIRROR} - nothing done`);
         return 0;
@@ -134,6 +135,11 @@ function main(): number {
     const changed = applyFacts(facts, MPV_DIR);
     const driftAfter = report(extractFacts(MIRROR), MPV_DIR);
     const notes = unreferenced(facts);
+    const adRefresh = await refreshAllDebridHostsCache(MPV_DIR, false).catch((err) => ({
+        updated: false,
+        count: 0,
+        error: err instanceof Error ? err.message : String(err),
+    }));
 
     let commit = '';
     if (changed.length > 0) {
@@ -168,6 +174,7 @@ function main(): number {
     const lines = [
         `mirror: ${headShort} (pull ${pulledOk ? 'ok' : `FAILED - ${pulledDetail}`})`,
         `blocks: ${changed.length > 0 ? changed.join(', ') : 'unchanged'}${commit ? ` [${commit}]` : ''}`,
+        `alldebrid hosts cache: ${adRefresh.updated ? `updated (${adRefresh.count})` : adRefresh.error ? `skipped (${adRefresh.error})` : `fresh (${adRefresh.count})`}`,
         `drift after apply: ${driftAfter.length}`,
         `plugins changed upstream ${lastSync ? `since ${lastSync}` : "in the mirror's last 30 commits (no sync baseline yet)"}: ${moved.length > 0 ? moved.join(', ') : 'none'}`,
         ...driftAfter.map((item) => `  • ${item}`),
@@ -180,5 +187,5 @@ function main(): number {
 }
 
 if (import.meta.main) {
-    process.exit(main());
+    process.exit(await main());
 }
