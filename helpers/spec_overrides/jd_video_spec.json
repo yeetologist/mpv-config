@@ -1,0 +1,111 @@
+{
+    "hoster:BoyzTubeCom": {
+        "regexes": [
+            "<source src=[\"'](https?://[^<>\"']*?)[\"'][^>]*?type=[\"'](?:video/)?(?:mp4|flv)[\"']",
+            "<source[^>]*type=[\"'](?:video/)?(?:mp4|flv)[\"'][^>]*src=[\"'](https?://[^<>\"']*?)[\"']",
+            "class=\"links download\"><a href=\"(http[^<>\"]*?)\""
+        ],
+        "_jd": "hoster/BoyzTubeCom.java:102-105"
+    },
+    "hoster:BrighteonCom": {
+        "regexes": [
+            "\"type\"\\s*:\\s*\"application/x-mpegURL\"[^}]*?\"src\"\\s*:\\s*\"([^\"]+)\"",
+            "\"src\"\\s*:\\s*\"([^\"]+)\"[^}]*?\"type\"\\s*:\\s*\"application/x-mpegURL\""
+        ],
+        "_jd": "hoster/BrighteonCom.java:132-141"
+    },
+    "hoster:FocusDe": {
+        "regexes": [
+            "hdurl[\\t\\n\\r ]+=[\\t\\n\\r ]+\"(http[^<>\"]*?)\"",
+            "sdurl[\\t\\n\\r ]+=[\\t\\n\\r ]+\"(http[^<>\"]*?)\"",
+            "videourl\"\\s*:\\s*\"(http[^<>\"]*?)\"",
+            "videoUrl'\\s*:\\s*'([^<>\"]*?)'",
+            "\"contentUrl\"\\s*:\\s*\"([^\"]+)\""
+        ],
+        "_jd": "hoster/FocusDe.java:158-186"
+    },
+    "hoster:FourSharedCom": {
+        "regexes": [
+            "<meta property=\"og:audio\" content=\"(https?://.*?)\"",
+            "var (?:flvLink|mp4Link|oggLink|mp3Link|streamerLink) = '(https?://[^<>']{5,500})'",
+            "class\\s*=\\s*\"jsD1PreviewUrl\"\\s*value\\s*=\\s*\"(https?://[^\"]+)",
+            "file\\s*:\\s*'(https?://[^']*\\.(?:mp4|mp3|3gp)[^']*)",
+            "id=\"btnLink\" href=\"(https?://[^<>\"]*?)\"",
+            "<div class=\"xxlarge bold\">[\\t\\n\\r ]+<a class=\"linkShowD3.*?href='(https?://[^<>']+)'",
+            "<a href=\"(https?://[^<>\"]*?)\" class=\"linkShowD3",
+            "<div class=\"xxlarge bold\">[\\t\\n\\r ]+<a href=\"(https?://[^<>\"]+)\"",
+            "js\\s*=\\s*\"jsDirectDownloadLink\"\\s*value\\s*=\\s*\"(https?://[^\"]+)"
+        ],
+        "_jd": "hoster/FourSharedCom.java:153-230"
+    },
+    "hoster:GayTubeCom": {
+        "regexes": [
+            "flashvars\\.quality_1080p[\\t\\n\\r ]*?=[\\t\\n\\r ]*?\"(http[^<>\"]*?)\"",
+            "flashvars\\.quality_720p[\\t\\n\\r ]*?=[\\t\\n\\r ]*?\"(http[^<>\"]*?)\"",
+            "flashvars\\.quality_480p[\\t\\n\\r ]*?=[\\t\\n\\r ]*?\"(http[^<>\"]*?)\"",
+            "flashvars\\.quality_360p[\\t\\n\\r ]*?=[\\t\\n\\r ]*?\"(http[^<>\"]*?)\"",
+            "flashvars\\.quality_240p[\\t\\n\\r ]*?=[\\t\\n\\r ]*?\"(http[^<>\"]*?)\"",
+            "flashvars\\.quality_180p[\\t\\n\\r ]*?=[\\t\\n\\r ]*?\"(http[^<>\"]*?)\""
+        ],
+        "_jd": "hoster/GayTubeCom.java:79-85"
+    },
+    "hoster:LoadvidCom": {
+        "regexes": ["const newUrl = '(http[^\"']+)"],
+        "_jd": "hoster/LoadvidCom.java:132-137"
+    },
+    "hoster:SexyAndFunnyCom": {
+        "regexes": [
+            "<source src=\"(https?://[^<>\"]*?)\" type=(?:\"|')video/(?:mp4|flv)(?:\"|')",
+            "class=\"content-photo\"[^>]*>\\s*<img src=\"(https?://[^\"]+)\""
+        ],
+        "offlineRegexes": ["<title> \\- Sexy and Funny \\- SexyAndFunny\\.com</title>", ">\\s*Invalid video"],
+        "_jd": "hoster/SexyAndFunnyCom.java:117-133"
+    },
+    "hoster:SigmatvCom": {
+        "regexes": [
+            "<source type=\"video/(?:mp4|flash)\" src=\"((?:http:)?//[^<>\"]+)\"\\s*/>",
+            "(https?://[^/]+/media\\d*?/[^<>\"]+\\.(?:mp4|flv))\""
+        ],
+        "_jd": "hoster/SigmatvCom.java:71-74"
+    },
+    "hoster:SwiftloadIo": {
+        "regexes": [
+            "File Name:\\s*</div>\\s*<input[^>]*value=\"([^\"]+)",
+            "id=\"downloadNow\"[^>]*href=\"(https?://[^\"]+master\\.m3u8)\""
+        ],
+        "offlineRegexes": ["let error\\s*=\\s*'not_found'"],
+        "_jd": "hoster/SwiftloadIo.java:122-130,154"
+    },
+    "hoster:ToplikPl": {
+        "regexes": [
+            "<source src=\"(https?://[^\"]*)(?:\\?(?:preview=1)|[^\"]*&preview=1)\" type=\"video/mp4\"",
+            "<source src=\"(https?://[^\"]+)\" type=\"video/mp4\""
+        ],
+        "offlineRegexes": [">\\s*Plik nie istnieje"],
+        "_jd": "hoster/ToplikPl.java:140-142,165-169"
+    },
+    "hoster:VideoWoodTv": {
+        "regexes": ["file\\s*:\\s*[\"'](http[^\"']+)[\"']"],
+        "_jd": "hoster/VideoWoodTv.java:114-137"
+    },
+    "hoster:VidsSt": {
+        "regexes": ["class=\"btn download-video-btn\"[^<]*href=\"([^\"]+)\""],
+        "jsonKeys": ["videoUrl"],
+        "_jd": "hoster/VidsSt.java:135-138,169"
+    },
+    "hoster:VitaminoGretmenCom": {
+        "regexes": [
+            "(/_docs/video/[^\\s\"'<>]+\\.(?:flv|mp4))",
+            "file\\s*:\\s*[\"']([^\"'<>\\s]+\\.mp4)[\"']"
+        ],
+        "offlineRegexes": [
+            "class=\"error-content\"",
+            "(>Kayıtlı video bulunmamaktadır\\.<|<title>Eğitim Videoları \\-  Vitamin Öğretmen Portalı </title>)"
+        ],
+        "_jd": "hoster/VitaminoGretmenCom.java:90-97"
+    },
+    "hoster:WebDe": {
+        "regexes": ["\"contentUrl\"\\s*:\\s*\"([^\"]+\\.mp4)\""],
+        "_jd": "hoster/WebDe.java:71-74"
+    }
+}
