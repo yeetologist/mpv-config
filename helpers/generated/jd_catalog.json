@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T12:35:30.803Z",
+  "generated_at": "2026-12-02T18:53:33.171Z",
   "hosters": {
     "AbbyWintersCom": {
       "id": "AbbyWintersCom",
@@ -84,7 +84,8 @@
     "AkiHCom": {
       "id": "AkiHCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AkiHCom.ts",
       "implemented": true,
       "domains": [
         "aki-h.com"
@@ -150,7 +151,8 @@
     "AlphatvGr": {
       "id": "AlphatvGr",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AlphatvGr.ts",
       "implemented": true,
       "domains": [
         "alphatv.gr"
@@ -194,7 +196,8 @@
     "AncensoredCom": {
       "id": "AncensoredCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AncensoredCom.ts",
       "implemented": true,
       "domains": [
         "ancensored.com"
@@ -227,7 +230,8 @@
     "AniStreamCom": {
       "id": "AniStreamCom",
       "kind": "hoster",
-      "engine": "xfs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AniStreamCom.ts",
       "implemented": true,
       "domains": [
         "ani-stream.com"
@@ -241,7 +245,8 @@
     "AnimeUltimeNet": {
       "id": "AnimeUltimeNet",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AnimeUltimeNet.ts",
       "implemented": true,
       "domains": [
         "anime-ultime.net"
@@ -252,7 +257,8 @@
     "AnimeggOrg": {
       "id": "AnimeggOrg",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AnimeggOrg.ts",
       "implemented": true,
       "domains": [
         "animegg.org"
@@ -263,7 +269,8 @@
     "AnimeoutCom": {
       "id": "AnimeoutCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AnimeoutCom.ts",
       "implemented": true,
       "domains": [
         "animeout.com",
@@ -367,7 +374,8 @@
     "AnyhentaiCom": {
       "id": "AnyhentaiCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AnyhentaiCom.ts",
       "implemented": true,
       "domains": [
         "anyhentai.com"
@@ -400,7 +408,8 @@
     "AporntvCom": {
       "id": "AporntvCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AporntvCom.ts",
       "implemented": true,
       "domains": [
         "aporntv.com"
@@ -422,7 +431,8 @@
     "ArchivebateCom": {
       "id": "ArchivebateCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/ArchivebateCom.ts",
       "implemented": true,
       "domains": [
         "archivebate.cc",
@@ -495,7 +505,8 @@
     "AvThXyz": {
       "id": "AvThXyz",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/AvThXyz.ts",
       "implemented": true,
       "domains": [
         "av-th.xyz",
@@ -541,7 +552,8 @@
     "BadJoJoCom": {
       "id": "BadJoJoCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/BadJoJoCom.ts",
       "implemented": true,
       "domains": [
         "badjojo.com"
@@ -619,7 +631,8 @@
     "BdsmstreakCom": {
       "id": "BdsmstreakCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/BdsmstreakCom.ts",
       "implemented": true,
       "domains": [
         "bdsmstreak.com"
@@ -652,7 +665,8 @@
     "BestcamTv": {
       "id": "BestcamTv",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/BestcamTv.ts",
       "implemented": true,
       "domains": [
         "bestcam.tv"
@@ -686,7 +700,8 @@
     "BigholestubeCom": {
       "id": "BigholestubeCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/BigholestubeCom.ts",
       "implemented": true,
       "domains": [
         "bigholestube.com"
@@ -708,7 +723,8 @@
     "BiguzNet": {
       "id": "BiguzNet",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/BiguzNet.ts",
       "implemented": true,
       "domains": [
         "biguz.net"
@@ -769,7 +785,8 @@
     "BitpornoCom": {
       "id": "BitpornoCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/BitpornoCom.ts",
       "implemented": true,
       "domains": [
         "bitporno.com",
@@ -860,7 +877,8 @@
     "BoysfoodCom": {
       "id": "BoysfoodCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/BoysfoodCom.ts",
       "implemented": true,
       "domains": [
         "boysfood.com"
@@ -948,7 +966,8 @@
     "BurningCamelCom": {
       "id": "BurningCamelCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/BurningCamelCom.ts",
       "implemented": true,
       "domains": [
         "burningcamel.com",
@@ -1259,7 +1278,8 @@
     "ChoMikujPl": {
       "id": "ChoMikujPl",
       "kind": "hoster",
-      "engine": "jd_file_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/ChoMikujPl.ts",
       "implemented": true,
       "domains": [
         "chomikuj.pl"
@@ -1270,7 +1290,8 @@
     "CivitaiCom": {
       "id": "CivitaiCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/CivitaiCom.ts",
       "implemented": true,
       "domains": [
         "civitai.com",
@@ -1380,7 +1401,8 @@
     "CloudbateCom": {
       "id": "CloudbateCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/CloudbateCom.ts",
       "implemented": true,
       "domains": [
         "cloudbate.com"
@@ -1587,7 +1609,8 @@
     "CumcamsCc": {
       "id": "CumcamsCc",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/CumcamsCc.ts",
       "implemented": true,
       "domains": [
         "cumcams.cc"
@@ -1777,7 +1800,8 @@
     "DefineBabeCom": {
       "id": "DefineBabeCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/DefineBabeCom.ts",
       "implemented": true,
       "domains": [
         "definefetish.com"
@@ -1854,7 +1878,8 @@
     "DesihoesCom": {
       "id": "DesihoesCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/DesihoesCom.ts",
       "implemented": true,
       "domains": [
         "desihoes.com"
@@ -1946,7 +1971,8 @@
     "DlFreeFr": {
       "id": "DlFreeFr",
       "kind": "hoster",
-      "engine": "jd_file_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/DlFreeFr.ts",
       "implemented": true,
       "domains": [
         "dl.free.fr"
@@ -2448,7 +2474,8 @@
     "EvilAngelCom": {
       "id": "EvilAngelCom",
       "kind": "hoster",
-      "engine": "evilangel",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/EvilAngelCom.ts",
       "implemented": true,
       "domains": [
         "evilangel.com"
@@ -2745,7 +2772,8 @@
     "FapalityCom": {
       "id": "FapalityCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/FapalityCom.ts",
       "implemented": true,
       "domains": [
         "fapality.com"
@@ -2931,7 +2959,8 @@
     "File2btcCom": {
       "id": "File2btcCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/File2btcCom.ts",
       "implemented": true,
       "domains": [
         "file2btc.com"
@@ -2942,7 +2971,8 @@
     "File4GoCom": {
       "id": "File4GoCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/File4GoCom.ts",
       "implemented": true,
       "domains": [
         "file4go.net"
@@ -3456,7 +3486,8 @@
     "FileskachatCom": {
       "id": "FileskachatCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/FileskachatCom.ts",
       "implemented": true,
       "domains": [
         "fileskachat.com"
@@ -3694,7 +3725,8 @@
     "FirestreamTo": {
       "id": "FirestreamTo",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/FirestreamTo.ts",
       "implemented": true,
       "domains": [
         "firestream.to"
@@ -3801,7 +3833,8 @@
     "FlyfileApp": {
       "id": "FlyfileApp",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/FlyfileApp.ts",
       "implemented": true,
       "domains": [
         "flyfile.app"
@@ -3834,7 +3867,8 @@
     "FondsfinanzDe": {
       "id": "FondsfinanzDe",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/FondsfinanzDe.ts",
       "implemented": true,
       "domains": [
         "fondsfinanz.de"
@@ -3922,7 +3956,8 @@
     "FreeDiscPl": {
       "id": "FreeDiscPl",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/FreeDiscPl.ts",
       "implemented": true,
       "domains": [
         "freedisc.pl"
@@ -3955,7 +3990,8 @@
     "FreeViewMoviesCom": {
       "id": "FreeViewMoviesCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/FreeViewMoviesCom.ts",
       "implemented": true,
       "domains": [
         "freeviewmovies.com"
@@ -3995,7 +4031,8 @@
     "FrprnCom": {
       "id": "FrprnCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/FrprnCom.ts",
       "implemented": true,
       "domains": [
         "frprn.com"
@@ -4067,7 +4104,8 @@
     "FypttTo": {
       "id": "FypttTo",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/FypttTo.ts",
       "implemented": true,
       "domains": [
         "fyptt.to"
@@ -4203,7 +4241,8 @@
     "GirlfriendvideosCom": {
       "id": "GirlfriendvideosCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/GirlfriendvideosCom.ts",
       "implemented": true,
       "domains": [
         "girlfriendvideos.com"
@@ -4214,7 +4253,8 @@
     "GivemegayCom": {
       "id": "GivemegayCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/GivemegayCom.ts",
       "implemented": true,
       "domains": [
         "givemegay.com"
@@ -4258,7 +4298,8 @@
     "GoodpornTo": {
       "id": "GoodpornTo",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/GoodpornTo.ts",
       "implemented": true,
       "domains": [
         "goodporn.se",
@@ -4337,7 +4378,8 @@
     "GotpornCom": {
       "id": "GotpornCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/GotpornCom.ts",
       "implemented": true,
       "domains": [
         "gotporn.com"
@@ -4399,7 +4441,8 @@
     "GxplayerXyz": {
       "id": "GxplayerXyz",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/GxplayerXyz.ts",
       "implemented": true,
       "domains": [
         "gxplayer.xyz"
@@ -4513,7 +4556,8 @@
     "HeavyRCom": {
       "id": "HeavyRCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/HeavyRCom.ts",
       "implemented": true,
       "domains": [
         "heavy-r.com"
@@ -4535,7 +4579,8 @@
     "HentaiDudeCom": {
       "id": "HentaiDudeCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/HentaiDudeCom.ts",
       "implemented": true,
       "domains": [
         "hentaidude.com"
@@ -4656,7 +4701,8 @@
     "HogTv": {
       "id": "HogTv",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/HogTv.ts",
       "implemented": true,
       "domains": [
         "hog.mobi",
@@ -4668,7 +4714,8 @@
     "HoodAmateursCom": {
       "id": "HoodAmateursCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/HoodAmateursCom.ts",
       "implemented": true,
       "domains": [
         "hoodamateurs.com"
@@ -4723,7 +4770,8 @@
     "HotlinkCc": {
       "id": "HotlinkCc",
       "kind": "hoster",
-      "engine": "xfs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/HotlinkCc.ts",
       "implemented": true,
       "domains": [
         "hotlink.cc",
@@ -4761,7 +4809,8 @@
     "HqwoCc": {
       "id": "HqwoCc",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/HqwoCc.ts",
       "implemented": true,
       "domains": [
         "hqwo.cc"
@@ -4772,7 +4821,8 @@
     "HulkShareCom": {
       "id": "HulkShareCom",
       "kind": "hoster",
-      "engine": "jd_file_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/HulkShareCom.ts",
       "implemented": true,
       "domains": [
         "hulkshare.com"
@@ -4816,7 +4866,8 @@
     "HypnotubeCom": {
       "id": "HypnotubeCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/HypnotubeCom.ts",
       "implemented": true,
       "domains": [
         "hypnotube.com",
@@ -5044,7 +5095,8 @@
     "JavhdCom": {
       "id": "JavhdCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/JavhdCom.ts",
       "implemented": true,
       "domains": [
         "javhd.com"
@@ -5094,7 +5146,8 @@
     "JizzbunkerCom": {
       "id": "JizzbunkerCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/JizzbunkerCom.ts",
       "implemented": true,
       "domains": [
         "jizzbunker.com"
@@ -5105,7 +5158,8 @@
     "JoinPeerTubeOrg": {
       "id": "JoinPeerTubeOrg",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/JoinPeerTubeOrg.ts",
       "implemented": true,
       "domains": [],
       "deadDomains": []
@@ -5251,7 +5305,8 @@
     "KernelVideoSharingComCamhubCc": {
       "id": "KernelVideoSharingComCamhubCc",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KernelVideoSharingComCamhubCc.ts",
       "implemented": true,
       "domains": [
         "camhub.cc",
@@ -5288,7 +5343,8 @@
     "KernelVideoSharingComThepornbangCom": {
       "id": "KernelVideoSharingComThepornbangCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KernelVideoSharingComThepornbangCom.ts",
       "implemented": true,
       "domains": [
         "porngrey.net",
@@ -5300,7 +5356,8 @@
     "KernelVideoSharingComV2AbxxxCom": {
       "id": "KernelVideoSharingComV2AbxxxCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KernelVideoSharingComV2AbxxxCom.ts",
       "implemented": true,
       "domains": [
         "abxxx.com"
@@ -5311,7 +5368,8 @@
     "KernelVideoSharingComV2FapnadoXxx": {
       "id": "KernelVideoSharingComV2FapnadoXxx",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KernelVideoSharingComV2FapnadoXxx.ts",
       "implemented": true,
       "domains": [
         "fapnado.com",
@@ -5323,7 +5381,8 @@
     "KernelVideoSharingComV2HclipsCom": {
       "id": "KernelVideoSharingComV2HclipsCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KernelVideoSharingComV2HclipsCom.ts",
       "implemented": true,
       "domains": [
         "hclips.com",
@@ -5382,7 +5441,8 @@
     "KernelVideoSharingComV2TabootubeXxx": {
       "id": "KernelVideoSharingComV2TabootubeXxx",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KernelVideoSharingComV2TabootubeXxx.ts",
       "implemented": true,
       "domains": [
         "tabootube.xxx"
@@ -5415,7 +5475,8 @@
     "KernelVideoSharingFapnowXxx": {
       "id": "KernelVideoSharingFapnowXxx",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KernelVideoSharingFapnowXxx.ts",
       "implemented": true,
       "domains": [
         "fapnow.xxx"
@@ -5426,7 +5487,8 @@
     "KernelVideoSharingFinevidsXxx": {
       "id": "KernelVideoSharingFinevidsXxx",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KernelVideoSharingFinevidsXxx.ts",
       "implemented": true,
       "domains": [
         "finevids.xxx"
@@ -5437,7 +5499,8 @@
     "KernelVideoSharingHdzogCom": {
       "id": "KernelVideoSharingHdzogCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KernelVideoSharingHdzogCom.ts",
       "implemented": true,
       "domains": [
         "hdzog.com",
@@ -5554,7 +5617,8 @@
     "KinkCom": {
       "id": "KinkCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/KinkCom.ts",
       "implemented": true,
       "domains": [
         "kink.com"
@@ -5637,7 +5701,8 @@
     "LarhuCom": {
       "id": "LarhuCom",
       "kind": "hoster",
-      "engine": "xfs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/LarhuCom.ts",
       "implemented": true,
       "domains": [
         "larhu.com",
@@ -5729,7 +5794,8 @@
     "LiveStreamCom": {
       "id": "LiveStreamCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/LiveStreamCom.ts",
       "implemented": true,
       "domains": [
         "livestream.com"
@@ -5901,7 +5967,8 @@
     "MaisUolComBr": {
       "id": "MaisUolComBr",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/MaisUolComBr.ts",
       "implemented": true,
       "domains": [
         "mais.uol.com.br"
@@ -6218,7 +6285,8 @@
     "MilfzrCom": {
       "id": "MilfzrCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/MilfzrCom.ts",
       "implemented": true,
       "domains": [
         "milfzr.com"
@@ -6279,7 +6347,8 @@
     "MixUploadOrg": {
       "id": "MixUploadOrg",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/MixUploadOrg.ts",
       "implemented": true,
       "domains": [
         "mixupload.com",
@@ -6450,7 +6519,8 @@
     "Mp4playerSite": {
       "id": "Mp4playerSite",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/Mp4playerSite.ts",
       "implemented": true,
       "domains": [
         "mp4player.site",
@@ -6539,7 +6609,8 @@
     "Music163Com": {
       "id": "Music163Com",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/Music163Com.ts",
       "implemented": true,
       "domains": [
         "music.163.com"
@@ -6611,7 +6682,8 @@
     "MyPikpakCom": {
       "id": "MyPikpakCom",
       "kind": "hoster",
-      "engine": "jd_file_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/MyPikpakCom.ts",
       "implemented": true,
       "domains": [
         "mypikpak.com",
@@ -6941,7 +7013,8 @@
     "OncamMe": {
       "id": "OncamMe",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/OncamMe.ts",
       "implemented": true,
       "domains": [
         "oncam.me"
@@ -7133,7 +7206,8 @@
     "OtakuAttitudeNet": {
       "id": "OtakuAttitudeNet",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/OtakuAttitudeNet.ts",
       "implemented": true,
       "domains": [
         "otaku-attitude.net"
@@ -7214,7 +7288,8 @@
     "PandoraTV": {
       "id": "PandoraTV",
       "kind": "hoster",
-      "engine": "jd_file_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PandoraTV.ts",
       "implemented": true,
       "domains": [
         "pandora.tv"
@@ -7236,7 +7311,8 @@
     "PeestreamCom": {
       "id": "PeestreamCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PeestreamCom.ts",
       "implemented": true,
       "domains": [
         "peeplayer.com",
@@ -7297,7 +7373,8 @@
     "PlayerBfiOrgUk": {
       "id": "PlayerBfiOrgUk",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PlayerBfiOrgUk.ts",
       "implemented": true,
       "domains": [
         "player.bfi.org.uk"
@@ -7322,7 +7399,8 @@
     "PlaymateTo": {
       "id": "PlaymateTo",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PlaymateTo.ts",
       "implemented": true,
       "domains": [
         "playmate.to"
@@ -7438,7 +7516,8 @@
     "PorncideOnline": {
       "id": "PorncideOnline",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PorncideOnline.ts",
       "implemented": true,
       "domains": [
         "porncide.online"
@@ -7449,7 +7528,8 @@
     "PorndigCom": {
       "id": "PorndigCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PorndigCom.ts",
       "implemented": true,
       "domains": [
         "porndig.com"
@@ -7460,7 +7540,8 @@
     "PorndoeCom": {
       "id": "PorndoeCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PorndoeCom.ts",
       "implemented": true,
       "domains": [
         "porndoe.com"
@@ -7471,7 +7552,8 @@
     "PornezNet": {
       "id": "PornezNet",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PornezNet.ts",
       "implemented": true,
       "domains": [
         "pornez.net"
@@ -7526,7 +7608,8 @@
     "PornhexCom": {
       "id": "PornhexCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PornhexCom.ts",
       "implemented": true,
       "domains": [
         "pornhex.com"
@@ -7537,7 +7620,8 @@
     "PornhitsCom": {
       "id": "PornhitsCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PornhitsCom.ts",
       "implemented": true,
       "domains": [
         "pornhits.com"
@@ -7548,7 +7632,8 @@
     "PornktuBe": {
       "id": "PornktuBe",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PornktuBe.ts",
       "implemented": true,
       "domains": [
         "pornktu.be",
@@ -7569,7 +7654,8 @@
     "PornlibCom": {
       "id": "PornlibCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PornlibCom.ts",
       "implemented": true,
       "domains": [
         "pornlib.com"
@@ -7616,7 +7702,8 @@
     "PornsocketCom": {
       "id": "PornsocketCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PornsocketCom.ts",
       "implemented": true,
       "domains": [
         "desihoes.com"
@@ -7663,7 +7750,8 @@
     "PornxpNet": {
       "id": "PornxpNet",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PornxpNet.ts",
       "implemented": true,
       "domains": [
         "pornxp.cc",
@@ -7766,7 +7854,8 @@
     "PscpTv": {
       "id": "PscpTv",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/PscpTv.ts",
       "implemented": true,
       "domains": [
         "pscp.tv"
@@ -7799,7 +7888,8 @@
     "Puls4Com": {
       "id": "Puls4Com",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/Puls4Com.ts",
       "implemented": true,
       "domains": [
         "puls4.com"
@@ -8068,7 +8158,8 @@
     "RecTubeCom": {
       "id": "RecTubeCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/RecTubeCom.ts",
       "implemented": true,
       "domains": [
         "rec-tube.com"
@@ -8090,7 +8181,8 @@
     "RecurbateCom": {
       "id": "RecurbateCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/RecurbateCom.ts",
       "implemented": true,
       "domains": [
         "recu.me",
@@ -8217,7 +8309,8 @@
     "RonemoCom": {
       "id": "RonemoCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/RonemoCom.ts",
       "implemented": true,
       "domains": [
         "ronemo.com",
@@ -8263,7 +8356,8 @@
     "RufoxRu": {
       "id": "RufoxRu",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/RufoxRu.ts",
       "implemented": true,
       "domains": [
         "rufox.ru"
@@ -8336,7 +8430,8 @@
     "SankakucomplexCom": {
       "id": "SankakucomplexCom",
       "kind": "hoster",
-      "engine": "jd_file_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/SankakucomplexCom.ts",
       "implemented": true,
       "domains": [
         "sankakucomplex.com"
@@ -8620,7 +8715,8 @@
     "SexbotCom": {
       "id": "SexbotCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/SexbotCom.ts",
       "implemented": true,
       "domains": [
         "sexbot.com"
@@ -8631,7 +8727,8 @@
     "Sextube6Com": {
       "id": "Sextube6Com",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/Sextube6Com.ts",
       "implemented": true,
       "domains": [
         "sextube-6.com"
@@ -8642,7 +8739,8 @@
     "SextvxCom": {
       "id": "SextvxCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/SextvxCom.ts",
       "implemented": true,
       "domains": [
         "sextvx.com"
@@ -8653,7 +8751,8 @@
     "SexuCom": {
       "id": "SexuCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/SexuCom.ts",
       "implemented": true,
       "domains": [
         "sexu.com",
@@ -8665,7 +8764,8 @@
     "SexvidXxx": {
       "id": "SexvidXxx",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/SexvidXxx.ts",
       "implemented": true,
       "domains": [
         "pornid.xxx",
@@ -8877,7 +8977,8 @@
     "SledujtetoCz": {
       "id": "SledujtetoCz",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/SledujtetoCz.ts",
       "implemented": true,
       "domains": [
         "sledujteto.cz"
@@ -9023,7 +9124,8 @@
     "StaSh": {
       "id": "StaSh",
       "kind": "hoster",
-      "engine": "jd_file_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/StaSh.ts",
       "implemented": true,
       "domains": [
         "sta.sh"
@@ -9045,7 +9147,8 @@
     "SternDe": {
       "id": "SternDe",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/SternDe.ts",
       "implemented": true,
       "domains": [
         "stern.de"
@@ -9056,7 +9159,8 @@
     "StileProjectCom": {
       "id": "StileProjectCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/StileProjectCom.ts",
       "implemented": true,
       "domains": [
         "pornrabbit.com",
@@ -9117,7 +9221,8 @@
     "StreamclClick": {
       "id": "StreamclClick",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/StreamclClick.ts",
       "implemented": true,
       "domains": [
         "streamcl.click"
@@ -9139,7 +9244,8 @@
     "StreamflashSx": {
       "id": "StreamflashSx",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/StreamflashSx.ts",
       "implemented": true,
       "domains": [
         "streamflash.sx",
@@ -9299,7 +9405,8 @@
     "StreamupWs": {
       "id": "StreamupWs",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/StreamupWs.ts",
       "implemented": true,
       "domains": [
         "streamup.cc",
@@ -9574,7 +9681,8 @@
     "SxyprnCom": {
       "id": "SxyprnCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/SxyprnCom.ts",
       "implemented": true,
       "domains": [
         "sxyprn.com"
@@ -9630,7 +9738,8 @@
     "TeenpornocityCom": {
       "id": "TeenpornocityCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/TeenpornocityCom.ts",
       "implemented": true,
       "domains": [
         "teenpornocity.com"
@@ -9795,7 +9904,8 @@
     "TheyarehugeCom": {
       "id": "TheyarehugeCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/TheyarehugeCom.ts",
       "implemented": true,
       "domains": [
         "theyarehuge.com",
@@ -9807,7 +9917,8 @@
     "ThisAVCom": {
       "id": "ThisAVCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/ThisAVCom.ts",
       "implemented": true,
       "domains": [
         "thisav.com"
@@ -10063,7 +10174,8 @@
     "TrendypornCom": {
       "id": "TrendypornCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/TrendypornCom.ts",
       "implemented": true,
       "domains": [
         "trendyporn.com"
@@ -10118,7 +10230,8 @@
     "Tube8Com": {
       "id": "Tube8Com",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/Tube8Com.ts",
       "implemented": true,
       "domains": [
         "tube8.com",
@@ -10131,7 +10244,8 @@
     "TubewolfCom": {
       "id": "TubewolfCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/TubewolfCom.ts",
       "implemented": true,
       "domains": [
         "tubewolf.com"
@@ -10213,7 +10327,8 @@
     "TurbostreamTv": {
       "id": "TurbostreamTv",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/TurbostreamTv.ts",
       "implemented": true,
       "domains": [
         "turbostream.tv"
@@ -10224,7 +10339,8 @@
     "Turbovid": {
       "id": "Turbovid",
       "kind": "hoster",
-      "engine": "jd_file_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/Turbovid.ts",
       "implemented": true,
       "domains": [
         "turbovid.me"
@@ -10281,7 +10397,8 @@
     "TvnowDe": {
       "id": "TvnowDe",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/TvnowDe.ts",
       "implemented": true,
       "domains": [
         "tvnow.de"
@@ -10303,7 +10420,8 @@
     "TwitterCom": {
       "id": "TwitterCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/TwitterCom.ts",
       "implemented": true,
       "domains": [
         "twitter.com",
@@ -10417,7 +10535,8 @@
     "UflashTv": {
       "id": "UflashTv",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/UflashTv.ts",
       "implemented": true,
       "domains": [
         "uflash.tv"
@@ -10539,7 +10658,8 @@
     "UnknownPornScript4": {
       "id": "UnknownPornScript4",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/UnknownPornScript4.ts",
       "implemented": true,
       "domains": [
         "homemoviestube.com",
@@ -10551,7 +10671,8 @@
     "UnknownPornScript5": {
       "id": "UnknownPornScript5",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/UnknownPornScript5.ts",
       "implemented": true,
       "domains": [
         "ashemaletube.com",
@@ -11213,7 +11334,8 @@
     "UpskirtTv": {
       "id": "UpskirtTv",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/UpskirtTv.ts",
       "implemented": true,
       "domains": [
         "upskirt.tv"
@@ -11422,7 +11544,8 @@
     "VPornoTv": {
       "id": "VPornoTv",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VPornoTv.ts",
       "implemented": true,
       "domains": [
         "vporno.tv"
@@ -11455,7 +11578,8 @@
     "VeevTo": {
       "id": "VeevTo",
       "kind": "hoster",
-      "engine": "xfs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VeevTo.ts",
       "implemented": true,
       "domains": [
         "doods.to",
@@ -11469,7 +11593,8 @@
     "VeohCom": {
       "id": "VeohCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VeohCom.ts",
       "implemented": true,
       "domains": [
         "veoh.com"
@@ -11513,7 +11638,8 @@
     "VidaraTo": {
       "id": "VidaraTo",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VidaraTo.ts",
       "implemented": true,
       "domains": [
         "stmix.io",
@@ -11618,7 +11744,8 @@
     "VideoLaxdCom": {
       "id": "VideoLaxdCom",
       "kind": "hoster",
-      "engine": "videofc2",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VideoLaxdCom.ts",
       "implemented": true,
       "domains": [
         "video.laxd.com"
@@ -11891,7 +12018,8 @@
     "VidsonicNet": {
       "id": "VidsonicNet",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VidsonicNet.ts",
       "implemented": true,
       "domains": [
         "vidsonic.net"
@@ -11940,7 +12068,8 @@
     "VineCo": {
       "id": "VineCo",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VineCo.ts",
       "implemented": true,
       "domains": [
         "vine.co"
@@ -11951,7 +12080,8 @@
     "VinovoTo": {
       "id": "VinovoTo",
       "kind": "hoster",
-      "engine": "xfs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VinovoTo.ts",
       "implemented": true,
       "domains": [
         "vinovo.si",
@@ -12021,7 +12151,8 @@
     "VixeoIo": {
       "id": "VixeoIo",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VixeoIo.ts",
       "implemented": true,
       "domains": [
         "vixeo.io"
@@ -12032,7 +12163,8 @@
     "VizeyCo": {
       "id": "VizeyCo",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VizeyCo.ts",
       "implemented": true,
       "domains": [
         "vizey.co"
@@ -12222,7 +12354,8 @@
     "VscoCo": {
       "id": "VscoCo",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VscoCo.ts",
       "implemented": true,
       "domains": [
         "vsco.co"
@@ -12283,7 +12416,8 @@
     "VxxxCom": {
       "id": "VxxxCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/VxxxCom.ts",
       "implemented": true,
       "domains": [
         "vxxx.com"
@@ -12294,7 +12428,8 @@
     "WatchMdhTo": {
       "id": "WatchMdhTo",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/WatchMdhTo.ts",
       "implemented": true,
       "domains": [
         "fyxporn.co",
@@ -12406,7 +12541,8 @@
     "WebcamsbabeCom": {
       "id": "WebcamsbabeCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/WebcamsbabeCom.ts",
       "implemented": true,
       "domains": [
         "privat-zapisi.biz",
@@ -12422,7 +12558,8 @@
     "WebmshareCom": {
       "id": "WebmshareCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/WebmshareCom.ts",
       "implemented": true,
       "domains": [
         "webmshare.com"
@@ -12544,7 +12681,8 @@
     "WorldBytezCom": {
       "id": "WorldBytezCom",
       "kind": "hoster",
-      "engine": "xfs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/WorldBytezCom.ts",
       "implemented": true,
       "domains": [
         "worldbytez.com",
@@ -12700,7 +12838,8 @@
     "XXXAPornCom": {
       "id": "XXXAPornCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/XXXAPornCom.ts",
       "implemented": true,
       "domains": [
         "xxxaporn.com"
@@ -12711,7 +12850,8 @@
     "XbabeCom": {
       "id": "XbabeCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/XbabeCom.ts",
       "implemented": true,
       "domains": [
         "xbabe.com"
@@ -12733,7 +12873,8 @@
     "XcafeCom": {
       "id": "XcafeCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/XcafeCom.ts",
       "implemented": true,
       "domains": [
         "xcafe.com"
@@ -12744,7 +12885,8 @@
     "XcumCom": {
       "id": "XcumCom",
       "kind": "hoster",
-      "engine": "kvs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/XcumCom.ts",
       "implemented": true,
       "domains": [
         "xcum.com"
@@ -12821,7 +12963,8 @@
     "XiaoshenkeNet": {
       "id": "XiaoshenkeNet",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/XiaoshenkeNet.ts",
       "implemented": true,
       "domains": [
         "xiaoshenke.net"
@@ -12866,7 +13009,8 @@
     "XporniumNet": {
       "id": "XporniumNet",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/XporniumNet.ts",
       "implemented": true,
       "domains": [
         "xpornium.net"
@@ -12911,7 +13055,8 @@
     "XtremestreamCo": {
       "id": "XtremestreamCo",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/XtremestreamCo.ts",
       "implemented": true,
       "domains": [
         "xtremestream.co",
@@ -13014,7 +13159,8 @@
     "XxxBunkerCom": {
       "id": "XxxBunkerCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/XxxBunkerCom.ts",
       "implemented": true,
       "domains": [
         "xxxbunker.com"
@@ -13047,7 +13193,8 @@
     "XyouCom": {
       "id": "XyouCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/XyouCom.ts",
       "implemented": true,
       "domains": [
         "xyou.com"
@@ -13069,7 +13216,8 @@
     "YandexAlbum": {
       "id": "YandexAlbum",
       "kind": "hoster",
-      "engine": "jd_file_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/YandexAlbum.ts",
       "implemented": true,
       "domains": [
         "yadi.sk"
@@ -13080,7 +13228,8 @@
     "YapfilesRu": {
       "id": "YapfilesRu",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/YapfilesRu.ts",
       "implemented": true,
       "domains": [
         "yapfiles.com",
@@ -13128,7 +13277,8 @@
     "YouWatchOrg": {
       "id": "YouWatchOrg",
       "kind": "hoster",
-      "engine": "xfs",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/YouWatchOrg.ts",
       "implemented": true,
       "domains": [
         "gh1d4fr.host",
@@ -13164,7 +13314,8 @@
     "YounowCom": {
       "id": "YounowCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/YounowCom.ts",
       "implemented": true,
       "domains": [
         "younow.com"
@@ -13175,7 +13326,8 @@
     "YourUploadCom": {
       "id": "YourUploadCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/YourUploadCom.ts",
       "implemented": true,
       "domains": [
         "yourupload.com",
@@ -13187,7 +13339,8 @@
     "YouramateurpornCom": {
       "id": "YouramateurpornCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/YouramateurpornCom.ts",
       "implemented": true,
       "domains": [
         "youramateurporn.com"
@@ -13220,7 +13373,8 @@
     "YourporntubeCom": {
       "id": "YourporntubeCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/YourporntubeCom.ts",
       "implemented": true,
       "domains": [
         "yourporntube.com"
@@ -13242,7 +13396,8 @@
     "YuvutuCom": {
       "id": "YuvutuCom",
       "kind": "hoster",
-      "engine": "jd_video_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/hosters/YuvutuCom.ts",
       "implemented": true,
       "domains": [
         "yuvutu.com"
@@ -13453,7 +13608,8 @@
     "AdultempireComCrawler": {
       "id": "AdultempireComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/AdultempireComCrawler.ts",
       "implemented": true,
       "domains": [
         "adultempire.com"
@@ -13721,7 +13877,8 @@
     "AventertainmentsComCrawler": {
       "id": "AventertainmentsComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/AventertainmentsComCrawler.ts",
       "implemented": true,
       "domains": [
         "aventertainments.com"
@@ -13824,7 +13981,8 @@
     "BangComCrawler": {
       "id": "BangComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/BangComCrawler.ts",
       "implemented": true,
       "domains": [
         "bang.com",
@@ -13837,7 +13995,8 @@
     "BangbrosComCrawler": {
       "id": "BangbrosComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/BangbrosComCrawler.ts",
       "implemented": true,
       "domains": [
         "bangbrosold.com",
@@ -14367,7 +14526,8 @@
     "ChoMikujPlFolder": {
       "id": "ChoMikujPlFolder",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/ChoMikujPlFolder.ts",
       "implemented": true,
       "domains": [
         "chomikuj.pl"
@@ -14378,7 +14538,8 @@
     "CivitaiComCrawler": {
       "id": "CivitaiComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/CivitaiComCrawler.ts",
       "implemented": true,
       "domains": [
         "civitai.com",
@@ -14644,7 +14805,8 @@
     "CumStCrawler": {
       "id": "CumStCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/CumStCrawler.ts",
       "implemented": true,
       "domains": [
         "cum.st"
@@ -14767,7 +14929,8 @@
     "DeluxemusicTvPlaylist": {
       "id": "DeluxemusicTvPlaylist",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/DeluxemusicTvPlaylist.ts",
       "implemented": true,
       "domains": [
         "deluxemusic.de",
@@ -15143,7 +15306,8 @@
     "EroScriptsComCrawler": {
       "id": "EroScriptsComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/EroScriptsComCrawler.ts",
       "implemented": true,
       "domains": [
         "discuss.eroscripts.com"
@@ -15648,7 +15812,8 @@
     "FourSharedComFolder": {
       "id": "FourSharedComFolder",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/FourSharedComFolder.ts",
       "implemented": true,
       "domains": [
         "4shared.com"
@@ -16317,7 +16482,8 @@
     "HanimeTvCrawler": {
       "id": "HanimeTvCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/HanimeTvCrawler.ts",
       "implemented": true,
       "domains": [
         "hanime.tv"
@@ -16504,7 +16670,8 @@
     "HighpornNetCrawler": {
       "id": "HighpornNetCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/HighpornNetCrawler.ts",
       "implemented": true,
       "domains": [
         "highporn.net",
@@ -16608,7 +16775,8 @@
     "HqpornerCom": {
       "id": "HqpornerCom",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/HqpornerCom.ts",
       "implemented": true,
       "domains": [],
       "deadDomains": [],
@@ -16807,7 +16975,8 @@
     "JavhdComCrawler": {
       "id": "JavhdComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/JavhdComCrawler.ts",
       "implemented": true,
       "domains": [
         "javhd.com"
@@ -17555,7 +17724,8 @@
     "MissavComCrawler": {
       "id": "MissavComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/MissavComCrawler.ts",
       "implemented": true,
       "domains": [
         "missav.com",
@@ -18087,7 +18257,8 @@
     "OtakuAttitudeNetCrawler": {
       "id": "OtakuAttitudeNetCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/OtakuAttitudeNetCrawler.ts",
       "implemented": true,
       "domains": [
         "otaku-attitude.net"
@@ -18194,7 +18365,8 @@
     "PeerTubeCrawler": {
       "id": "PeerTubeCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/PeerTubeCrawler.ts",
       "implemented": true,
       "domains": [
         "joinpeertube.org"
@@ -18249,7 +18421,8 @@
     "Porn3dxComCrawler": {
       "id": "Porn3dxComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/Porn3dxComCrawler.ts",
       "implemented": true,
       "domains": [
         "porn3dx.com"
@@ -18343,7 +18516,8 @@
     "PornadoCo": {
       "id": "PornadoCo",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/PornadoCo.ts",
       "implemented": true,
       "domains": [
         "pornado.co",
@@ -18394,7 +18568,8 @@
     "PorntrexComCrawler": {
       "id": "PorntrexComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/PorntrexComCrawler.ts",
       "implemented": true,
       "domains": [
         "porntrex.com"
@@ -18405,7 +18580,8 @@
     "PornvideohostCom": {
       "id": "PornvideohostCom",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/PornvideohostCom.ts",
       "implemented": true,
       "domains": [
         "pornvideost.com"
@@ -18482,7 +18658,8 @@
     "PrivateRecordsCom": {
       "id": "PrivateRecordsCom",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/PrivateRecordsCom.ts",
       "implemented": true,
       "domains": [
         "privat-zapisi.biz",
@@ -18845,7 +19022,8 @@
     "RecordbateComProfile": {
       "id": "RecordbateComProfile",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/RecordbateComProfile.ts",
       "implemented": true,
       "domains": [
         "recordbate.com"
@@ -18856,7 +19034,8 @@
     "RecurbateComProfile": {
       "id": "RecurbateComProfile",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/RecurbateComProfile.ts",
       "implemented": true,
       "domains": [
         "recu.me",
@@ -18876,7 +19055,8 @@
     "RedditComCrawlerRedditMedia": {
       "id": "RedditComCrawlerRedditMedia",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/RedditComCrawlerRedditMedia.ts",
       "implemented": true,
       "domains": [
         "redditmedia.com"
@@ -19094,7 +19274,8 @@
     "SaintToFolder": {
       "id": "SaintToFolder",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/SaintToFolder.ts",
       "implemented": true,
       "domains": [],
       "deadDomains": [],
@@ -19270,7 +19451,8 @@
     "SexCom": {
       "id": "SexCom",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/SexCom.ts",
       "implemented": true,
       "domains": [
         "sex.com"
@@ -19281,7 +19463,8 @@
     "SexComCrawler": {
       "id": "SexComCrawler",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/SexComCrawler.ts",
       "implemented": true,
       "domains": [
         "sex.com"
@@ -19292,7 +19475,8 @@
     "SexComShortsCrawler": {
       "id": "SexComShortsCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/SexComShortsCrawler.ts",
       "implemented": true,
       "domains": [
         "shorts.sex.com"
@@ -19392,7 +19576,8 @@
     "ShooshtimeComCrawler": {
       "id": "ShooshtimeComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/ShooshtimeComCrawler.ts",
       "implemented": true,
       "domains": [
         "shooshtime.com"
@@ -19612,7 +19797,8 @@
     "SmutrComCrawler": {
       "id": "SmutrComCrawler",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/SmutrComCrawler.ts",
       "implemented": true,
       "domains": [
         "smutr.com"
@@ -19779,7 +19965,8 @@
     "StileProjectComDecrypter": {
       "id": "StileProjectComDecrypter",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/StileProjectComDecrypter.ts",
       "implemented": true,
       "domains": [
         "pornrabbit.com",
@@ -19954,7 +20141,8 @@
     "SxyprnComCrawler": {
       "id": "SxyprnComCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/SxyprnComCrawler.ts",
       "implemented": true,
       "domains": [
         "sxyprn.com"
@@ -20521,7 +20709,8 @@
     "UnknownPornScript1Crawler": {
       "id": "UnknownPornScript1Crawler",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/UnknownPornScript1Crawler.ts",
       "implemented": true,
       "domains": [
         "pornsteep.com",
@@ -20533,7 +20722,8 @@
     "UnknownPornScript8Crawler": {
       "id": "UnknownPornScript8Crawler",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/UnknownPornScript8Crawler.ts",
       "implemented": true,
       "domains": [
         "pornziz.com",
@@ -20981,7 +21171,8 @@
     "VscoCoCrawler": {
       "id": "VscoCoCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/VscoCoCrawler.ts",
       "implemented": true,
       "domains": [
         "vsco.co"
@@ -21040,7 +21231,8 @@
     "WatchFreeCom": {
       "id": "WatchFreeCom",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/WatchFreeCom.ts",
       "implemented": true,
       "domains": [
         "watchfree.com"
@@ -21130,7 +21322,8 @@
     "WildPornstarsComCrawler": {
       "id": "WildPornstarsComCrawler",
       "kind": "decrypter",
-      "engine": "porn_embed",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/WildPornstarsComCrawler.ts",
       "implemented": true,
       "domains": [
         "wild-pornstars.com"
@@ -21222,7 +21415,8 @@
     "XChinaCoCrawler": {
       "id": "XChinaCoCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/XChinaCoCrawler.ts",
       "implemented": true,
       "domains": [
         "xchina.co"
@@ -21288,7 +21482,8 @@
     "XiaoshenkeNetCrawler": {
       "id": "XiaoshenkeNetCrawler",
       "kind": "decrypter",
-      "engine": "jd_folder_spec",
+      "engine": "standalone",
+      "modulePath": "plugins/decrypters/XiaoshenkeNetCrawler.ts",
       "implemented": true,
       "domains": [
         "xiaoshenke.net"

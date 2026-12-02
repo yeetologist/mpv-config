@@ -41,6 +41,15 @@
       "\"(https?://[^/]+/v/[A-Za-z0-9]+)\""
     ]
   },
+  "hoster:AkwamCc": {
+    "regexes": [
+      "download class=\"[^\"]+\"[^>]*>([^<\"]+)<",
+      "class=\"btn-loader\">\\s*<a href=\"(https?://[^\"]+)\""
+    ],
+    "jsonKeys": [
+      "direct_link"
+    ]
+  },
   "hoster:Al4aCom": {
     "regexes": [
       "property=\"og:video\" content=\"(http[^<>\"]*?)\"",
@@ -197,6 +206,15 @@
       "images/unavailablevideo\\.jpg\""
     ]
   },
+  "hoster:BadoinkvrCom": {
+    "regexes": [
+      "<source[^<]*src=\"(https?://[^\"]+)\"[^<]*type=\"video/mp4\""
+    ],
+    "jsonKeys": [
+      "sources",
+      "url"
+    ]
+  },
   "hoster:BangCom": {
     "cookieLoginOnly": true,
     "hasCaptcha": true
@@ -283,6 +301,14 @@
       "<td class=\"detail-name\">\\s*<a href=\"[^\"]+\">([^<>\"]+)</a>"
     ]
   },
+  "hoster:BoxCom": {
+    "regexes": [
+      "<script type=\"text/x-config\">\\s*.*?\"fileName\".*?</script>"
+    ],
+    "jsonKeys": [
+      "download_url"
+    ]
+  },
   "hoster:BoysfoodCom": {
     "regexes": [
       "Download:\\s*<a href=\"(https?://[^\"]+)",
@@ -308,6 +334,20 @@
       "createPlayer\\(\"(https?://.*?)\",\"http://.*?\",\"(.*?)\"",
       "(https?://burningcamel\\.com/media/videos/.*?)(\\'|\")"
     ]
+  },
+  "hoster:BuzzheavierCom": {
+    "regexes": [
+      "hx-get\\s*=\\s*\"([^\"]*download[^\"]*)\""
+    ],
+    "offlineRegexes": [
+      ">\\s*File Not Found Or Deleted"
+    ]
+  },
+  "hoster:BysejikuarCom": {
+    "apiUrls": [
+      "/api/videos/stream/"
+    ],
+    "hasCaptcha": true
   },
   "hoster:CamvaultXyz": {
     "regexes": [
@@ -407,6 +447,15 @@
     ],
     "hasCaptcha": true
   },
+  "hoster:CtDiskCom": {
+    "regexes": [
+      "/file/(\\d+)-(\\d+)"
+    ],
+    "jsonKeys": [
+      "file"
+    ],
+    "hasCaptcha": true
+  },
   "hoster:CumcamsCc": {
     "regexes": [
       "id=\"play_button\"[^>]*data-token=\"([^\"]+)\"",
@@ -461,6 +510,29 @@
       "video_url"
     ]
   },
+  "hoster:DepositFiles": {
+    "regexes": [
+      "html_download_api-limit_interval\">(\\d+)</span>",
+      "html_download_api-limit_country\">(\\d+)</span>",
+      "document\\.getElementById\\('download_container'\\)\\.innerHTML = '(.*?';)",
+      "download_container.*load\\((.*?)",
+      "class=\"download_url\">[\t\n\r ]+<a href=\"(https?://[^<>\"]*?)\"",
+      "\"(https?://[a-z0-9\\-]+\\.dfiles\\.eu/auth[^<>\"]*?)\""
+    ],
+    "offlineRegexes": [
+      "class=\"no_download_msg\"",
+      "Zugang zur folgenden Datei ist begrenzt oder Datei wurde entfernt|Diese Datei besteht nicht, der Zugang zur folgenden Datei ist begrenzt oder Datei wurde entfernt, wegen der Urheberrechtsverletzung\\.",
+      "This file does not exist, the access to the following file is limited or it has been removed due to infringement of copyright",
+      "html_download_api-not_exists"
+    ],
+    "apiUrls": [
+      "/api/user/login"
+    ],
+    "jsonKeys": [
+      "download_url"
+    ],
+    "hasCaptcha": true
+  },
   "hoster:DesihoesCom": {
     "regexes": [
       "<source src=\"(https?://[^\"]+\\.mp4)\"",
@@ -486,6 +558,17 @@
     "offlineRegexes": [
       "class=\"video_player\""
     ]
+  },
+  "hoster:DiskYandexNet": {
+    "regexes": [
+      "class=\"file-name\" data-reactid=\"[^\"]*\">([^<>\"]+)<"
+    ],
+    "jsonKeys": [
+      "file",
+      "href",
+      "url"
+    ],
+    "hasCaptcha": true
   },
   "hoster:DlFreeFr": {
     "regexes": [
@@ -715,6 +798,17 @@
     "formMatch": "free-dl",
     "hasCaptcha": true
   },
+  "hoster:FastShareCz": {
+    "regexes": [
+      "<script>\\s*top\\.location\\.href\\s*=\\s*'(.*?)'\\s*;"
+    ],
+    "offlineRegexes": [
+      "(<title>\\s*FastShare\\.[a-z]+\\s*</title>|>\\s*Tento soubor byl smazán na základě požadavku vlastníka autorských)",
+      ">\\s*Soubor byl smazán"
+    ],
+    "followsRedirect": true,
+    "hasCaptcha": true
+  },
   "hoster:FeemooCom": {
     "regexes": [
       "var\\s*?file_url\\s*?=\\s*?\\'(http[^<>\"\\']+)",
@@ -730,6 +824,12 @@
       "/file\\-(\\d+)\\.html"
     ],
     "hasCaptcha": true
+  },
+  "hoster:FexNet": {
+    "apiUrls": [
+      "/v1/config/anonymous",
+      "/v1/anonymous/upload-token"
+    ]
   },
   "hoster:FikperCom": {
     "hasCaptcha": true
@@ -874,6 +974,12 @@
     ],
     "followsRedirect": true,
     "hasCaptcha": true
+  },
+  "hoster:FilesFm": {
+    "regexes": [
+      "var\\s*arrDisplayNames\\s*=\\s*\\[\"([^\"]+)\"\\];",
+      "new WebTorrentDownloadForm\\( \\'([a-z0-9]+)\\' \\)"
+    ]
   },
   "hoster:FilesMonsterCom": {
     "regexes": [
@@ -1122,6 +1228,12 @@
     "formMatch": "F1",
     "hasCaptcha": true
   },
+  "hoster:FuckingfastCo": {
+    "regexes": [
+      "window\\.open\\(\"(https?://[^\"]+)"
+    ],
+    "hasCaptcha": true
+  },
   "hoster:FunimationCom": {
     "apiUrls": [
       "https://prod-api-funimationnow.dadcdigital.com/api/auth/login/"
@@ -1211,9 +1323,43 @@
       "class=\"missing\""
     ]
   },
+  "hoster:GoogleDrive": {
+    "regexes": [
+      "\"([^\"]+)\",\"https?://workspacevideo-pa\\.googleapis",
+      "\"(https?://[^/\"]+/([^\"]*/)?drive-viewer/[^\"]+)",
+      "\"([^\"]*?/uc[^\"]+export=download[^<>\"]*?confirm=[^<>\"]+)\"",
+      "/file/d/([a-zA-Z0-9\\-_]+).*",
+      "/download\\?id=([A-Za-z0-9-_]+).*",
+      "/get_player\\?docid=([A-Za-z0-9-_]+)"
+    ],
+    "offlineRegexes": [
+      "<p class=\"error\\-caption\"[^>]*>\\s*Sorry, we are unable to retrieve this document"
+    ],
+    "apiUrls": [
+      "https://workspacevideo-pa.clients6.google.com/v1/drive/media/"
+    ],
+    "jsonKeys": [
+      "downloadUrl",
+      "url"
+    ],
+    "formMatch": "downloadForm",
+    "cookieLoginOnly": true,
+    "hasCaptcha": true
+  },
   "hoster:GoogleGroups": {
     "regexes": [
       "<td class=\"namecol\">.*?<a.*?href=\"(.*?)\">(.*?)</a>.*?<td class=\"sizecol\">(.*?)</td>"
+    ]
+  },
+  "hoster:GooglePhotos": {
+    "regexes": [
+      "(https?://video\\.googleusercontent\\.com/[A-Za-z0-9\\-_]+)",
+      "(https?://video-downloads\\.googleusercontent\\.com/[A-Za-z0-9\\-_]+)",
+      "(https://video-downloads.*?)\\\\",
+      "data\\-media\\-key=\"[^<>\"]+\"data\\-url=\"(https[^<>\"]+)\"[^@]+data\\-isvideo=\"true\"",
+      "2\\][\t\n\r ]*?,\"(https?://[^<>\"]*?)\"",
+      "\"(https://[^<>\"]+/pw/[^<>\"]+)\"",
+      "data-url=\"(https://[^\"]+)\""
     ]
   },
   "hoster:GotpornCom": {
@@ -1250,6 +1396,13 @@
     "offlineRegexes": [
       ">\\s*Video is not found"
     ]
+  },
+  "hoster:HanimeTv": {
+    "apiUrls": [
+      "/api/v11/login",
+      "/api/v11/keep-alive"
+    ],
+    "hasCaptcha": true
   },
   "hoster:HdPussyXxx": {
     "regexes": [
@@ -1386,6 +1539,15 @@
     ],
     "formMatch": "formLogin"
   },
+  "hoster:IcedriveNet": {
+    "regexes": [
+      "downloadFolderZip\\((.*?)\\)",
+      ">\\s*Filename\\s*</p>\\s*<p\\s*class\\s*=\\s*\"value\"\\s*>\\s*(.*?)\\s*<"
+    ],
+    "jsonKeys": [
+      "url"
+    ]
+  },
   "hoster:IcerBoxCom": {
     "apiUrls": [
       "https://icerbox.com/api/v1"
@@ -1477,6 +1639,13 @@
       "/api/v1/videos/"
     ]
   },
+  "hoster:JulesjordanCom": {
+    "regexes": [
+      "<source data-bitrate=\"trailer\"[^>]*src=\"(http[^\"]+)",
+      "href=\"(/[^\"]+)\" class=\"nav-login\""
+    ],
+    "hasCaptcha": true
+  },
   "hoster:JumploadsCom": {
     "regexes": [
       "filename[^\"]+\"[^>]*>([^<]+)</h2>",
@@ -1511,6 +1680,13 @@
     "formMatch": "login",
     "hasCaptcha": true
   },
+  "hoster:KrakenfilesCom": {
+    "jsonKeys": [
+      "url"
+    ],
+    "formMatch": "login-form",
+    "hasCaptcha": true
+  },
   "hoster:KsharedCom": {
     "apiUrls": [
       "/v1/drive/get_download",
@@ -1524,11 +1700,21 @@
     ],
     "hasCaptcha": true
   },
+  "hoster:KwikCx": {
+    "regexes": [
+      "File name\\s*</strong>\\s*:\\s*([^<>\"]+)"
+    ]
+  },
   "hoster:LeechpubCom": {
     "formMatch": "loginform"
   },
   "hoster:LewdWebNet": {
     "formMatch": "block"
+  },
+  "hoster:LinkboxTo": {
+    "jsonKeys": [
+      "url"
+    ]
   },
   "hoster:LiveMixTapesCom": {
     "regexes": [
@@ -1541,6 +1727,11 @@
       "download_url"
     ],
     "hasCaptcha": true
+  },
+  "hoster:LixstreamCom": {
+    "jsonKeys": [
+      "url"
+    ]
   },
   "hoster:LoadTo": {
     "regexes": [
@@ -1664,6 +1855,15 @@
       "\"(https?://[a-z0-9\\.]+/dl/[^<>\"]*?)\""
     ]
   },
+  "hoster:MetArtCom": {
+    "apiUrls": [
+      "https://account-new.metartnetwork.com/api/app-data",
+      "https://account-new.metartnetwork.com/api/subscriptions",
+      "/api/app-data",
+      "/api/login"
+    ],
+    "hasCaptcha": true
+  },
   "hoster:MilfzrCom": {
     "regexes": [
       "rel='shortlink'[^>]*href='https?://[^/]+/\\?p=(\\d+)",
@@ -1683,6 +1883,18 @@
     ],
     "isAudio": true
   },
+  "hoster:MixdropCo": {
+    "regexes": [
+      "imgs/icon-file\\.png\"[^>]*/> <span title=\"([^\"]+)\">[^<>]*</span>([^<>\"]+)</div>"
+    ],
+    "offlineRegexes": [
+      "/imgs/illustration-notfound\\.png"
+    ],
+    "jsonKeys": [
+      "url"
+    ],
+    "hasCaptcha": true
+  },
   "hoster:MochaMy": {
     "hasCaptcha": true
   },
@@ -1695,6 +1907,19 @@
       "<title>PHPDisk 403</title>",
       "document\\.location\\.href = '\\./'"
     ]
+  },
+  "hoster:MotherLessCom": {
+    "regexes": [
+      "fileurl\\s*=\\s*\\'(http://.*?)\\'",
+      "full_sized\\.jpg\" (.*?)\"(https?://s\\d+\\.motherless\\.com/dev\\d+/\\d+/\\d+/\\d+/\\d+.*?)\"",
+      "<div style=\"clear: left;\"></div>[\t\r\n ]+<img src=\"(https?://.*?)\"",
+      "\\?full\">\\s*<img src=\"(?!https?://motherless\\.com/images/full_sized\\.jpg)(http://.*?)\"",
+      "\"(https?://s\\d+\\.motherlessmedia\\.com/dev[0-9/]+\\..{3,4})\"",
+      "addVariable\\(\\'file\\', \\'(https?://.*?\\.(flv|mp4))\\'\\)",
+      "(https?://[^/]+\\.motherlessmedia\\.com/[^<>\"]*?-720p\\.(flv|mp4))\"",
+      "(https?://[^/]+\\.motherlessmedia\\.com/[^<>\"]*?\\.(flv|mp4))\""
+    ],
+    "formMatch": "motherless-login-modal-form"
   },
   "hoster:MountFileNet": {
     "regexes": [
@@ -1769,6 +1994,18 @@
     ],
     "hasCaptcha": true
   },
+  "hoster:MyzukaClub": {
+    "regexes": [
+      "\"(/Song/Download/[^<>\"]*?)\"",
+      "\"(/Song/Play/[^<>\"]*?)\"",
+      "\"(https?://[^<>\"]*?)\""
+    ],
+    "offlineRegexes": [
+      "Трек удален по просьбе правообладателя"
+    ],
+    "followsRedirect": true,
+    "isAudio": true
+  },
   "hoster:NaughtyamericaCom": {
     "regexes": [
       "file\\s*?:\\s*?\"(https?[^<>\"]+)\""
@@ -1816,8 +2053,30 @@
       "downloadUrl"
     ]
   },
+  "hoster:OkRu": {
+    "regexes": [
+      "data-module=\"OKVideo\"[^>]*data-options=\"([^<>]+)\"[^>]*data-player-container-id="
+    ],
+    "jsonKeys": [
+      "url"
+    ],
+    "cookieLoginOnly": true
+  },
   "hoster:OmfoSpace": {
     "formMatch": "down_2Form"
+  },
+  "hoster:OneFichierCom": {
+    "regexes": [
+      "align:middle\">\\s+<a href=(\"|')(https?://[a-zA-Z0-9_\\-]+\\.(1fichier|desfichiers)\\.com/[a-zA-Z0-9]+.*?)\\1",
+      "you must wait (at least|up to)\\s*(\\d+)\\s*minutes between each downloads"
+    ],
+    "offlineRegexes": [
+      ">\\s*File not found"
+    ],
+    "jsonKeys": [
+      "url"
+    ],
+    "formMatch": "pass"
   },
   "hoster:OneHundretSixteenPanCom": {
     "regexes": [
@@ -1908,6 +2167,12 @@
   "hoster:OxyCloud": {
     "hasCaptcha": true
   },
+  "hoster:PCloudCom": {
+    "regexes": [
+      "\"fileid\": (\\d+)"
+    ],
+    "hasCaptcha": true
+  },
   "hoster:ParteeeyDe": {
     "regexes": [
       "<meta property=\"og:image\" content=\"(https?://[^\"]+)\">"
@@ -1920,6 +2185,12 @@
     "offlineRegexes": [
       "var MSG_ID\\s*="
     ]
+  },
+  "hoster:PervcityCom": {
+    "regexes": [
+      "(/trailers/[^<>\"\\']+\\.mp4)"
+    ],
+    "hasCaptcha": true
   },
   "hoster:PimpRollHostedTube": {
     "regexes": [
@@ -1936,6 +2207,15 @@
       "data\\-player=\"([^<>\"]*?)\"",
       "mobile_player_url=\"(http[^<>\"]*?\\&device=)\"",
       "var streams=window\\.oo_testEnv\\?\\[\\]:eval\\((.*?)\"\\);"
+    ]
+  },
+  "hoster:PlayhydraxCom": {
+    "offlineRegexes": [
+      "not found|deleted|removed"
+    ],
+    "jsonKeys": [
+      "mp4",
+      "sources"
     ]
   },
   "hoster:PoopeegirlsCom": {
@@ -2112,6 +2392,15 @@
       "\"([^\"]*/download/[^<>\"]*?)\""
     ],
     "formMatch": "password"
+  },
+  "hoster:RTLCms": {
+    "regexes": [
+      "data\\-player\\-layer\\-cfg=\\'(.*?)\\'>",
+      "var videoinfo = \\{(.*?)\\}",
+      "\"videoinfo\"[\t\n\r ]*?:[\t\n\r ]*?\\{(.*?)\\}",
+      "playlist:\\'([^<>\"]*?)\\'",
+      "onclick=\"Playerlayer\\.open\\(\\{([^<>\"]*?)\\}"
+    ]
   },
   "hoster:RanozGg": {
     "regexes": [
@@ -2355,6 +2644,14 @@
       "/api/v1/videos/"
     ]
   },
+  "hoster:ServePornCom": {
+    "regexes": [
+      "src\\s*=\\s*\"([^\"]*?//cdn[^\"]+)\""
+    ],
+    "offlineRegexes": [
+      "<source\\s*src\\s*=\\s*\"https?:///videos/"
+    ]
+  },
   "hoster:SevenTwoDjCom": {
     "regexes": [
       "danceFilePath=\"([^\"]+)\"",
@@ -2383,6 +2680,14 @@
     "formMatch": "file_pwd",
     "followsRedirect": true,
     "hasCaptcha": true
+  },
+  "hoster:SexCakeCom": {
+    "regexes": [
+      "source src=\"([^\"]+)\"[^>]*type=\"video/mp4\""
+    ],
+    "offlineRegexes": [
+      "deleted"
+    ]
   },
   "hoster:Sextube6Com": {
     "regexes": [
@@ -2575,6 +2880,11 @@
       ">\\s*([^<]+)\\s*</div>\\s*<div[^>]*>\\s*Streamers Monitored\\s*</div>"
     ]
   },
+  "hoster:StreamtapeCom": {
+    "offlineRegexes": [
+      ">\\s*Video not found"
+    ]
+  },
   "hoster:StreamupWs": {
     "regexes": [
       "streaming_url:\\s*\"(https?://[^\"]+)"
@@ -2672,6 +2982,12 @@
       "<div>\\s*File Not Found"
     ],
     "hasCaptcha": true
+  },
+  "hoster:TeraboxCom": {
+    "jsonKeys": [
+      "dlink"
+    ],
+    "cookieLoginOnly": true
   },
   "hoster:ThisAVCom": {
     "regexes": [
@@ -2970,6 +3286,11 @@
       "<source src=\"(http[^<>\"]*?)\""
     ]
   },
+  "hoster:UnknownPornScript2": {
+    "regexes": [
+      "file:\"(http[^<>\"]*?)\""
+    ]
+  },
   "hoster:UnknownPornScript4": {
     "regexes": [
       "<source src=\"([^<>\"]*?)\""
@@ -3006,6 +3327,13 @@
     "jsonKeys": [
       "download_url"
     ]
+  },
+  "hoster:UpfilesIo": {
+    "regexes": [
+      "class=\"file-title[^\"]+\"[^>]*>([^<]+)</div>",
+      "<h3>\\s*Download\\s*:\\s*([^<]+) \\(([^\\)]+)\\)\\s*</h3>"
+    ],
+    "hasCaptcha": true
   },
   "hoster:UploadCity": {
     "formMatch": "down_2Form",
@@ -3199,6 +3527,22 @@
   "hoster:VideosectionCom": {
     "regexes": [
       "itemprop=\"contentUrl\" href=\"(https?://[^\"]+)"
+    ]
+  },
+  "hoster:VideqCom": {
+    "regexes": [
+      "'videq_iframe',\\s*'(https://[^']+)'",
+      "var baseURL\\s*=\\s*\"(https://[^\"]+)\"",
+      "var playerPath\\s*=\\s*'([^']+)';",
+      "<iframe[^>]*src=\"(https://[^\"]+)\""
+    ]
+  },
+  "hoster:VidguardTo": {
+    "regexes": [
+      "<h4>Download ([^<]+)</h4>",
+      "Download\\s*<br />([^<]+)",
+      "<a href=\"(https?://[^\"]+)\"[^>]*>\\s*Download",
+      "\"(https?://[^\"]+)\"[^>]*>(\\d+)p</a>"
     ]
   },
   "hoster:VidsSt": {
@@ -3454,6 +3798,16 @@
     "offlineRegexes": [
       ">\\s*文件不存在或已删除"
     ]
+  },
+  "hoster:XunniupanCom": {
+    "regexes": [
+      "true\\|<a href=\"([^<>\"]+)"
+    ],
+    "offlineRegexes": [
+      ">文件资源若被删除，可能的原因有|内容涉及不良信息。"
+    ],
+    "formMatch": "login_form",
+    "hasCaptcha": true
   },
   "hoster:XupIn": {
     "regexes": [
@@ -3817,6 +4171,11 @@
       "<script>\\s*Box\\.postStreamData\\s*=\\s*(\\{.*?\\});\\s*</script>"
     ]
   },
+  "decrypter:BoxComCrawler": {
+    "regexes": [
+      "<script>\\s*Box\\.postStreamData\\s*=\\s*(\\{.*?\\});\\s*</script>"
+    ]
+  },
   "decrypter:BrDeMediathekCrawler": {
     "apiUrls": [
       "https://www.br.de/mediathek/podcast/api/podcasts/"
@@ -4084,6 +4443,14 @@
       "(https?://[^/]+/files/[0-9a-z]+)"
     ]
   },
+  "decrypter:DiskYandexNetFolder": {
+    "regexes": [
+      "https?://[^/]+/\\?url=ya\\-disk\\-public%3A%2F%2F([^/\"\\&]+).*?"
+    ],
+    "jsonKeys": [
+      "url"
+    ]
+  },
   "decrypter:DlPrteCom": {
     "regexes": [
       "<div class=\"lienet\"><a[^<>]*href=\"(.*?)\">",
@@ -4276,6 +4643,18 @@
     ],
     "hasCaptcha": true
   },
+  "decrypter:FEmbedDecrypter": {
+    "regexes": [
+      "<source\\s*(src.*?)\\s*>"
+    ],
+    "apiUrls": [
+      "/api/source/"
+    ],
+    "jsonKeys": [
+      "file"
+    ],
+    "followsRedirect": true
+  },
   "decrypter:FacebookVideoShortURLs": {
     "followsRedirect": true
   },
@@ -4302,6 +4681,15 @@
     "usesHttpLinks": true
   },
   "decrypter:FexNet": {
+    "apiUrls": [
+      "/v2/file/share/",
+      "/v2/file/"
+    ],
+    "jsonKeys": [
+      "download_url"
+    ]
+  },
+  "decrypter:FexNetCrawler": {
     "apiUrls": [
       "/v2/file/share/",
       "/v2/file/"
@@ -4352,6 +4740,11 @@
     "regexes": [
       "/file/([a-z0-9]+)",
       "\"disp_filename\":\"([^\"]+)\""
+    ]
+  },
+  "decrypter:FilemoonSxCrawler": {
+    "jsonKeys": [
+      "file"
     ]
   },
   "decrypter:FilerNetFolder": {
@@ -4524,6 +4917,19 @@
     "followsRedirect": true,
     "hasCaptcha": true
   },
+  "decrypter:GenericXFileShareProFolder": {
+    "regexes": [
+      "Files in\\s+([^<]+?)\\s+folder[^<]*</",
+      "Files of(\\s+[a-zA-Z0-9]+: )?\\s*([^<>]+?)\\s+folder[^<>]*(<|>)",
+      "Files\\s+in\\s+folder\\s+([^<]+?)\\s*</",
+      "setPagination\\('.files_paging',.*?\\);",
+      "paging\\('.files_paging',.*?\\);",
+      "https?://[^/]+/([a-z0-9]{12})"
+    ],
+    "offlineRegexes": [
+      "No such user exist|No such folder"
+    ]
+  },
   "decrypter:GenshinManga": {
     "jsonKeys": [
       "url"
@@ -4595,7 +5001,18 @@
     "usesHttpLinks": true,
     "hasCaptcha": true
   },
+  "decrypter:GoogleDriveCrawler": {
+    "regexes": [
+      "\"([^\"]+)\",\"https://blobcomments-pa\\.clients6\\.google\\.com\""
+    ],
+    "followsRedirect": true
+  },
   "decrypter:GooglePhotos": {
+    "offlineRegexes": [
+      ">Album is empty<"
+    ]
+  },
+  "decrypter:GooglePhotosCrawler": {
     "offlineRegexes": [
       ">Album is empty<"
     ]
@@ -4937,6 +5354,18 @@
     "formMatch": "timer-form",
     "hasCaptcha": true
   },
+  "decrypter:KemonoPartyCrawler": {
+    "regexes": [
+      "class=\"post__attachment-link\"[^>]*href=\"(https?://[^\"]+)\""
+    ],
+    "apiUrls": [
+      "/api/v1"
+    ],
+    "jsonKeys": [
+      "file",
+      "url"
+    ]
+  },
   "decrypter:KhinsiderComCrawler": {
     "regexes": [
       "href=\"(https?://[^\"]+/folder\\.[a-z0-9]+)\" target=\"_blank\">",
@@ -4947,6 +5376,11 @@
   "decrypter:KinoxTo": {
     "regexes": [
       "/Stream/[A-Za-z0-9-_]+\\.html"
+    ]
+  },
+  "decrypter:KoofrNetFolder": {
+    "apiUrls": [
+      "/api/v2/public/links/"
     ]
   },
   "decrypter:KrakenfilesComFolder": {
@@ -5005,6 +5439,11 @@
   },
   "decrypter:LiveMixtapesComDecrypter": {
     "followsRedirect": true
+  },
+  "decrypter:LixstreamComFolder": {
+    "apiUrls": [
+      "/v2/s/assets/d/list"
+    ]
   },
   "decrypter:LnkTNt": {
     "regexes": [
@@ -5271,6 +5710,17 @@
       "/video/(\\d+)\" class=\"vp-layer_video",
       "href=\"/video/\\d+\".*?class=\"vp-layer_video_n\">([^<>\"]+)</div>"
     ]
+  },
+  "decrypter:OneDriveLiveComCrawler": {
+    "jsonKeys": [
+      "file"
+    ]
+  },
+  "decrypter:OneFichierComFolder": {
+    "jsonKeys": [
+      "link"
+    ],
+    "formMatch": "pass"
   },
   "decrypter:OneFiveThreeNews": {
     "regexes": [
@@ -6119,6 +6569,12 @@
       "hls"
     ]
   },
+  "decrypter:TeraboxComFolder": {
+    "regexes": [
+      "/web/share/videoPlay\\?surl=([A-Za-z0-9\\-_]+)\\&dir=([^\\&]+)"
+    ],
+    "hasCaptcha": true
+  },
   "decrypter:TeraboxUrlShortener": {
     "followsRedirect": true
   },
@@ -6390,6 +6846,11 @@
       "class=\"standard_error\""
     ],
     "usesHttpLinks": true
+  },
+  "decrypter:VoeSxCrawler": {
+    "jsonKeys": [
+      "file"
+    ]
   },
   "decrypter:VscoCoCrawler": {
     "regexes": [

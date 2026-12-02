@@ -707,12 +707,12 @@ export function buildCatalogAndRegistry(
             const implemented = hasStandalone || hasEngine;
             const flags = extractFlags(engine, src);
 
+            // Standalone ports may still delegate to their spec engine, so keep the spec either way
             if (
-                !hasStandalone &&
-                (engine === 'jd_video_spec' ||
-                    engine === 'jd_file_spec' ||
-                    engine === 'jd_folder_spec' ||
-                    engine === 'jd_redirector_spec')
+                engine === 'jd_video_spec' ||
+                engine === 'jd_file_spec' ||
+                engine === 'jd_folder_spec' ||
+                engine === 'jd_redirector_spec'
             ) {
                 const spec = extractPluginSpec(src, kind);
                 if (Object.keys(spec).length > 0) {
