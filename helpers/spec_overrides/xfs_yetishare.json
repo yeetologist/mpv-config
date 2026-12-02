@@ -89,7 +89,7 @@
             "/embed-\\.html\"",
             "Reason for deletion:"
         ],
-        "_jd": "hoster/VidozaNet.java:121-131"
+        "_jd": "hoster/VidozaNet.java:126-138"
     },
     "hoster:VtubeTo": {
         "offlineRegexes": [">\\s*File Not Found|The file expired", "/assets/bge2\\.jpg"],
