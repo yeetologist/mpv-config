@@ -5,6 +5,7 @@
  * - Falls back to spec regexes (JD externID-style source links) when no embeds are found
  * - Hands items to chain.ts (1 item chains in-process; >1 emits .m3u8 playlist)
  */
+import { loadCatalog, normalizeHost } from '../lib/chain.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
@@ -97,6 +98,12 @@ export function parsePornEmbedHtml(
     return { title, items };
 }
 
+export function selfHostedHosterId(pageUrl: string): string | undefined {
+    const host = normalizeHost(pageUrl);
+    const id = host ? loadCatalog().domainToHoster[host] : undefined;
+    return id && loadCatalog().hosters[id]?.implemented ? id : undefined;
+}
+
 export async function crawl(
     ctx: PluginContext,
     extraHeaders: Record<string, string> = {},
@@ -130,6 +137,8 @@ export async function crawl(
         if (looksOffline(html)) {
             return { success: false, error: `${ctx.entry.id}: video offline or removed` };
         }
+        // JD getDownloadLinkSelfhosted: hand the page to this domain's hoster plugin (chain.ts skips this decrypter)
+        if (selfHostedHosterId(pageUrl)) return { success: true, title, items: [{ url: pageUrl, name: title }] };
         return { success: false, error: `${ctx.entry.id}: no embedded videos found` };
     }
 
