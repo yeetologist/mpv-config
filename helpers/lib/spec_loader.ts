@@ -59,6 +59,14 @@ function cleanMatchedUrl(raw: string, baseUrl: string): string | null {
     if (!cleaned || cleaned.startsWith('javascript:') || cleaned.startsWith('data:') || cleaned.startsWith('#')) {
         return null;
     }
+    // A capture that isn't URL-shaped (title, username, slug) must not become a relative "stream" URL
+    if (
+        !/^(?:https?:)?\/\//i.test(cleaned) &&
+        !cleaned.startsWith('/') &&
+        (/\s/.test(cleaned) || !/[/.]/.test(cleaned))
+    ) {
+        return null;
+    }
     try {
         const abs = new URL(cleaned, baseUrl).toString();
         if (!/^https?:\/\//i.test(abs)) return null;
