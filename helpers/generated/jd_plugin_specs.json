@@ -6275,8 +6275,7 @@
   },
   "decrypter:SerienStreamTo": {
     "regexes": [
-      "data-play-url=\"(/r[^\"]+)",
-      "/anime/stream/"
+      "data-play-url=\"(/r[^\"]+)"
     ],
     "offlineRegexes": [
       "Diese Episode wurde noch nicht veröffentlicht",
