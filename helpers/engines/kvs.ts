@@ -4,12 +4,22 @@
  * - Parses kt_player `flashvars` (`video_url`, `video_alt_url*`, `license_code`)
  * - Decrypts `function/0/https://...` URLs via `decryptKvsUrl`
  * - Selects highest available video quality and resolves `/get_file/` redirects
+ * - Per-plugin getDllink overrides arrive as spec `regexes`, tried before flashvars (JD subclass override)
+ * - Dead domains are fetched from the main domain (getWorkingDomain); embed URLs are resolved to their real page
+ *   (findRealVideoURLOnEmbedPage) before the flashvars are read
  */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
-import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
+import type { HosterResult, PluginCatalogEntry, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
+import { getPluginSpec, matchesOfflineSpec, runSpecRegexes } from '../lib/spec_loader.ts';
 import { decryptKvsUrl } from '../lib/unpack.ts';
-import { extractMediaCandidates, extractPageTitle, hasCaptchaChallenge, looksOffline } from './generic_media.ts';
+import {
+    extractEmbedIframes,
+    extractMediaCandidates,
+    extractPageTitle,
+    hasCaptchaChallenge,
+    looksOffline,
+} from './generic_media.ts';
 
 export interface KvsExtracted {
     url: string;
@@ -110,13 +120,105 @@ export function parseKvsHtml(html: string, pageUrl: string): KvsExtracted | null
     return null;
 }
 
+/** JD CamwhoreshdCom.getDllink: the player lives in a cross-domain `/embed/<id>` iframe. */
+export function findKvsEmbedUrl(html: string, pageUrl: string): string | undefined {
+    return extractEmbedIframes(html, pageUrl).find((u) => /\/embed\/\d+/.test(u));
+}
+
+/** JD KernelVideoSharingComV2.isOfflineWebsite: redirect to the site root or /404.php|/410.php = gone. */
+export function isKvsOfflinePath(pageUrl: string): boolean {
+    try {
+        const { pathname } = new URL(pageUrl);
+        return pathname === '/' || /^\/4(?:04|10)\.php/i.test(pathname);
+    } catch {
+        return false;
+    }
+}
+
+/** JD KernelVideoSharingComV2.isOfflineWebsite page markers (JD lines 1192-1202). */
+const KVS_OFFLINE_HTML: RegExp[] = [
+    /location\.href = '\/404\.php'/i,
+    />\s*(?:Sorry, this video was deleted per copyright owner request|Video has been removed due to a violation of the Terms and Conditions|Deleted by the owner request|This video has been removed|Video removed due to DMCA|Video is not found)/i,
+    />\s*DMCA Takedown, This video was deleted per/i,
+    />\s*This video no longer exists/i,
+    />\s*The video has been deleted/i,
+];
+
+export function isKvsOfflineHtml(html: string): boolean {
+    return KVS_OFFLINE_HTML.some((re) => re.test(html));
+}
+
+/** JD getWorkingDomain: a URL whose host contains a dead domain is fetched from the plugin's main domain. */
+export function applyKvsWorkingDomain(
+    url: string,
+    entry: Pick<PluginCatalogEntry, 'deadDomains' | 'mainDomain'>,
+): string {
+    if (!entry.mainDomain) return url;
+    try {
+        const u = new URL(url);
+        const host = u.hostname.toLowerCase();
+        if (host === entry.mainDomain.toLowerCase()) return url;
+        if (!entry.deadDomains.some((d) => host.includes(d.toLowerCase()))) return url;
+        u.hostname = entry.mainDomain;
+        return u.toString();
+    } catch {
+        return url;
+    }
+}
+
+function isKvsEmbedUrl(url: string): boolean {
+    try {
+        return /\/embed\/\d+/i.test(new URL(url).pathname);
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * JD KernelVideoSharingComV2.findRealVideoURLOnEmbedPage: the content page an embed player points to.
+ * The FUID-based patterns require the embed's FUID in the URL, so an unrelated link cannot match.
+ */
+export function findKvsRealUrlOnEmbed(html: string, embedUrl: string): string | undefined {
+    if (/video_alt_url_redirect\s*:\s*'1'/.test(html)) {
+        const alt = /video_alt_url\s*:\s*'(https?:\/\/[^<>"']+)'/.exec(html)?.[1];
+        if (alt) return alt;
+    }
+    let fuid: string | undefined;
+    try {
+        fuid = /\/embed\/(\d+)/i.exec(new URL(embedUrl).pathname)?.[1];
+    } catch {
+        return undefined;
+    }
+    if (!fuid) return undefined;
+    const patterns = [
+        `https?://[^/"']+/videos?/[^/?#<>"]+-${fuid}`,
+        `https?://[^/"']+/videos?/${fuid}/[^/?#<>"]+/?`,
+        `https?://[^/"']+/${fuid}/[^/?#<>"]+/?`,
+        `https?://[^/"']+/${fuid}/?`,
+    ];
+    for (const p of patterns) {
+        const m = new RegExp(`(${p})`).exec(html);
+        if (m) return m[1];
+    }
+    return undefined;
+}
+
+/** JD getDllink override (spec regexes, first hit wins) before the generic KVS flashvars parse. */
+function extractKvs(html: string, pageUrl: string, spec: PluginSpec): KvsExtracted | null {
+    const override = runSpecRegexes(html, spec.regexes, pageUrl)[0];
+    if (override) return { url: override, quality: 0, title: extractPageTitle(html) };
+    return parseKvsHtml(html, pageUrl);
+}
+
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const headers: Record<string, string> = {
         'User-Agent': DEFAULT_USER_AGENT,
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     };
+    const spec = getPluginSpec('hoster', ctx.entry.id);
+    const fetchUrl = applyKvsWorkingDomain(ctx.url, ctx.entry);
 
-    const resp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers, timeoutMs: 15000 });
+    const resp = await fetchWithTimeout(fetchUrl, { jar: ctx.jar, headers, timeoutMs: 15000 });
     if (resp.status === 404) {
         return { success: false, error: `${ctx.entry.id}: video not found (HTTP 404)` };
     }
@@ -124,9 +226,50 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `${ctx.entry.id}: HTTP ${resp.status} ${resp.statusText}` };
     }
 
-    const pageUrl = resp.url || ctx.url;
+    const pageUrl = resp.url || fetchUrl;
+    if (pageUrl !== fetchUrl && isKvsOfflinePath(pageUrl)) {
+        return { success: false, error: `${ctx.entry.id}: video offline` };
+    }
     const html = await resp.text();
-    const extracted = parseKvsHtml(html, pageUrl);
+    if (isKvsOfflineHtml(html) || matchesOfflineSpec(html, spec.offlineRegexes)) {
+        return { success: false, error: `${ctx.entry.id}: video offline` };
+    }
+    let playerUrl = pageUrl;
+    let extracted: KvsExtracted | null = null;
+    if (isKvsEmbedUrl(pageUrl)) {
+        // JD: an embed URL is replaced by the real content page it points to (better quality, real title)
+        const realUrl = findKvsRealUrlOnEmbed(html, pageUrl);
+        if (realUrl) {
+            try {
+                const realResp = await fetchWithTimeout(realUrl, {
+                    jar: ctx.jar,
+                    headers: { ...headers, Referer: pageUrl },
+                    timeoutMs: 15000,
+                });
+                const realHtml = realResp.ok ? await realResp.text() : '';
+                const realPage = realResp.url || realUrl;
+                if (realHtml && !isKvsOfflineHtml(realHtml) && !matchesOfflineSpec(realHtml, spec.offlineRegexes)) {
+                    extracted = extractKvs(realHtml, realPage, spec);
+                    if (extracted) playerUrl = realPage;
+                }
+            } catch {
+                // keep the embed page below
+            }
+        }
+    }
+    if (!extracted) extracted = extractKvs(html, pageUrl, spec);
+    const embedUrl = extracted ? undefined : findKvsEmbedUrl(html, pageUrl);
+    if (embedUrl) {
+        const embedResp = await fetchWithTimeout(embedUrl, {
+            jar: ctx.jar,
+            headers: { ...headers, Referer: pageUrl },
+            timeoutMs: 15000,
+        });
+        if (embedResp.ok) {
+            playerUrl = embedResp.url || embedUrl;
+            extracted = extractKvs(await embedResp.text(), playerUrl, spec);
+        }
+    }
 
     if (!extracted) {
         if (hasCaptchaChallenge(html)) {
@@ -145,7 +288,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             const probe = await fetchWithTimeout(finalUrl, {
                 method: 'HEAD',
                 jar: ctx.jar,
-                headers: { ...headers, Referer: pageUrl },
+                headers: { ...headers, Referer: playerUrl },
                 redirect: 'manual',
                 timeoutMs: 10000,
             });
@@ -158,14 +301,14 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         }
     }
 
-    const outHeaders: Record<string, string> = { Referer: pageUrl };
+    const outHeaders: Record<string, string> = { Referer: playerUrl };
     if (ctx.jar.size > 0) outHeaders.Cookie = ctx.jar.toHeader();
 
     return {
         success: true,
         url: finalUrl,
         name: extracted.title,
-        referer: pageUrl,
+        referer: playerUrl,
         headers: outHeaders,
     };
 }

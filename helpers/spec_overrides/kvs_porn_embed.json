@@ -1,0 +1,142 @@
+{
+    "hoster:CamwhoreshdCom": {
+        "offlineRegexes": [
+            "<title>404\\s*/\\s*Page not found"
+        ],
+        "_jd": "hoster/CamwhoreshdCom.java:95-102"
+    },
+    "hoster:CamwhoresTv": {
+        "offlineRegexes": [
+            ">\\s*404 / Page not found"
+        ],
+        "_jd": "hoster/CamwhoresTv.java:103-111"
+    },
+    "decrypter:CamwhoresTvCrawler": {
+        "offlineRegexes": [
+            ">\\s*404 / Page not found"
+        ],
+        "_jd": "hoster/CamwhoresTv.java:103-111"
+    },
+    "decrypter:BadJoJoComDecrypter": {
+        "regexes": [
+            "<h4>Source\\s*</h4>\\s*<a href=\"[^\"]+?url=([^\"]+)\""
+        ],
+        "_jd": "decrypter/BadJoJoComDecrypter.java:86-90"
+    },
+    "hoster:CrazypornXxx": {
+        "offlineRegexes": [
+            "^(?![\\s\\S]*\\/embed\\/\\d+)"
+        ],
+        "_jd": "hoster/CrazypornXxx.java:66-81"
+    },
+    "hoster:HdtubePorn": {
+        "offlineRegexes": [
+            "^(?![\\s\\S]*video_id:\\s*'[0-9]+)"
+        ],
+        "_jd": "hoster/HdtubePorn.java:71-78"
+    },
+    "decrypter:CrazypornXxxCrawler": {
+        "offlineRegexes": [
+            "^(?![\\s\\S]*\\/embed\\/\\d+)"
+        ],
+        "_jd": "decrypter/CrazypornXxxCrawler.java:88-90"
+    },
+    "decrypter:DonkPartyComCrawler": {
+        "offlineRegexes": [
+            "Media not found!<",
+            "<title> free sex video - DonkParty</title>"
+        ],
+        "_jd": "decrypter/DonkPartyComCrawler.java:39-45"
+    },
+    "decrypter:EroVideoNet": {
+        "regexes": [
+            "<a href=\"(http[^<>\"]+)\"[^>]+>[\\t\\n\\r ]*?<i[^<>]+></i>Original URL</a>",
+            "window\\.NMA\\.video\\.url = '(/movie/hls[^<>\"']+)';"
+        ],
+        "_jd": "decrypter/EroVideoNet.java:51-130"
+    },
+    "hoster:KernelVideoSharingComCamstreamsTv": {
+        "offlineRegexes": [
+            "^(?![\\s\\S]*\\/embed\\/\\d+)"
+        ],
+        "_jd": "hoster/KernelVideoSharingComCamstreamsTv.java:55-63"
+    },
+    "hoster:KernelVideoSharingComV2NudeyogaNet": {
+        "offlineRegexes": [
+            "^(?![\\s\\S]*(?:\\/embed\\/\\d+|video_id:|params\\['video_id'\\]))"
+        ],
+        "_jd": "hoster/KernelVideoSharingComV2NudeyogaNet.java:64-75"
+    },
+    "hoster:KernelVideoSharingNudogramCom": {
+        "regexes": [
+            "<source src=\"(https?://[^\"]+)\"[^>]*type=\"video/mp4\""
+        ],
+        "_jd": "hoster/KernelVideoSharingNudogramCom.java:60-69"
+    },
+    "hoster:MilffoxCom": {
+        "regexes": [
+            "video_alt_url\\s*:\\s*'(https?://[^<>\"']+)'(?=[\\s\\S]*video_alt_url_hd\\s*:\\s*'1')",
+            "video_alt_url_hd\\s*:\\s*'1'[\\s\\S]*?video_alt_url\\s*:\\s*'(https?://[^<>\"']+)'"
+        ],
+        "_jd": "hoster/MilffoxCom.java:88-95"
+    },
+    "hoster:PervclipsCom": {
+        "regexes": [
+            "\"(https?://[^\"]+\\.mp4\\?download=1[^\"]*)\"",
+            "video_url:\\s*'(https[^'\"]+)"
+        ],
+        "_jd": "hoster/PervclipsCom.java:76-93"
+    },
+    "hoster:MrdeepfakesCom": {
+        "offlineRegexes": [
+            ">\\s*Video deleted"
+        ],
+        "_jd": "hoster/MrdeepfakesCom.java:82-89"
+    },
+    "decrypter:PornozavrNetCrawler": {
+        "regexes": [
+            "property=\"og:video:url\" content=\"(https?://[^\"]+)\""
+        ],
+        "_jd": "decrypter/PornozavrNetCrawler.java:83-85"
+    },
+    "decrypter:PrivateRecordsCom": {
+        "regexes": [
+            "video_url\\s*:\\s*'([^']+/get_file/[^']+)'"
+        ],
+        "_jd": "decrypter/PrivateRecordsCom.java:73-79"
+    },
+    "hoster:VeryfreepornCom": {
+        "offlineRegexes": [
+            "location\\.href\\s*= .\\/404\\.php"
+        ],
+        "_jd": "hoster/VeryfreepornCom.java:61-69"
+    },
+    "decrypter:WatchFreeCom": {
+        "offlineRegexes": [
+            "404 Not Found<|Page not found"
+        ],
+        "_jd": "decrypter/WatchFreeCom.java:74-81"
+    },
+    "hoster:XfreehdCom": {
+        "regexes": [
+            "src=\"(https?://[^\"]+)\" title=\"HD\" [^>]*/>",
+            "src=\"(https?://[^\"]+)\" title=\"SD\" [^>]*/>"
+        ],
+        "offlineRegexes": [
+            ">\\s*This Video Is No Longer Available"
+        ],
+        "_jd": "hoster/XfreehdCom.java:73-106"
+    },
+    "hoster:XxxsexzooCom": {
+        "regexes": [
+            "<source src=\"(https?://[^\"]+)\"[^>]*type=\"video/mp4\""
+        ],
+        "_jd": "hoster/XxxsexzooCom.java:77-86"
+    },
+    "decrypter:XxxBunkerCom": {
+        "regexes": [
+            "<source src=\"(https?://[^\"]+)\"[^>]*type=\"video/mp4\""
+        ],
+        "_jd": "decrypter/XxxBunkerCom.java:72-79"
+    }
+}
