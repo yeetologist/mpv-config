@@ -9,6 +9,7 @@
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
+import { getPluginSpec, matchesOfflineSpec } from '../lib/spec_loader.ts';
 import { extractMediaCandidates, extractPageTitle, hasCaptchaChallenge, looksOffline } from './generic_media.ts';
 
 export function extractXfsFuid(rawUrl: string): string | null {
@@ -88,6 +89,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     };
 
     const fuid = extractXfsFuid(ctx.url);
+    const spec = getPluginSpec('hoster', ctx.entry.id);
+    const offlineResult: HosterResult = {
+        success: false,
+        error: `${ctx.entry.id}: file offline or deleted`,
+    };
     const isVideoFlag = Boolean(
         ctx.entry.flags?.isVideohosterEmbed ||
             ctx.entry.flags?.isVideohoster_enforce_video_filename ||
@@ -113,6 +119,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             });
             if (eResp.ok) {
                 const eHtml = await eResp.text();
+                if (matchesOfflineSpec(eHtml, spec.offlineRegexes)) return offlineResult;
                 const cands = extractMediaCandidates(eHtml, eResp.url || embedUrl);
                 if (cands.length > 0) {
                     return {
@@ -139,6 +146,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     let pageUrl = resp.url || ctx.url;
     let html = await resp.text();
+    if (matchesOfflineSpec(html, spec.offlineRegexes)) return offlineResult;
     const title = extractPageTitle(html);
 
     // 2a. Check direct video/packed-JS media candidates

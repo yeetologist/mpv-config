@@ -1,0 +1,102 @@
+{
+    "hoster:AniStreamCom": {
+        "offlineRegexes": [">\\s*File deleted", ">\\s*This file is not available anymore"],
+        "_jd": "hoster/AniStreamCom.java:137-144"
+    },
+    "hoster:BigwarpIo": {
+        "offlineRegexes": [">\\s*File is no longer available", "name=\"file_code\" value=\"\""],
+        "_jd": "hoster/BigwarpIo.java:122-132"
+    },
+    "hoster:CloudvideoTv": {
+        "offlineRegexes": ["class=\"error-title\">\\s*404", ">\\s*You may have mistyped the address"],
+        "_jd": "hoster/CloudvideoTv.java:125-134"
+    },
+    "hoster:FilelionsTo": {
+        "offlineRegexes": [">\\s*File is no longer available"],
+        "_jd": "hoster/FilelionsTo.java:140-147"
+    },
+    "hoster:GounlimitedTo": {
+        "offlineRegexes": [
+            "<title>Watch 404 not found</title>",
+            "content=\"Watch video 404 not found\"",
+            "No such file="
+        ],
+        "_jd": "hoster/GounlimitedTo.java:158-175"
+    },
+    "hoster:HighstreamTv": {
+        "offlineRegexes": [
+            ">\\s*File is no longer available",
+            "Fly-Up-1080p"
+        ],
+        "_jd": "hoster/HighstreamTv.java:134-151"
+    },
+    "hoster:SendCm": {
+        "offlineRegexes": [">\\s*The file you were looking for doesn"],
+        "_jd": "hoster/SendCm.java:314-323"
+    },
+    "hoster:SendNow": {
+        "offlineRegexes": [">\\s*The file you were looking for doesn"],
+        "_jd": "hoster/SendNow.java:315-324"
+    },
+    "hoster:Streama2zCom": {
+        "offlineRegexes": [">\\s*Download disabled!"],
+        "_jd": "hoster/Streama2zCom.java:121-131"
+    },
+    "hoster:StreamhideCom": {
+        "offlineRegexes": [">\\s*Video temporarily not available"],
+        "_jd": "hoster/StreamhideCom.java:181-187"
+    },
+    "hoster:StreamvidNet": {
+        "offlineRegexes": ["class=\"not-found-text\""],
+        "_jd": "hoster/StreamvidNet.java:128-136"
+    },
+    "hoster:StreamwishCom": {
+        "offlineRegexes": [
+            "<div>\\s*This video has been locked watch or does not exist",
+            ">\\s*Video temporarily not available"
+        ],
+        "_jd": "hoster/StreamwishCom.java:259-264"
+    },
+    "hoster:SupervideoTv": {
+        "offlineRegexes": ["class=\"fake-signup\""],
+        "_jd": "hoster/SupervideoTv.java:177-183"
+    },
+    "hoster:TurbovidCo": {
+        "offlineRegexes": ["Video no available at the moment\\s*<"],
+        "_jd": "hoster/TurbovidCo.java:118-123"
+    },
+    "hoster:UpstreamTo": {
+        "offlineRegexes": ["/image-404\\.png\""],
+        "_jd": "hoster/UpstreamTo.java:131-137"
+    },
+    "hoster:VidmolyTo": {
+        "offlineRegexes": [
+            "/notice\\.php",
+            "<title>\\s*Video not found",
+            "<title>\\s*Please wait\\s*</title>"
+        ],
+        "_jd": "hoster/VidmolyTo.java:230-246"
+    },
+    "hoster:VidnestIo": {
+        "offlineRegexes": [
+            "(?=[\\s\\S]*>\\s*Download video)(?=[\\s\\S]*<title>Watch\\s*</title>)(?![\\s\\S]*/d/[a-z0-9]{12})"
+        ],
+        "_jd": "hoster/VidnestIo.java:126-132"
+    },
+    "hoster:VidozaNet": {
+        "offlineRegexes": [
+            "(?=[\\s\\S]*>\\s*Conversion stage\\s*:)(?=[\\s\\S]*<title>\\s*Watch\\s*</title>)",
+            "/embed-\\.html\"",
+            "Reason for deletion:"
+        ],
+        "_jd": "hoster/VidozaNet.java:121-131"
+    },
+    "hoster:VtubeTo": {
+        "offlineRegexes": [">\\s*File Not Found|The file expired", "/assets/bge2\\.jpg"],
+        "_jd": "hoster/VtubeTo.java:177-184"
+    },
+    "hoster:XxembedCom": {
+        "offlineRegexes": ["<h2>\\s*Download video</h2>"],
+        "_jd": "hoster/XxembedCom.java:130-138"
+    }
+}
