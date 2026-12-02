@@ -1,0 +1,394 @@
+{
+    "hoster:Al4aCom": {
+        "regexes": [
+            "'(?:file|video)'\\s*:\\s*'(http[^<>\"]*?)'",
+            "\\s+(?:file|url):\\s*[\"'](http[^<>\"]*?)[\"']",
+            "<source src=\"(https?://[^<>\"]*?)\" type=[\"']video/(?:mp4|flv)[\"']",
+            "property=\"og:video\" content=\"(http[^<>\"]*?)\"",
+            "var defFile = '(http[^<>\"']*?)';",
+            "var mobFile = '(http[^<>\"']*?)';"
+        ],
+        "_jd": "hoster/Al4aCom.java:127-138"
+    },
+    "hoster:BangbrosCom": {
+        "regexes": [
+            "var\\s*?videoLink\\s*?=\\s*?\\'(http[^<>\"\\']+)\\';",
+            "<source src=\"(?:https?:)?(//[^<>\"]+/trailerx/[^<>\"]+)\" type='video/mp4' />"
+        ],
+        "cookieLoginOnly": false,
+        "_jd": "hoster/BangbrosCom.java:118-133"
+    },
+    "hoster:BigholestubeCom": {
+        "offlineRegexes": [
+            "^(?![\\s\\S]*(?:id=\"(?:playerbox|Video_Player)\"|type=\"video/[^<>\"]+\" src=\"http))"
+        ],
+        "_jd": "hoster/BigholestubeCom.java:91-94"
+    },
+    "hoster:DirtyshipCom": {
+        "offlineRegexes": [
+            "^(?![\\s\\S]*(?:class=\"video_player\"|http[^<>\"]+\\.mp4))"
+        ],
+        "_jd": "hoster/DirtyshipCom.java:90-94"
+    },
+    "hoster:BiguzNet": {
+        "regexes": [
+            "<source src=\"(https?://[^<>\"]*?)\" type=(?:\"|')video/(?:mp4|flv)(?:\"|')"
+        ],
+        "_jd": "hoster/BiguzNet.java:125-125"
+    },
+    "hoster:CollectionofbestpornCom": {
+        "regexes": [
+            "<source src=(?:'|\")(https?://[^<>\"']*?)(?:'|\").*?res=(?:'|\")1080(?:'|\")",
+            "<source src=(?:'|\")(https?://[^<>\"']*?)(?:'|\").*?res=(?:'|\")720(?:'|\")",
+            "<source src=(?:'|\")(https?://[^<>\"']*?)(?:'|\").*?res=(?:'|\")540(?:'|\")",
+            "<source src=(?:'|\")(https?://[^<>\"']*?)(?:'|\").*?res=(?:'|\")360(?:'|\")",
+            "<source src=(?:'|\")(https?://[^<>\"']*?)(?:'|\").*?res=(?:'|\")240(?:'|\")",
+            "file:[\\t\\n\\r ]*?(?:'|\")(https?://[^<>\"']*?)(?:'|\"),[\\t\\n\\r ]+label:[\\t\\n\\r ]*?(?:'|\")HD(?:'|\")",
+            "file:[\\t\\n\\r ]*?(?:'|\")(https?://[^<>\"']*?)(?:'|\"),[\\t\\n\\r ]+label:[\\t\\n\\r ]*?(?:'|\")SD(?:'|\")",
+            "(https?://[a-z0-9.\\-]+/dl/[^<>\"&]*?)(?:&|'|\")"
+        ],
+        "_jd": "hoster/CollectionofbestpornCom.java:88-106"
+    },
+    "hoster:EfuktCom": {
+        "regexes": [
+            "<a href=\"(https?://[^\"]+\\.gif)\"[^>]*class=\"image_anchor anchored_item\"",
+            "source\\s*src=\"(https?[^<>\"]*?)\"\\s*type=\"video",
+            "(?:file|url):\\s*(?:\"|')(https?[^<>\"]*?)(?:\"|')"
+        ],
+        "_jd": "hoster/EfuktCom.java:118-122"
+    },
+    "hoster:FlyflvCom": {
+        "regexes": [
+            "\\'(?:file|video)\\'[\\t\\n\\r ]*?:[\\t\\n\\r ]*?\\'(http[^<>\"]*?)\\'",
+            "<source src=(?:'|\")([^<>'\"]*?)(?:'|\")",
+            "property=\"og:video\" content=\"(http[^<>\"]*?)\"",
+            "var fileUrl[\\t\\n\\r ]*?=[\\t\\n\\r ]*?\"(http[^<>\"\\']+)\""
+        ],
+        "_jd": "hoster/FlyflvCom.java:103-111"
+    },
+    "hoster:FreeFuckVidzCom": {
+        "regexes": [
+            "\"720p\",url:\"(http[^<>\"]*?)\"",
+            "\"720p\":\"(http[^<>\"]*?)\"",
+            "\"480p\",url:\"(http[^<>\"]*?)\"",
+            "\"480p\":\"(http[^<>\"]*?)\"",
+            "\"360p\",url:\"(http[^<>\"]*?)\"",
+            "\"360p\":\"(http[^<>\"]*?)\"",
+            "\"240p\",url:\"(http[^<>\"]*?)\"",
+            "\"240p\":\"(http[^<>\"]*?)\"",
+            "\"med\",url:\"(http[^<>\"]*?)\"",
+            "\"med\":\"(http[^<>\"]*?)\"",
+            "\"low\",url:\"(http[^<>\"]*?)\"",
+            "\"low\":\"(http[^<>\"]*?)\"",
+            "\"trailer\",url:\"(http[^<>\"]*?)\"",
+            "\"trailer\":\"(http[^<>\"]*?)\""
+        ],
+        "_jd": "hoster/FreeFuckVidzCom.java:95-101, 137-143"
+    },
+    "hoster:FuqerCom": {
+        "regexes": [
+            "<source src=[\"'](https?://[^<>\"']+)[\"'][^>]*type=[\"']video/mp4"
+        ],
+        "_jd": "hoster/FuqerCom.java:111-111"
+    },
+    "hoster:HdsexOrg": {
+        "regexes": [
+            "source src=\"(https?://[^\"]+)\"[^>]*type=\"application/x-mpegURL\""
+        ],
+        "_jd": "hoster/HdsexOrg.java:135-135"
+    },
+    "hoster:HotscopeTv": {
+        "regexes": [
+            "\"contentUrl\"\\s*:\\s*\"(http[^\"]+)"
+        ],
+        "_jd": "hoster/HotscopeTv.java:131-131"
+    },
+    "hoster:JavynowCom": {
+        "regexes": [
+            "<source src=(?:\"|')(https?://[^<>\"']*?)(?:\"|')[^>]*?type=(?:\"|')application/x-mpegURL(?:\"|')"
+        ],
+        "_jd": "hoster/JavynowCom.java:107-119"
+    },
+    "hoster:KamababaCom": {
+        "regexes": [
+            "<source src=(?:\"|')(https?://[^<>\"']*?)(?:\"|')[^>]*?type=(?:\"|')(?:video/)?(?:mp4|flv)(?:\"|')",
+            "itemprop=\"contentURL\"[^>]*content=\"(https?://[^<>\"]+)\""
+        ],
+        "offlineRegexes": [
+            "^(?![\\s\\S]*(?:schema\\.org/VideoObject|class=\"video-player\"))"
+        ],
+        "_jd": "hoster/KamababaCom.java:117-153"
+    },
+    "hoster:ManHubCom": {
+        "regexes": [
+            "\\'(?:file|video)\\'[\\t\\n\\r ]*?:[\\t\\n\\r ]*?\\'(http[^<>\"]*?)\\'",
+            "file:[\\t\\n\\r ]*?\"(http[^<>\"]*?)\"",
+            "<source src=\"(https?://[^<>\"]*?)\" type=\"video/(?:mp4|flv)\"",
+            "<source src=\"(https?://[^<>\"]*?)\" type=(?:\"|')video/(?:mp4|flv)(?:\"|')",
+            "var url = \"(https?://[^<>\"]*?)\";"
+        ],
+        "_jd": "hoster/ManHubCom.java:87-98"
+    },
+    "hoster:NaughtyamericaCom": {
+        "cookieLoginOnly": false,
+        "_jd": "hoster/NaughtyamericaCom.java:70-83"
+    },
+    "hoster:NaughtymachinimaCom": {
+        "regexes": [
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]+_2160p\\.mp4)\"",
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]+_1440p\\.mp4)\"",
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]+_1080p\\.mp4)\"",
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]+_720p\\.mp4)\"",
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]*/hd/[^\"]*\\.mp4)\"",
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]+_480p\\.mp4)\"",
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]+_360p\\.mp4)\"",
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]*/iphone/[^\"]*\\.mp4)\"",
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]+_240p\\.mp4)\"",
+            "src\\s*=\\s*\"([^\"]+/media/videos/[^\"]+\\.mp4)\""
+        ],
+        "_jd": "hoster/NaughtymachinimaCom.java:118-134"
+    },
+    "hoster:NubilefilmsCom": {
+        "regexes": [
+            "<video\\s*?id=\"tubeThumbVideo_\\d+\"(?:(?!</video>)[\\s\\S])*?<source src=\"((?:https?:)?//[^<>\"]*?)\"[^>]*?type=(?:\"|')video/(?:mp4|flv)(?:\"|')"
+        ],
+        "_jd": "hoster/NubilefilmsCom.java:97-99"
+    },
+    "hoster:PimpRollHostedTube": {
+        "regexes": [
+            "\"1080p\":\"(http[^<>\"]*?)\"",
+            "\"[a-z]+\":\"1080p\",\"url\":\"(http[^<>\"]*?)\"",
+            "\"720p\":\"(http[^<>\"]*?)\"",
+            "\"[a-z]+\":\"720p\",\"url\":\"(http[^<>\"]*?)\"",
+            "\"480p\":\"(http[^<>\"]*?)\"",
+            "\"[a-z]+\":\"480p\",\"url\":\"(http[^<>\"]*?)\"",
+            "\"360p\":\"(http[^<>\"]*?)\"",
+            "\"[a-z]+\":\"360p\",\"url\":\"(http[^<>\"]*?)\"",
+            "\"240p\":\"(http[^<>\"]*?)\"",
+            "\"[a-z]+\":\"240p\",\"url\":\"(http[^<>\"]*?)\"",
+            "\"(http://[a-z0-9\\-\\.]+(movies|media)\\.hostedtube\\.com/[^<>\"]*?)\""
+        ],
+        "_jd": "hoster/PimpRollHostedTube.java:183-196"
+    },
+    "hoster:PoopeegirlsCom": {
+        "regexes": [
+            "'(?:file|video)'[\\t\\n\\r ]*?:[\\t\\n\\r ]*?'(http[^<>\"]*?)'",
+            "(?:file|url):[\\t\\n\\r ]*?(?:\"|')(http[^<>\"]*?)(?:\"|')",
+            "<source src=\"(https?://[^<>\"]*?)\" type=(?:\"|')video/(?:mp4|flv)(?:\"|')",
+            "property=\"og:video\" content=\"(http[^<>\"]*?)\"",
+            "<video[^<>]*?id='video'[^<>]*?src='(http[^<>\"']+)'",
+            "(https?://cdn\\.poopeegirls\\.com/[^<>\"']+)"
+        ],
+        "_jd": "hoster/PoopeegirlsCom.java:78-94"
+    },
+    "hoster:PornCom": {
+        "regexes": [
+            "720p\",url:\"(https?:.*?)\"",
+            "480p\",url:\"(https?:.*?)\"",
+            "360p\",url:\"(https?:.*?)\"",
+            "240p\",url:\"(https?:.*?)\""
+        ],
+        "_jd": "hoster/PornCom.java:180-199"
+    },
+    "hoster:PornhdCom": {
+        "regexes": [
+            "(?:'|\")1080p(?:'|\")\\s*:\\s*(?:'|\")((https?|.?/)[^<>\"]*?)(?:'|\")",
+            "<source[^>]*src=\"([^\"]+)\"[^>]*label='1080p",
+            "(?:'|\")720p(?:'|\")\\s*:\\s*(?:'|\")((https?|.?/)[^<>\"]*?)(?:'|\")",
+            "<source[^>]*src=\"([^\"]+)\"[^>]*label='720p",
+            "(?:'|\")480p(?:'|\")\\s*:\\s*(?:'|\")((https?|.?/)[^<>\"]*?)(?:'|\")",
+            "<source[^>]*src=\"([^\"]+)\"[^>]*label='480p",
+            "(?:'|\")360p(?:'|\")\\s*:\\s*(?:'|\")((https?|.?/)[^<>\"]*?)(?:'|\")",
+            "<source[^>]*src=\"([^\"]+)\"[^>]*label='360p",
+            "(?:'|\")240p(?:'|\")\\s*:\\s*(?:'|\")((https?|.?/)[^<>\"]*?)(?:'|\")",
+            "<source[^>]*src=\"([^\"]+)\"[^>]*label='240p"
+        ],
+        "_jd": "hoster/PornhdCom.java:124-135"
+    },
+    "hoster:PornHostCom": {
+        "regexes": [
+            "\"(https?://cdn\\d+\\.dl\\.pornhost\\.com/[^<>\"]*?)\"",
+            "file: \"(.*?)\"",
+            "class=\"download button\" target=\"blank\" href=\"(https[^<>\"]+)",
+            "<source src=\"(http[^<>\"]+)\" type=\"video/mp4\">"
+        ],
+        "offlineRegexes": [
+            "gallery not found",
+            "You will be redirected to",
+            "^(?![\\s\\S]*class=\"report button\")"
+        ],
+        "_jd": "hoster/PornHostCom.java:116-198"
+    },
+    "hoster:PornoneCom": {
+        "regexes": [
+            "flashvars\\.videoUrlHD2\\s*=\\s*\"(https?://[^<>\"]*?)\"",
+            "flashvars\\.videoUrlMedium2\\s*=\\s*\"(https?://[^<>\"]*?)\"",
+            "flashvars\\.videoUrlLow2\\s*=\\s*\"(https?://[^<>\"]*?)\"",
+            "flashvars\\.videoUrlHD\\s*=\\s*\"(https?://[^<>\"]*?)\"",
+            "flashvars\\.videoUrlMedium\\s*=\\s*\"(https?://[^<>\"]*?)\"",
+            "flashvars\\.videoUrlLow\\s*=\\s*\"(https?://[^<>\"]*?)\"",
+            "flashvars\\.downloadUrl\\s*=\\s*\"(https?://[^<>\"]*?)\"",
+            "<source src=\"(http[^\"]+)\""
+        ],
+        "offlineRegexes": [
+            "This video (?:is|has been) deleted"
+        ],
+        "_jd": "hoster/PornoneCom.java:118-172"
+    },
+    "hoster:PornosCc": {
+        "regexes": [
+            "\"contentUrl\"\\s*:\\s*\"(https?://[^\"]+\\.mp4)\""
+        ],
+        "_jd": "hoster/PornosCc.java:110-110"
+    },
+    "hoster:RealGfPornCom": {
+        "regexes": [
+            "<source src='(.*?)'",
+            "\\(\\'file\\',\\'(https?://.*?)\\'\\)",
+            "\\'(https?://media\\d+\\.realgfporn\\.com/videos/.*?)\\'",
+            "\\&file=(https?://(www\\.)realgfporn\\.com/videos/.*?)\\&height=",
+            "<param name=\"filename\" value=\"(https?://.*?)\"",
+            "file\\s*:\\s*(?:\"|')?(https?://[^\"'<>\\s]+)"
+        ],
+        "offlineRegexes": [
+            "<title>Free Amateur and Homemade Porn Videos  \\– Real Girlfriend Porn</title>",
+            "class=\"deleted\""
+        ],
+        "_jd": "hoster/RealGfPornCom.java:83-148"
+    },
+    "hoster:ShesFreakyCom": {
+        "regexes": [
+            "url: escape\\(\\'(https?://[^<>\"]*?)\\'\\)",
+            "<source src=\"(.*?)\""
+        ],
+        "_jd": "hoster/ShesFreakyCom.java:133-136"
+    },
+    "hoster:SuperpornCom": {
+        "regexes": [
+            "<source src=\"(https?://[^\"]+)\" type=\"video/mp4\">"
+        ],
+        "_jd": "hoster/SuperpornCom.java:152-175"
+    },
+    "hoster:ServePornCom": {
+        "regexes": [
+            "url\\s*:\\s*'(https?://[^/]+/[^<>\"']*?\\.(?:flv|mp4)\\?key=[^<>\"/]*?)'",
+            "url\\s*:\\s*'(https?://cdn[^/]+/[^<>\"']*?\\.(?:flv|mp4)[^<>\"/]*?)'",
+            "src\\s*=\\s*\"([^\"]*?//cdn[^\"]+)\""
+        ],
+        "offlineRegexes": [
+            "<source\\s*src\\s*=\\s*\"https?:///videos/"
+        ],
+        "_jd": "hoster/ServePornCom.java:77-93"
+    },
+    "hoster:SexCakeCom": {
+        "regexes": [
+            "source src=\"([^\"]+)\"[^>]*type=\"video/mp4\""
+        ],
+        "_jd": "hoster/SexCakeCom.java:127-127"
+    },
+    "hoster:SexbotCom": {
+        "regexes": [
+            "\"contentUrl\"\\s*:\\s*\"(http[^\"]+)\""
+        ],
+        "_jd": "hoster/SexbotCom.java:150-150"
+    },
+    "hoster:TokyomotionNet": {
+        "regexes": [
+            "<source src=\"(https?://[^<>\"]*?/hd/[^<>\"]*?)\"[^>]*?type=(?:\"|')video/(?:mp4|flv)(?:\"|')",
+            "^[\\s\\S]*<source src=\"(https?://[^<>\"]*?)\"[^>]*?type=(?:\"|')video/(?:mp4|flv)(?:\"|')"
+        ],
+        "_jd": "hoster/TokyomotionNet.java:179-188"
+    },
+    "hoster:TrannytubeTv": {
+        "regexes": [
+            "'(?:file|video)'[\\t\\n\\r ]*?:[\\t\\n\\r ]*?'(http[^<>\"]*?)'",
+            "(?:file|url):[\\t\\n\\r ]*?(?:\"|')(http[^<>\"]*?)(?:\"|')",
+            "<source src=\"(https?://[^<>\"]*?)\"[^<]*type=(?:\"|')video/(?:mp4|flv)(?:\"|')",
+            "\"(https?://[a-z0-9]+\\.trannytube\\.tv/video\\d+/f/[^<>\"]+)"
+        ],
+        "_jd": "hoster/TrannytubeTv.java:114-122"
+    },
+    "hoster:UnknownPornScript1": {
+        "regexes": [
+            "clip: \\{(?:(?!\\},)[^\\r\\n])*?url: '(http[^<>\"']*?)'",
+            "(?:\"|')(?:file|url)(?:\"|'):[\\t\\n\\r ]*?(?:\"|')(http[^<>\"]*?\\.(?:mp4|flv))(?:\"|')",
+            "<source src=\"(http[^<>\"]*?)\""
+        ],
+        "offlineRegexes": [
+            ">\\s*We're sorry, the content titled",
+            "class=\"player\"[^>]*>\\s*Deleted\\s*</div>"
+        ],
+        "_jd": "hoster/UnknownPornScript1.java:124-170"
+    },
+    "hoster:VidearnCom": {
+        "regexes": [
+            "config-final-url=\"(http[^<>\"]*?)\"",
+            "file\\s*:\\s*['\"](http.*?)['\"]",
+            "<source src=\"(.*?)\""
+        ],
+        "offlineRegexes": [
+            "^(?![\\s\\S]*property=\"og:title\" content=\"[^<>\"]*?\")"
+        ],
+        "_jd": "hoster/VidearnCom.java:84-107"
+    },
+    "hoster:ThisAVCom": {
+        "regexes": [
+            "<source src=\"([^\"]+)\"[^>]+label=('|\")HD\\2",
+            "<source src=\"([^\"]+)\"[^>]+label=('|\")SD\\2",
+            "<source src=\"([^\"]+)\"[^>]+dash\\+xml",
+            "source\\s*=\\s*'(http[^<>\"']+)'"
+        ],
+        "_jd": "hoster/ThisAVCom.java:86-125"
+    },
+    "hoster:VivudCom": {
+        "regexes": [
+            "[\"']2160p?[\"']\\s*:\\s*[\"'](https?://(?:(?!m3u8)[^\"'<>])+)[\"']",
+            "[\"']1440p?[\"']\\s*:\\s*[\"'](https?://(?:(?!m3u8)[^\"'<>])+)[\"']",
+            "[\"']1080p?[\"']\\s*:\\s*[\"'](https?://(?:(?!m3u8)[^\"'<>])+)[\"']",
+            "[\"']720p?[\"']\\s*:\\s*[\"'](https?://(?:(?!m3u8)[^\"'<>])+)[\"']",
+            "[\"']480p?[\"']\\s*:\\s*[\"'](https?://(?:(?!m3u8)[^\"'<>])+)[\"']",
+            "[\"']360p?[\"']\\s*:\\s*[\"'](https?://(?:(?!m3u8)[^\"'<>])+)[\"']",
+            "[\"']240p?[\"']\\s*:\\s*[\"'](https?://(?:(?!m3u8)[^\"'<>])+)[\"']",
+            "'(?:file|video)'\\s*:\\s*'(http[^<>\"]*?)'",
+            "(?:file|url):\\s*[\"'](http[^<>\"]*?)[\"']",
+            "<source src=\"(https?://[^<>\"]*?)\" type=[\"']video/(?:mp4|flv)[\"']",
+            "property=\"og:video\" content=\"(http[^<>\"]*?)\""
+        ],
+        "_jd": "hoster/VivudCom.java:84-126"
+    },
+    "hoster:WickedsickTv": {
+        "regexes": [
+            "<source src=(?:\"|')(https?://[^<>\"']*?)(?:\"|')[^>]*?type=(?:\"|')(?:video/)?(?:mp4|flv)(?:\"|')"
+        ],
+        "_jd": "hoster/WickedsickTv.java:86-87"
+    },
+    "hoster:XChinaCo": {
+        "regexes": [
+            "var hlsUrl = \"(https?://[^\"]+)\";",
+            "src:\\s*'(http[^']+)"
+        ],
+        "_jd": "hoster/XChinaCo.java:126-128"
+    },
+    "hoster:XXXAPornCom": {
+        "regexes": [
+            "\\('flashvars','file=(http://[^<>\"]*?)'\\)",
+            "<source src=\"(http[^<>\"]+)\" type='video/"
+        ],
+        "_jd": "hoster/XXXAPornCom.java:87-99"
+    },
+    "hoster:XyouCom": {
+        "regexes": [
+            "'(?:file|video)'\\s*:\\s*'(http[^<>\"]*?)'",
+            "(?:file|url):\\s*[\"'](http[^<>\"]*?)[\"']",
+            "<source src=\"(https?://[^<>\"]*?)\" type=[\"']video/(?:mp4|flv)[\"']",
+            "property=\"og:video\" content=\"(http[^<>\"]*?)\""
+        ],
+        "_jd": "hoster/XyouCom.java:99-105"
+    },
+    "hoster:YourporntubeCom": {
+        "regexes": [
+            "<source src=\"(https?://[^\"]+)\" type=.video/mp4."
+        ],
+        "_jd": "hoster/YourporntubeCom.java:203-205"
+    }
+}

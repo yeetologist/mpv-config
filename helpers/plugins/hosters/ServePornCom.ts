@@ -1,11 +1,6 @@
 /**
- * ServePornCom resolver (7 domains).
- * Port of JDownloader's hoster/ServePornCom.java:
- * Extracts direct MP4/HLS stream or embedded player iframe.
+ * ServePornCom (7 domains) resolver. Port of JDownloader's hoster/ServePornCom.java: the player config `url : '...mp4?key='` (spec override in helpers/spec_overrides/adult_video.json) is read by the jd_video_spec engine.
  */
-import { resolveGenericMedia } from '../../engines/generic_media.ts';
-import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+// JD-SYNC: hoster/ServePornCom.java:77, 88-93
 
-export async function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveGenericMedia(ctx, { allowPlaywright: true });
-}
+export { resolve } from '../../engines/jd_video_spec.ts';

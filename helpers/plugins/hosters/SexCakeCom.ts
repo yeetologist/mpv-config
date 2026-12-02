@@ -1,11 +1,6 @@
 /**
- * SexCakeCom resolver (11 domains).
- * Port of JDownloader's hoster/SexCakeCom.java:
- * Extracts direct MP4/HLS stream or embedded player iframe.
+ * SexCakeCom (11 domains) resolver. Port of JDownloader's hoster/SexCakeCom.java: the first `<source src=... type="video/mp4">` (spec override in helpers/spec_overrides/adult_video.json) is read by the jd_video_spec engine.
  */
-import { resolveGenericMedia } from '../../engines/generic_media.ts';
-import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+// JD-SYNC: hoster/SexCakeCom.java:124-127
 
-export async function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveGenericMedia(ctx, { allowPlaywright: true });
-}
+export { resolve } from '../../engines/jd_video_spec.ts';
