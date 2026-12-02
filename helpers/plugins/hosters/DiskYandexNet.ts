@@ -6,8 +6,13 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
+/** JD-SYNC: hoster/DiskYandexNet.java:193 - APIV1_BASE = https://cloud-api.yandex.com/v1. */
+export function buildYandexDownloadUrl(publicUrl: string): string {
+    return `https://cloud-api.yandex.com/v1/disk/public/resources/download?public_key=${encodeURIComponent(publicUrl)}`;
+}
+
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
-    const apiUrl = `https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=${encodeURIComponent(ctx.url)}`;
+    const apiUrl = buildYandexDownloadUrl(ctx.url);
     const resp = await fetchWithTimeout(apiUrl, {
         jar: ctx.jar,
         headers: { 'User-Agent': DEFAULT_USER_AGENT, Accept: 'application/json' },

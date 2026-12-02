@@ -8,8 +8,15 @@ import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
+/** JD-SYNC: hoster/BysejikuarCom.java:123-125 - API host is fixed (not the link host). */
+export const BYSE_API_BASE = 'https://bysejikuar.com/api';
+
+export function extractByseFid(rawUrl: string): string | null {
+    return /\/(?:dl|d|e|download)\/([A-Za-z0-9]{8,20})/.exec(rawUrl)?.[1] ?? null;
+}
+
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
-    const fidM = /\/(?:dl|d|e|download)\/([A-Za-z0-9]{8,20})/.exec(ctx.url);
+    const fidM = extractByseFid(ctx.url);
     const origin = new URL(ctx.url).origin;
     const headers: Record<string, string> = {
         'User-Agent': DEFAULT_USER_AGENT,
@@ -36,8 +43,8 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
 
     // 2. Byse downloads API
-    const fid = fidM[1];
-    const apiBase = `${origin}/api`;
+    const fid = fidM;
+    const apiBase = BYSE_API_BASE;
     const dlResp = await fetchWithTimeout(`${apiBase}/videos/${fid}/downloads`, {
         jar: ctx.jar,
         headers,
@@ -96,7 +103,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     return {
         success: true,
-        url: `${origin}/api/videos/stream/${authJson.token}`,
+        url: `${apiBase}/videos/stream/${authJson.token}`,
         referer: ctx.url,
         headers: { Referer: ctx.url },
     };

@@ -8,12 +8,17 @@ import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { unpackAllPackers } from '../../lib/unpack.ts';
 
+/* JD-SYNC: hoster/KwikCx.java:108 - `/e/` embeds are fetched as `/f/`. */
+export function kwikPageUrl(rawUrl: string): string {
+    return rawUrl.replace('/e/', '/f/');
+}
+
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const fidM = /\/(?:f|e|d)\/([A-Za-z0-9]+)/.exec(ctx.url);
     const origin = new URL(ctx.url).origin;
     const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT, Referer: `${origin}/` };
 
-    const resp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers, timeoutMs: 15000 });
+    const resp = await fetchWithTimeout(kwikPageUrl(ctx.url), { jar: ctx.jar, headers, timeoutMs: 15000 });
     if (resp.status === 404) {
         return { success: false, error: 'KwikCx: video not found (HTTP 404)' };
     }

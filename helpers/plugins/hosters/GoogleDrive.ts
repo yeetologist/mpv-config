@@ -17,6 +17,12 @@ export function extractGDriveFileId(rawUrl: string): string | null {
     return null;
 }
 
+/** JD-SYNC: hoster/GoogleDrive.java:1101-1104 - `resourcekey` must be forwarded for key-shared files. */
+export function extractGDriveResourceKey(rawUrl: string): string | null {
+    const m = /[?&]resourcekey=([A-Za-z0-9_-]+)/.exec(rawUrl);
+    return m ? m[1] : null;
+}
+
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const fileId = extractGDriveFileId(ctx.url);
     if (!fileId) {
@@ -24,7 +30,9 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
 
     const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
-    const dlUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t`;
+    const resourceKey = extractGDriveResourceKey(ctx.url);
+    const keyParam = resourceKey ? `&resourcekey=${encodeURIComponent(resourceKey)}` : '';
+    const dlUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t${keyParam}`;
 
     // Probe with HEAD/manual redirect to detect HTML confirm/quota pages vs direct stream
     const probe = await fetchWithTimeout(dlUrl, {

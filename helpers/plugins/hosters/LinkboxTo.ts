@@ -17,18 +17,26 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'LinkboxTo: unable to extract itemId from URL' };
     }
 
-    const resp = await fetchWithTimeout(
-        `https://www.linkbox.to/api/file/detail?itemId=${encodeURIComponent(itemId)}&needUser=1&needTpInfo=1&lan=en`,
-        {
-            jar: ctx.jar,
-            headers: {
-                'User-Agent': DEFAULT_USER_AGENT,
-                Accept: 'application/json',
-                Referer: 'https://www.linkbox.to/',
-            },
-            timeoutMs: 15000,
+    /* JD-SYNC: hoster/LinkboxTo.java:180-185 - API base is `https://www.<host>/api` + platform/pf/lan query. */
+    const apiHost = new URL(ctx.url).hostname.toLowerCase().replace(/^www\./, '');
+    const query = new URLSearchParams({
+        platform: 'web',
+        pf: 'web',
+        lan: 'en',
+        itemId,
+        needUser: '1',
+        needTpInfo: '1',
+        token: '',
+    });
+    const resp = await fetchWithTimeout(`https://www.${apiHost}/api/file/detail?${query.toString()}`, {
+        jar: ctx.jar,
+        headers: {
+            'User-Agent': DEFAULT_USER_AGENT,
+            Accept: 'application/json, text/plain, */*',
+            Referer: `https://www.linkbox.cloud/f-detail/${itemId}`,
         },
-    );
+        timeoutMs: 15000,
+    });
     if (!resp.ok) {
         return { success: false, error: `LinkboxTo: API HTTP ${resp.status}` };
     }

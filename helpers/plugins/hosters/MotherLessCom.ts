@@ -7,9 +7,21 @@ import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
+/**
+ * JD-SYNC: hoster/MotherLessCom.java:515-532 - try `addVariable('file', ...mp4)`, then
+ * `motherlessmedia.com/...-720p.mp4`, then `__fileurl`, then JSON `file`.
+ */
 export function parseMotherlessHtml(html: string): string | null {
-    const m = /__fileurl\s*=\s*['"](https?:\/\/[^"'<>]+)['"]/.exec(html);
-    return m ? m[1] : null;
+    const addVarM = /addVariable\(\s*'file'\s*,\s*'(https?:\/\/[^']*?\.(?:flv|mp4))'/i.exec(html);
+    if (addVarM) return addVarM[1];
+    const hdM = /(https?:\/\/[^/]+\.motherlessmedia\.com\/[^<>"]*?-720p\.(?:flv|mp4))"/i.exec(html);
+    if (hdM) return hdM[1];
+    const mediaM = /(https?:\/\/[^/]+\.motherlessmedia\.com\/[^<>"]*?\.(?:flv|mp4))"/i.exec(html);
+    if (mediaM) return mediaM[1];
+    const fileurlM = /__fileurl\s*=\s*['"](https?:\/\/[^"'<>]+)['"]/i.exec(html);
+    if (fileurlM) return fileurlM[1];
+    const jsonM = /"file"\s*:\s*"(https?:\/\/[^"]+)"/i.exec(html);
+    return jsonM ? jsonM[1] : null;
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
