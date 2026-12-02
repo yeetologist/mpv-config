@@ -36,6 +36,8 @@ export interface PluginSpec {
     cookieLoginOnly?: boolean;
     hasCaptcha?: boolean;
     isAudio?: boolean;
+    /** JD source citation for hand-verified overrides, e.g. "hoster/FooCom.java:120-180". */
+    _jd?: string;
 }
 
 export interface PluginCatalogEntry {

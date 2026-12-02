@@ -2,7 +2,7 @@
  * Lazy-cached loader and runtime helpers for Java-extracted per-plugin specs
  * (`helpers/generated/jd_plugin_specs.json`).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { unescapeHtml } from './html.ts';
 import type { PluginSpec } from './plugin_types.ts';
@@ -22,8 +22,25 @@ export function loadPluginSpecs(specsPath?: string): Record<string, PluginSpec> 
         return {};
     }
     const parsed = JSON.parse(readFileSync(p, 'utf8')) as Record<string, PluginSpec>;
-    if (!specsPath) cachedSpecs = parsed;
+    if (!specsPath) {
+        applySpecOverrides(parsed, join(dirname(import.meta.path), '..', 'spec_overrides'));
+        cachedSpecs = parsed;
+    }
     return parsed;
+}
+
+/**
+ * Hand-verified fixes from `helpers/spec_overrides/*.json` (same `kind:Id` keys) survive
+ * `jd_sync --build-catalog`; each override field replaces the generated field.
+ */
+export function applySpecOverrides(specs: Record<string, PluginSpec>, dir: string): void {
+    if (!existsSync(dir)) return;
+    for (const f of readdirSync(dir)
+        .filter((n) => n.endsWith('.json'))
+        .sort()) {
+        const overrides = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Record<string, PluginSpec>;
+        for (const [key, o] of Object.entries(overrides)) specs[key] = { ...specs[key], ...o };
+    }
 }
 
 export function getPluginSpec(kind: 'hoster' | 'decrypter', id: string): PluginSpec {
