@@ -1,0 +1,116 @@
+{
+    "decrypter:AnimeUltimeNetCrawler": {
+        "regexes": ["(/info-0-1/\\d+/[\\w-]+)"],
+        "_jd": "decrypter/AnimeUltimeNetCrawler.java:84-92"
+    },
+    "decrypter:AvxHmeWCrawler": {
+        "regexes": [
+            "(?:https?://[^/\"'\\s]+)?/go/(?:[a-f0-9]{32}/\\d+/?|[A-Za-z0-9\\-_:%]+/?|\\d+/[^\"]+)",
+            "(?:https?://[^/\"'\\s]+)?/(?:ebooks|music|software|video|magazines|newspapers|games|graphics|misc|hraphile|comics|audiobooks|girls|tvseries|anime|sheet_music|musik|fernsehserie|zeitschriften|zeitungen|grafik|madchen|horbucher)/(?!facet/)[^\"'\\s<]+"
+        ],
+        "jsonKeys": [],
+        "usesHttpLinks": false,
+        "_jd": "decrypter/AvxHmeWCrawler.java:118-123"
+    },
+    "decrypter:CamvaultXyzCrawler": {
+        "regexes": ["<source src=\"(https?://[^\"]+)\""],
+        "offlineRegexes": [">\\s*The video you have tried to access does no"],
+        "_jd": "decrypter/CamvaultXyzCrawler.java:96-145"
+    },
+    "decrypter:DoodstreamComFolder": {
+        "regexes": ["href=\"(https?://[^\"]+/(?:e|d)/[a-z0-9]{8,})\""],
+        "_jd": "decrypter/DoodstreamComFolder.java:95-108"
+    },
+    "decrypter:EromeComCrawler": {
+        "regexes": [
+            "class=\"img\" data-src=\"(https?://[^\"]+)\"",
+            "<source src=\"(https?://[^\"]+)\" type='video/mp4'"
+        ],
+        "_jd": "decrypter/EromeComCrawler.java:133-134"
+    },
+    "hoster:ChThnhInfo": {
+        "regexes": [
+            "<p><a href=\"(/[^\"]+)",
+            "<p><a href=\"(/animeDownload/.+/download/\\d+/[^\"]+)",
+            "\"(/animeOST/download/[^<>\"]*?)\""
+        ],
+        "offlineRegexes": ["(This video does not exist|>Removed due to licensed<)"],
+        "_jd": "hoster/ChThnhInfo.java:59-79"
+    },
+    "hoster:ClipHunterCom": {
+        "regexes": [],
+        "jsonKeys": ["url"],
+        "_jd": "hoster/ClipHunterCom.java:163-234"
+    },
+    "hoster:FourSyncCom": {
+        "regexes": ["\"(https?://[a-z0-9]+\\.4sync\\.com/download/[^<>\"]*?)\""],
+        "offlineRegexes": [">4Sync \\- Page not found<|>The webpage you've requested wasn't found"],
+        "_jd": "hoster/FourSyncCom.java:95"
+    },
+    "decrypter:FrancetelevisionsFrCrawler": {
+        "regexes": ["<iframe[^<]*data-src=\"([^\"]+)"],
+        "jsonKeys": [],
+        "_jd": "decrypter/FrancetelevisionsFrCrawler.java:86-97"
+    },
+    "decrypter:GermanTVChannelMediathek": {
+        "jsonKeys": ["contentUrl"],
+        "_jd": "decrypter/GermanTVChannelMediathek.java:39-45"
+    },
+    "decrypter:HentaiAnimestigmaComCrawler": {
+        "regexes": [
+            "<iframe src=\"([^\"]+)\" frameborder=\"0\" scrolling=\"no\"",
+            "<source src=\"([^\"]+)\" type=\"video/mp4\">"
+        ],
+        "_jd": "decrypter/HentaiAnimestigmaComCrawler.java:86-131"
+    },
+    "decrypter:HentaiDudeComCrawler": {
+        "regexes": ["(https?://(?:www\\.)?hentaidude\\.com/(?!page/)[^\"'<>\\s]*(?:[0-9]+|ova)/)"],
+        "offlineRegexes": [">\\s*404 - Sorry, nothing found"],
+        "usesHttpLinks": false,
+        "_jd": "decrypter/HentaiDudeComCrawler.java:91-115"
+    },
+    "decrypter:HornOxeComCrawler": {
+        "regexes": [
+            "(?:file\":|src\\s*=\\s*)\"(https?://videos\\.hornoxe\\.com/[^\"]+)\"",
+            "\\'(https?://gifdumps\\.hornoxe\\.com/gifdump[^<>\"]*?)\\'",
+            "\"(https?://(www\\.)?hornoxe\\.com/wp\\-content/picdumps/[^<>\"]*?)\"",
+            "\"(https?://(www\\.)hornoxe\\.com/wp\\-content/uploads[^<>\"]+)\""
+        ],
+        "_jd": "decrypter/HornOxeComCrawler.java:75-91"
+    },
+    "decrypter:MegaDpUaFolder": {
+        "regexes": ["class=\"hidden-link\"[^>]*data-link=\"(https?://[^<>\"]+)\""],
+        "_jd": "decrypter/MegaDpUaFolder.java:100-129"
+    },
+    "decrypter:NaughtyamericaComCrawler": {
+        "regexes": [
+            "Redirecting to <a\\s*href\\s*=\\s*\"(https?://[^<>\"]+)\"\\s*>",
+            "playVideoStream\\([^\\)]*'(https?://[^<>\"\\']+)",
+            "<source src=\"(https?://[^\"]+)\"[^>]*type=\"video/mp4\"",
+            "var video_file = \"(https?://[^\"]+)\"",
+            "<source[^<]*src=\"(https?://[^\"]+)\"[^<]*type=\"video/mp4\""
+        ],
+        "_jd": "decrypter/NaughtyamericaComCrawler.java:106-158"
+    },
+    "hoster:TwoSharedCom": {
+        "regexes": [
+            "[\"'](http://[0-9a-z]+\\.2shared\\.com/download/[^/\"']+/[^\"']*?\\?tsid=[\\w\\-]+)[\"']",
+            "<div style=\"display:none\" id=\"\\w+\">(.*?)</div>",
+            "window\\.location ='(.*?)';"
+        ],
+        "offlineRegexes": [
+            "The file link that you requested is not valid",
+            "var msg = \\\\'",
+            "<a href=\"/linkerror.jsp\" target=\"_blank\" id=\"dlBtn\"><img src=\"/images/butDownload\\.gif\""
+        ],
+        "_jd": "hoster/TwoSharedCom.java:58-142"
+    },
+    "hoster:VideoGoogle": {
+        "regexes": [
+            "videoUrl\\\\x3d(http://.*?\\.googlevideo\\.com/videoplayback.*?)\\\\x26thumbnailUrl",
+            "<media:content url=\"(http://[a-z0-9\\.]+\\.googlevideo\\.com/[^<>\"]*?)\""
+        ],
+        "offlineRegexes": [],
+        "_jd": "hoster/VideoGoogle.java:80-93"
+    }
+}
