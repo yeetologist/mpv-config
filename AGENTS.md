@@ -2,7 +2,7 @@
 
 Rules, invariants, and verification commands for AI agents and contributors.
 
-> **PUBLIC REPOSITORY (`yeetologist/mpv-config`, branch `master`)**
+> **PUBLIC REPOSITORY (`yeetologist/mpv-config`, branch `main`)**
 > Never commit personal paths (`C:\Users\...`), API keys, cookies, tokens, passwords, or `testing_links.txt`. Check `git status` before committing.
 
 ## Architecture
