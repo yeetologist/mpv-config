@@ -142,6 +142,13 @@ local function handle_error(label, path, data, res, osd_duration)
     end
 end
 
+-- JD resolvers never disable ytdl before success, so mpv's ytdl_hook on_load_fail still runs after this.
+local function jd_fail(label, path, data, res)
+    if data and data.password_required then return handle_error(label, path, data, res, 4) end
+    mp.msg.warn(label .. " Resolver: " .. tostring((data and data.error) or (res and res.stderr) or "failed") .. " -> yt-dlp fallback")
+    mp.osd_message("⚠ " .. label .. " failed, trying yt-dlp...", 3)
+end
+
 -- =============================================================================
 -- SHARED HELPERS (Gofile token cache, Pixeldrain, domain tables)
 -- =============================================================================
@@ -346,7 +353,7 @@ mp.add_hook("on_load", 5, function()
             return
         end
     end
-    handle_error(label, path, data, res, 4)
+    if jd_crawler_id then jd_fail(label, path, data, res) else handle_error(label, path, data, res, 4) end
 end)
 
 -- =============================================================================
@@ -754,7 +761,7 @@ mp.add_hook("on_load", 10, function()
             if data.name and data.name ~= "" then mp.set_property("force-media-title", data.name) end
             mp.osd_message("▶ " .. jd_plugin_id .. ": " .. (data.name or "Streaming"), 2)
         else
-            handle_error(jd_plugin_id, path, data, res, 4)
+            jd_fail(jd_plugin_id, path, data, res)
         end
         return
     end
