@@ -35,46 +35,46 @@ async function runSite(site: SiteKey, rest: string[]): Promise<number> {
     let result: unknown;
     switch (site) {
         case 'alldebrid':
-            result = await (await import('./alldebrid_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/alldebrid.ts')).cli(arg1);
             break;
         case 'bunkr':
-            result = await (await import('./bunkr_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/bunkr.ts')).cli(arg1);
             break;
         case 'cyberdrop':
-            result = await (await import('./cyberdrop_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/cyberdrop.ts')).cli(arg1);
             break;
         case 'cyberfile':
-            result = await (await import('./cyberfile_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/cyberfile.ts')).cli(arg1);
             break;
         case 'dood':
-            result = await (await import('./dood_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/dood.ts')).cli(arg1);
             break;
         case 'fileditch':
-            result = await (await import('./fileditch_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/fileditch.ts')).cli(arg1);
             break;
         case 'filester':
-            result = await (await import('./filester_resolver.ts')).cli(arg1, arg2);
+            result = await (await import('./resolvers/filester.ts')).cli(arg1, arg2);
             break;
         case 'folder':
-            result = await (await import('./folder_resolver.ts')).cli(arg1, arg2);
+            result = await (await import('./resolvers/folder.ts')).cli(arg1, arg2);
             break;
         case 'gofile':
-            result = await (await import('./gofile_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/gofile.ts')).cli(arg1);
             break;
         case 'lulustream':
-            result = await (await import('./lulustream_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/lulustream.ts')).cli(arg1);
             break;
         case 'mydaddy':
-            result = await (await import('./mydaddy_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/mydaddy.ts')).cli(arg1);
             break;
         case 'ppv':
-            result = await (await import('./ppv_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/ppv.ts')).cli(arg1);
             break;
         case 'timstreams':
-            result = await (await import('./timstreams_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/timstreams.ts')).cli(arg1);
             break;
         case 'turbocr':
-            result = await (await import('./turbocr_resolver.ts')).cli(arg1);
+            result = await (await import('./resolvers/turbocr.ts')).cli(arg1);
             break;
     }
     console.log(JSON.stringify(result));
@@ -116,12 +116,12 @@ async function main(argv: string[]): Promise<number> {
         return 0;
     }
     if (argv[0] === '--ppv-proxy') {
-        const { runProxy } = await import('./ppv_resolver.ts');
+        const { runProxy } = await import('./resolvers/ppv.ts');
         runProxy(Number.parseInt(argv[1], 10), argv[2], argv[3] || '');
         return 0;
     }
     if (argv[0] === '--timstreams-proxy') {
-        const { runProxy } = await import('./timstreams_resolver.ts');
+        const { runProxy } = await import('./resolvers/timstreams.ts');
         runProxy(Number.parseInt(argv[1], 10), argv[2], argv[3] || '');
         return 0;
     }
@@ -143,7 +143,7 @@ async function main(argv: string[]): Promise<number> {
     }
     if (argv[0] === '--refresh-ad-hosts') {
         const { dirname } = await import('node:path');
-        const { refreshAllDebridHostsCache } = await import('./alldebrid_resolver.ts');
+        const { refreshAllDebridHostsCache } = await import('./resolvers/alldebrid.ts');
         const mpvDir = dirname(dirname(import.meta.path));
         const force = argv.includes('--force');
         const res = await refreshAllDebridHostsCache(mpvDir, force);

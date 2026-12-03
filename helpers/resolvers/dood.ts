@@ -6,9 +6,9 @@
  * 3. GET pass_md5 with X-Requested-With: XMLHttpRequest + Referer -> CDN base URL
  * 4. dllink = base + '?token=' + token + '&expiry=' + Date.now()
  */
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { unescapeHtml } from './lib/html.ts';
-import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { unescapeHtml } from '../lib/html.ts';
+import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 // >>> JD-SYNC: dood (generated from hoster/DoodstreamCom.java; run helpers/jd_sync.ts --apply)
 export const SUPPORTED_DOMAINS = new Set([

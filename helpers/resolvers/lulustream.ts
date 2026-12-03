@@ -5,9 +5,9 @@
  * MP4 or AES-128 HLS stream URL. Omits Accept-Language header intentionally because
  * its presence causes the CDN to reject the minted HLS token with HTTP 403.
  */
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { unescapeHtml } from './lib/html.ts';
-import { DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { unescapeHtml } from '../lib/html.ts';
+import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 const MAIN_DOMAIN = 'lulustream.com';
 

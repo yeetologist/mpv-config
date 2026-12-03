@@ -4,8 +4,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 const PASSWORD_FORM_RE = /<form[^>]*>(?:(?!<\/form>)[\s\S])*?>\s*(?:Access\s*Folder|Folder\s*password)\s*</i;
 

@@ -4,10 +4,10 @@
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import './lib/env.ts';
-import { isReservedDomain, isValidDomain } from './jd_catalog_builder.ts';
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { fetchWithTimeout } from './lib/http.ts';
+import '../lib/env.ts';
+import { isReservedDomain, isValidDomain } from '../jd_catalog_builder.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { fetchWithTimeout } from '../lib/http.ts';
 
 // >>> JD-SYNC: alldebrid (generated from hoster/AllDebridCom.java; run helpers/jd_sync.ts --apply)
 export const ALLDEBRID_API_BASE = 'https://api.alldebrid.com/v4.1';
@@ -36,7 +36,7 @@ function getAllDebridApiKey(): string {
     const candidates = [
         ...(process.env.ALLDEBRID_KEY_FILE ? [process.env.ALLDEBRID_KEY_FILE] : []),
         join(process.env.APPDATA || '', 'mpv', 'alldebrid_key.txt'),
-        join(dirname(import.meta.path), '..', 'alldebrid_key.txt'),
+        join(dirname(import.meta.path), '..', '..', 'alldebrid_key.txt'),
     ];
     for (const p of candidates) {
         if (existsSync(p)) {

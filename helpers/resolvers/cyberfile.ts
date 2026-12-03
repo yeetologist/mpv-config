@@ -11,10 +11,10 @@ import {
     PROXY_PORT,
     PROXY_TOKEN_PARAM,
     runCyberfileProxyDaemon,
-} from './lib/cyberfile_proxy.ts';
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { unescapeHtml } from './lib/html.ts';
-import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+} from '../lib/cyberfile_proxy.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { unescapeHtml } from '../lib/html.ts';
+import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 function getCandidatePasswords(url: string): string[] {
     const passwords: string[] = [];

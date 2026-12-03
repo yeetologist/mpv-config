@@ -9,7 +9,6 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { refreshAllDebridHostsCache } from './alldebrid_resolver.ts';
 import {
     applyFacts,
     DEFAULT_MIRROR,
@@ -19,6 +18,7 @@ import {
     pullMirror,
     report,
 } from './jd_sync.ts';
+import { refreshAllDebridHostsCache } from './resolvers/alldebrid.ts';
 
 const MPV_DIR = dirname(dirname(import.meta.path));
 const MIRROR = process.env.JD_MIRROR || DEFAULT_MIRROR;
@@ -40,12 +40,12 @@ const TRACKED_PLUGINS = new Set([
 ]);
 
 const PLUGIN_FILES: Record<string, string[]> = {
-    fileditch: ['helpers/fileditch_resolver.ts', 'scripts/resolvers.lua'],
-    filester: ['helpers/filester_resolver.ts', 'scripts/resolvers.lua'],
-    gofile: ['helpers/gofile_resolver.ts', 'scripts/resolvers.lua'],
-    cyberfile: ['helpers/cyberfile_resolver.ts', 'scripts/resolvers.lua'],
-    pixeldrain: ['helpers/folder_resolver.ts', 'scripts/resolvers.lua'],
-    lulustream: ['helpers/lulustream_resolver.ts', 'scripts/resolvers.lua'],
+    fileditch: ['helpers/resolvers/fileditch.ts', 'scripts/resolvers.lua'],
+    filester: ['helpers/resolvers/filester.ts', 'scripts/resolvers.lua'],
+    gofile: ['helpers/resolvers/gofile.ts', 'scripts/resolvers.lua'],
+    cyberfile: ['helpers/resolvers/cyberfile.ts', 'scripts/resolvers.lua'],
+    pixeldrain: ['helpers/resolvers/folder.ts', 'scripts/resolvers.lua'],
+    lulustream: ['helpers/resolvers/lulustream.ts', 'scripts/resolvers.lua'],
 };
 
 function git(cwd: string, ...args: string[]) {

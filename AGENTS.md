@@ -26,13 +26,13 @@ Rules, invariants, and verification commands for AI agents and contributors.
    ```
 7. **Password-protected links:** Return `{ error: "...", password_required: true }` from the Bun resolver; `scripts/resolvers.lua` delegates to `password-prompt.lua`.
 8. **Env & secrets:** Read config via `helpers/lib/env.ts` (loads `<repo>/.env` regardless of CWD; OS env overrides `.env`). Update `.env.example` when adding new env vars.
-9. **Preserve `// JD-SYNC` blocks** in `helpers/*_resolver.ts`.
+9. **Preserve `// JD-SYNC` blocks** in `helpers/resolvers/*.ts`.
 10. **TS style:** Strict TypeScript (`tsconfig.json`), Biome formatting (`biome.json`: 4 spaces, single quotes, 120 cols).
 
 ## Adding a Site Resolver
 
 1. **Check `yt-dlp` first:** Before writing a custom resolver for a new domain, query `yt-dlp --list-extractors` (or test `yt-dlp --simulate "<url>"`). If `yt-dlp` already supports it cleanly, do **not** add a custom resolver — let mpv's built-in `ytdl_hook` handle it.
-2. Add `helpers/<site>_resolver.ts` using `helpers/lib/deadline.ts` and `helpers/lib/http.ts`.
+2. Add `helpers/resolvers/<site>.ts` using `helpers/lib/deadline.ts` and `helpers/lib/http.ts`.
 3. Register `<site>` in `helpers/resolver_main.ts`.
 4. Add the URL matcher/handler in `scripts/resolvers.lua` (priority `5` for folders/albums, `10` for single files/streams).
 5. Run `bun run typecheck`, `bun run lint`, test via `bun helpers/resolver_main.ts <site> "<url>"`, and run the headless mpv smoke test.

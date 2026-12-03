@@ -2,9 +2,9 @@
  * Turbo.cr / SaintTo single-file resolver.
  * Mirrors JDownloader's hoster/SaintTo.java.
  */
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { unescapeHtml } from './lib/html.ts';
-import { DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { unescapeHtml } from '../lib/html.ts';
+import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 // >>> JD-SYNC: saint (generated from hoster/SaintTo.java; run helpers/jd_sync.ts --apply)
 export const SUPPORTED_DOMAINS = new Set(['saint.to', 'saint2.cr', 'saint2.su', 'turbo.cr', 'turbovid.cr']);

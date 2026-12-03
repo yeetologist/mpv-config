@@ -8,8 +8,8 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { inflateSync } from 'node:zlib';
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 const SUPPORTED_HOSTS = new Set(['tim-streams.com', 'timst.top', 'timst.cfd']);
 const OBFUSCATED_RE = /var _\w+=\[([0-9,]+)\],_\w+=(\d+),_\w+=(\d+)/;

@@ -3,10 +3,10 @@
  * Mirrors JDownloader's hoster/FileDitchCom.java.
  */
 import { createHash } from 'node:crypto';
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { unescapeHtml } from './lib/html.ts';
-import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
-import { getBrowserExecutablePath, type LaunchOptions, loadPlaywright } from './lib/playwright.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { unescapeHtml } from '../lib/html.ts';
+import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
+import { getBrowserExecutablePath, type LaunchOptions, loadPlaywright } from '../lib/playwright.ts';
 
 function hasLeadingZeroBits(digest: Buffer, need: number): boolean {
     const full = need >> 3;

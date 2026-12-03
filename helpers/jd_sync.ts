@@ -212,19 +212,19 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
             tsSet('BUNKR_ALBUM_DOMAINS', facts.bunkr.album_domains),
             tsSet('DEAD_BUNKR_DOMAINS', facts.bunkr.dead_domains),
         ].join('\n');
-        for (const name of ['bunkr_resolver.ts', 'folder_resolver.ts']) {
-            const p = join(mpvDir, 'helpers', name);
+        for (const name of ['bunkr.ts', 'folder.ts']) {
+            const p = join(mpvDir, 'helpers', 'resolvers', name);
             if (!isFile(p)) continue;
             const res = subBlock(readText(p), 'bunkr', SOURCES.bunkr[0], body);
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
-                changed.push(`helpers/${name}`);
+                changed.push(`helpers/resolvers/${name}`);
             }
         }
     }
 
     if (facts.saint?.domains?.length) {
-        const p = join(mpvDir, 'helpers', 'turbocr_resolver.ts');
+        const p = join(mpvDir, 'helpers', 'resolvers', 'turbocr.ts');
         if (isFile(p)) {
             const res = subBlock(
                 readText(p),
@@ -234,24 +234,24 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
             );
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
-                changed.push('helpers/turbocr_resolver.ts');
+                changed.push('helpers/resolvers/turbocr.ts');
             }
         }
     }
 
     if (facts.dood?.domains?.length) {
-        const p = join(mpvDir, 'helpers', 'dood_resolver.ts');
+        const p = join(mpvDir, 'helpers', 'resolvers', 'dood.ts');
         if (isFile(p)) {
             const res = subBlock(readText(p), 'dood', SOURCES.dood[0], tsSet('SUPPORTED_DOMAINS', facts.dood.domains));
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
-                changed.push('helpers/dood_resolver.ts');
+                changed.push('helpers/resolvers/dood.ts');
             }
         }
     }
 
     if (facts.pixeldrain?.domains?.length) {
-        const p = join(mpvDir, 'helpers', 'folder_resolver.ts');
+        const p = join(mpvDir, 'helpers', 'resolvers', 'folder.ts');
         if (isFile(p)) {
             const pattern = pixeldrainRegex(facts.pixeldrain.domains);
             const escaped = pattern.replace(/\\/g, '\\\\');
@@ -259,25 +259,25 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
             const res = subBlock(readText(p), 'pixeldrain', SOURCES.pixeldrain[0], body);
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
-                changed.push('helpers/folder_resolver.ts');
+                changed.push('helpers/resolvers/folder.ts');
             }
         }
     }
 
     if (facts.alldebrid?.api_base) {
-        const p = join(mpvDir, 'helpers', 'alldebrid_resolver.ts');
+        const p = join(mpvDir, 'helpers', 'resolvers', 'alldebrid.ts');
         if (isFile(p)) {
             const body = `export const ALLDEBRID_API_BASE = '${facts.alldebrid.api_base}';`;
             const res = subBlock(readText(p), 'alldebrid', SOURCES.alldebrid[0], body);
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
-                changed.push('helpers/alldebrid_resolver.ts');
+                changed.push('helpers/resolvers/alldebrid.ts');
             }
         }
     }
 
     if (facts.lulustream?.domains?.length) {
-        const p = join(mpvDir, 'helpers', 'lulustream_resolver.ts');
+        const p = join(mpvDir, 'helpers', 'resolvers', 'lulustream.ts');
         if (isFile(p)) {
             const body = [
                 tsSet('SUPPORTED_DOMAINS', facts.lulustream.domains),
@@ -286,7 +286,7 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
             const res = subBlock(readText(p), 'lulustream', SOURCES.lulustream[0], body);
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
-                changed.push('helpers/lulustream_resolver.ts');
+                changed.push('helpers/resolvers/lulustream.ts');
             }
         }
     }
@@ -303,7 +303,7 @@ function extractTsSetStrings(text: string, constName: string): Set<string> {
 export function report(facts: ExtractedFacts, mpvDir: string): string[] {
     const problems: string[] = [];
 
-    const bunkrPath = join(mpvDir, 'helpers', 'bunkr_resolver.ts');
+    const bunkrPath = join(mpvDir, 'helpers', 'resolvers', 'bunkr.ts');
     if (isFile(bunkrPath) && facts.bunkr) {
         const text = readText(bunkrPath);
         const mainM = /MAIN_BUNKR_DOMAIN = '([^']+)'/.exec(text);
@@ -324,21 +324,21 @@ export function report(facts: ExtractedFacts, mpvDir: string): string[] {
             problems.push(`bunkr: ${extra.length} local domain(s) not in JD (${extra.slice(0, 5).join(', ')}…)`);
     }
 
-    const turPath = join(mpvDir, 'helpers', 'turbocr_resolver.ts');
+    const turPath = join(mpvDir, 'helpers', 'resolvers', 'turbocr.ts');
     if (isFile(turPath) && facts.saint?.domains?.length) {
         const have = extractTsSetStrings(readText(turPath), 'SUPPORTED_DOMAINS');
         const missing = facts.saint.domains.filter((d) => !have.has(d));
         if (missing.length > 0) problems.push(`saint: JD domain(s) missing (${missing.join(', ')})`);
     }
 
-    const doodPath = join(mpvDir, 'helpers', 'dood_resolver.ts');
+    const doodPath = join(mpvDir, 'helpers', 'resolvers', 'dood.ts');
     if (isFile(doodPath) && facts.dood?.domains?.length) {
         const have = extractTsSetStrings(readText(doodPath), 'SUPPORTED_DOMAINS');
         const missing = facts.dood.domains.filter((d) => !have.has(d));
         if (missing.length > 0) problems.push(`dood: JD domain(s) missing (${missing.join(', ')})`);
     }
 
-    const adPath = join(mpvDir, 'helpers', 'alldebrid_resolver.ts');
+    const adPath = join(mpvDir, 'helpers', 'resolvers', 'alldebrid.ts');
     if (isFile(adPath) && facts.alldebrid?.api_base) {
         const m = /ALLDEBRID_API_BASE = '([^']+)'/.exec(readText(adPath));
         const configured = m ? m[1] : '';

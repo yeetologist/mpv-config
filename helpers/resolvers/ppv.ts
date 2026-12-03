@@ -8,9 +8,9 @@
  */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
-import { getBrowserExecutablePath, type LaunchOptions, loadPlaywright } from './lib/playwright.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
+import { getBrowserExecutablePath, type LaunchOptions, loadPlaywright } from '../lib/playwright.ts';
 
 const PPV_DOMAINS = new Set(['ppv.st', 'ppv.tj', 'ppvs.pk', 'ppv.rw', 'ppv.ms', 'ppv.bi', 'ppv.ug']);
 const EMBED_DOMAINS = new Set(['taifood-blog.asia']);

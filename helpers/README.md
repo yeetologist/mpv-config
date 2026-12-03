@@ -7,7 +7,7 @@ scripts/resolvers.lua            unified on_load hook (15 built-ins + O(1) JD re
 script-modules/jd_registry.lua   auto-generated O(1) Lua HOST_MAP / FOLDER_HOST_MAP / BROAD_PATH_GUARDS
 scripts/ppv-chat.lua             toggleable (C) right-side ppv.st live chat OSD overlay
 helpers/resolver_main.ts         CLI dispatcher for built-in resolvers, `jd`/`jd-crawl`, & proxy daemons
-helpers/<site>_resolver.ts       15 hand-tuned built-in resolvers (in-process Playwright for ppv & fileditch)
+helpers/resolvers/<site>.ts       15 hand-tuned built-in resolvers (in-process Playwright for ppv & fileditch)
 helpers/engines/*.ts             shared JD family & Java-spec engines (XFS, KVS, YetiShare, PornEmbed, AdLinkFly, etc.)
 helpers/plugins/{hosters,decrypters}/*.ts  bespoke standalone JD ports (Lixstream, Mixdrop, GDrive, Kemono, etc.)
 helpers/generated/*.json         JD catalog, exclusions manifest, target list, and validated Java-extracted specs
@@ -47,5 +47,5 @@ bun helpers/jd_sync.ts --pull --apply   # rewrite // JD-SYNC blocks
 ```
 
 Cron (`mpv resolvers: JD mirror sync`) runs `bun helpers/jd_sync_cron.ts`:
-- Auto-applied: Bunkr main/album/dead domains (`bunkr_resolver.ts`, `folder_resolver.ts`), Saint/turbo.cr domains (`turbocr_resolver.ts`), DoodStream domains (`dood_resolver.ts`), Pixeldrain host regex (`folder_resolver.ts`), AllDebrid API base (`alldebrid_resolver.ts`), and LuluStream domains (`lulustream_resolver.ts`).
+- Auto-applied: Bunkr main/album/dead domains (`resolvers/bunkr.ts`, `resolvers/folder.ts`), Saint/turbo.cr domains (`resolvers/turbocr.ts`), DoodStream domains (`resolvers/dood.ts`), Pixeldrain host regex (`resolvers/folder.ts`), AllDebrid API base (`resolvers/alldebrid.ts`), and LuluStream domains (`resolvers/lulustream.ts`).
 - **Non-negotiable:** Pixeldrain playback always routes through `cdn.pixeldrain.eu.cc`.

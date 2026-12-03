@@ -4,8 +4,8 @@
  * Mirrors JDownloader's hoster/CyberdropMe.java: api/file/info/<id> gives name, size and an
  * auth_url; the auth_url returns {"url": signed CDN link}.
  */
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 const MAIN_DOMAIN = 'cyberdrop.cr'; // CyberdropMeAlbum.MAIN_CYBERDROP_DOMAIN; old domains redirect here
 const FILE_RE = /^https?:\/\/(?:www\.)?cyberdrop\.(?:cr|me|to|cc|ch)\/(?:e|f)\/([A-Za-z0-9]+)/i;

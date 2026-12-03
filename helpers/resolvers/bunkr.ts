@@ -3,9 +3,9 @@
  * Mirrors JDownloader's hoster/Bunkr.java & decrypter/BunkrAlbum.java.
  */
 import { extname } from 'node:path';
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { unescapeHtml } from './lib/html.ts';
-import { DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { unescapeHtml } from '../lib/html.ts';
+import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 // >>> JD-SYNC: bunkr (generated from decrypter/BunkrAlbum.java; run helpers/jd_sync.ts --apply)
 export const MAIN_BUNKR_DOMAIN = 'bunkr.si';

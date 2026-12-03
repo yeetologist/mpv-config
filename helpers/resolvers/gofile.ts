@@ -5,8 +5,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { fetchWithTimeout } from './lib/http.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { fetchWithTimeout } from '../lib/http.ts';
 
 function sha256Hex(input: string): string {
     return createHash('sha256').update(input, 'utf8').digest('hex');

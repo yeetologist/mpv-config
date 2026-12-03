@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { parseAllDebridHostsPayload, renderAllDebridHostsLua } from '../alldebrid_resolver.ts';
+import { parseAllDebridHostsPayload, renderAllDebridHostsLua } from '../resolvers/alldebrid.ts';
 
 describe('AllDebrid dynamic host list parsing', () => {
     test('extracts active domains and excludes Pixeldrain and existing 15 resolvers', () => {

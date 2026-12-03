@@ -7,10 +7,10 @@ import { createDecipheriv, createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
-import './lib/env.ts';
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { unescapeHtml } from './lib/html.ts';
-import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+import '../lib/env.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { unescapeHtml } from '../lib/html.ts';
+import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 const MAX_FOLDER_PAGES = 200;
 const PLAYLIST_KEEP = 3;
@@ -1128,7 +1128,7 @@ async function resolveAlldebrid(url: string): Promise<FolderResult> {
     for (const p of [
         ...(process.env.ALLDEBRID_KEY_FILE ? [process.env.ALLDEBRID_KEY_FILE] : []),
         join(process.env.APPDATA || '', 'mpv', 'alldebrid_key.txt'),
-        join(dirname(import.meta.path), '..', 'alldebrid_key.txt'),
+        join(dirname(import.meta.path), '..', '..', 'alldebrid_key.txt'),
     ]) {
         if (existsSync(p)) {
             try {

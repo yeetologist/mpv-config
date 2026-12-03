@@ -2,9 +2,9 @@
  * Mydaddy.cc / HQPorner direct MP4 resolver.
  * Mirrors JDownloader's MydaddyCc.java & HqpornerCom.java.
  */
-import { type ResolverResult, runWithDeadline } from './lib/deadline.ts';
-import { unescapeHtml } from './lib/html.ts';
-import { DEFAULT_USER_AGENT, fetchWithTimeout } from './lib/http.ts';
+import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
+import { unescapeHtml } from '../lib/html.ts';
+import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 
 async function fetchPage(
     url: string,
