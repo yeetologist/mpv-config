@@ -1,15 +1,9 @@
---[[
-    file-browser addon: shows size, modified date and watch progress after each local file name.
-    Progress comes from SimpleHistory's ~~/mpvHistory.log (last entry per path wins).
-]]--
-
 local mp = require 'mp'
 local utils = require 'mp.utils'
 local fb = require 'file-browser'
 
 local HISTORY = mp.command_native({'expand-path', '~~/mpvHistory.log'})
 
----@type ParserConfig
 local row_info = {
     priority = 85,
     api_version = '1.0.0',
@@ -32,7 +26,6 @@ local function fmt_progress(time, length)
     return string.format('▶ %d%%', pct)
 end
 
--- returns path, length, time for a history line, or nil
 local function parse_line(line)
     local path, len, t = line:match('^%[.-%] (.-) | length=([%d.]+) | time=([%d.]+)')
     if path then return path, tonumber(len), tonumber(t) end
@@ -54,7 +47,6 @@ function row_info:can_parse(directory)
     return directory ~= '' and fb.get_protocol(directory) == nil
 end
 
----@async
 function row_info:parse(directory)
     local list, opts = self:defer(directory)
     if not list then return list, opts end

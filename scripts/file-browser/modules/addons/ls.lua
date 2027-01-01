@@ -1,17 +1,9 @@
---[[
-    An addon for mpv-file-browser which uses the Linux ls command to parse native directories
-    This behaves near identically to the native parser, but IO is done asynchronously.
-
-    Available at: https://github.com/CogentRedTester/mpv-file-browser/tree/master/addons
-]]--
-
 local mp = require "mp"
 local msg = require "mp.msg"
 local fb = require "file-browser"
 
 local PLATFORM = fb.get_platform()
 
----@type ParserConfig
 local ls = {
     priority = 109,
     api_version = "1.9.0",
@@ -19,10 +11,6 @@ local ls = {
     keybind_name = "file"
 }
 
----@async
----@param args string[]
----@param parse_state ParseState
----@return string|nil
 local function command(args, parse_state)
     local async = mp.command_native_async({
             name = "subprocess",
@@ -32,7 +20,6 @@ local function command(args, parse_state)
             args = args
         }, fb.coroutine.callback(30))
 
-    ---@type boolean, boolean, MPVSubprocessResult
     local completed, _, cmd = parse_state:yield()
     if not completed then
         msg.warn('read timed out for:', table.unpack(args))
@@ -48,7 +35,6 @@ function ls:can_parse(directory)
     return PLATFORM ~= 'windows' and directory ~= '' and not fb.get_protocol(directory)
 end
 
----@async
 function ls:parse(directory, parse_state)
     local list = {}
     local files = command({"ls", "-1", "-p", "-A", "-N", "--zero", "-L", directory}, parse_state)

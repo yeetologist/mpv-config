@@ -1,12 +1,8 @@
---[[
-    An addon for mpv-file-browser which adds a Favourites path that can be loaded from the ROOT
-]]--
-
 local mp = require "mp"
 local msg = require "mp.msg"
 
 local fb = require 'file-browser'
-local save_path = mp.command_native({"expand-path", "~~/script-opts/file_browser_favourites.txt"}) --[[@as string]]
+local save_path = mp.command_native({"expand-path", "~~/script-opts/file_browser_favourites.txt"})
 do
     local file = io.open(save_path, "a+")
     if not file then
@@ -16,11 +12,9 @@ do
     file:close()
 end
 
----@type Item[]
 local favourites = {}
 local favourites_loaded = false
 
----@type ParserConfig
 local favs = {
     api_version = "1.8.0",
     priority = 30,
@@ -29,11 +23,8 @@ local favs = {
 
 local use_virtual_directory = true
 
----@type table<string,string>
 local full_paths = {}
 
----@param str string
----@return Item
 local function create_favourite_object(str)
     local item = {
         type = str:sub(-1) == "/" and "dir" or "file",
@@ -45,7 +36,6 @@ local function create_favourite_object(str)
     return item
 end
 
----@param self Parser
 function favs:setup()
     self:register_root_item('Favourites/')
 end
@@ -66,11 +56,6 @@ function favs:can_parse(directory)
     return directory:find("Favourites/") == 1
 end
 
----@async
----@param self Parser
----@param directory string
----@return List?
----@return Opts?
 function favs:parse(directory)
     if not favourites_loaded then update_favourites() end
     if directory == "Favourites/" then
@@ -82,7 +67,6 @@ function favs:parse(directory)
     end
 
     if use_virtual_directory then
-        -- converts the relative favourite path into a full path
         local name = directory:match("Favourites/([^/]+)/?")
 
         local _, finish = directory:find("Favourites/([^/]+/?)")
@@ -114,17 +98,12 @@ function favs:parse(directory)
     return list, opts
 end
 
----@param path string
----@return integer?
----@return Item?
 local function get_favourite(path)
     for index, value in ipairs(favourites) do
         if value.path == path then return index, value end
     end
 end
 
---update the browser with new contents of the file
----@async
 local function update_browser()
     if favs.get_directory():find("^[fF]avourites/$") then
         local cursor = favs.get_selected_index()
@@ -135,7 +114,6 @@ local function update_browser()
     end
 end
 
---write the contents of favourites to the file
 local function write_to_file()
     local file = io.open(save_path, "w+")
     if not file then return msg.error(file, "could not open favourites file") end
@@ -170,7 +148,6 @@ local function move_favourite(path, direction)
     write_to_file()
 end
 
----@async
 local function toggle_favourite(cmd, state, co)
     local path = fb.get_full_path(state.list[state.selected], state.directory)
 
@@ -179,7 +156,6 @@ local function toggle_favourite(cmd, state, co)
     update_browser()
 end
 
----@async
 local function move_key(cmd, state, co)
     if not state.directory:find("[fF]avourites/") then return false end
     local path = fb.get_full_path(state.list[state.selected], state.directory)

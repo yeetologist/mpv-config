@@ -1,20 +1,11 @@
---[[
-    An addon for mpv-file-browser which stores the last opened directory and
-    sets it as the opened directory the next time mpv is opened.
-
-    Available at: https://github.com/CogentRedTester/mpv-file-browser/tree/master/addons
-]]--
-
 local mp = require 'mp'
 local msg = require 'mp.msg'
 
 local fb = require 'file-browser'
 
-local state_file = mp.command_native({'expand-path', fb.get_opt('last_opened_directory_file')}) --[[@as string]]
+local state_file = mp.command_native({'expand-path', fb.get_opt('last_opened_directory_file')})
 msg.verbose('using', state_file)
 
----@param directory? string
----@return nil
 local function write_directory(directory)
     if not fb.get_opt('save_last_opened_directory') then return end
 
@@ -28,7 +19,6 @@ local function write_directory(directory)
     file:close()
 end
 
----@type ParserConfig
 local addon = {
     api_version = '1.7.0',
     priority = 0,

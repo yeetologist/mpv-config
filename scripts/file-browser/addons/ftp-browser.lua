@@ -1,13 +1,8 @@
---[[
-    An addon for mpv-file-browser which adds support for ftp servers
-]]--
-
 local mp = require 'mp'
 local msg = require 'mp.msg'
 local utils = require 'mp.utils'
 local fb = require 'file-browser'
 
----@type ParserConfig
 local ftp = {
     priority = 100,
     api_version = "1.1.0"
@@ -17,14 +12,8 @@ function ftp:can_parse(directory)
     return directory:sub(1, 6) == "ftp://"
 end
 
----In my experience curl has been somewhat unreliable when it comes to ftp requests,
----this fuction retries the request a few times just in case.
----@async
----@param args string[]
----@return MPVSubprocessResult
 local function execute(args)
     msg.debug(utils.to_string(args))
-    ---@type boolean, MPVSubprocessResult
     local _, cmd = fb.get_parse_state():yield(
         mp.command_native_async({
             name = "subprocess",
@@ -37,22 +26,16 @@ local function execute(args)
     return cmd
 end
 
----Encodes special characters using the URL percent encoding format.
----@param url string
----@return string
 local function urlEncode(url)
     local domain, path = string.match(url, '(ftp://[^/]-/)(.*)')
     if not path then return url end
 
-    -- these are the unreserved URI characters according to RFC 3986
-    -- https://www.rfc-editor.org/rfc/rfc3986#section-2.3
     path = string.gsub(path, '[^%w.~_%-]', function(c)
         return ('%%%x'):format(string.byte(c))
     end)
     return domain..path
 end
 
----@async
 function ftp:parse(directory)
     msg.verbose(directory)
 

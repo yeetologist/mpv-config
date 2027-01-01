@@ -1,16 +1,8 @@
---[[
-    An addon for file-browser which decodes URLs so that they are more readable
-]]
-
----@type ParserConfig
 local urldecode = {
     priority = 5,
     api_version = "1.0.0"
 }
 
---decodes a URL address
---this piece of code was taken from: https://stackoverflow.com/questions/20405985/lua-decodeuri-luvit/20406960#20406960
----@type fun(s: string): string
 local decodeURI
 do
     local char, gsub, tonumber = string.char, string.gsub, tonumber
@@ -26,7 +18,6 @@ function urldecode:can_parse(directory)
     return self.get_protocol(directory) ~= nil
 end
 
----@async
 function urldecode:parse(directory)
     local list, opts = self:defer(directory)
     opts = opts or {}

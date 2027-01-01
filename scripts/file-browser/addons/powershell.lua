@@ -1,12 +1,3 @@
---[[
-    An addon for mpv-file-browser which uses powershell commands to parse native directories
-
-    This is slower than the default parser for local drives, but faster for network drives
-    The drive_letters array below is used to list the drives to use this parser for
-]]--
-
---list the drive letters to use here (case sensitive)
----@type string[]
 local drive_letters = {
     "Y", "Z"
 }
@@ -15,7 +6,6 @@ local mp = require "mp"
 local msg = require "mp.msg"
 local fb = require "file-browser"
 
----@type ParserConfig
 local wn = {
     priority = 109,
     api_version = "1.1.0",
@@ -23,19 +13,12 @@ local wn = {
     keybind_name = "file"
 }
 
----@type Set<string>
 local drives = {}
 for _, letter in ipairs(drive_letters) do
     drives[letter] = true
 end
 
----@async
----@param args string[]
----@param parse_state ParseState
----@return string|nil
----@return string
 local function command(args, parse_state)
-    ---@type boolean, MPVSubprocessResult
     local _, cmd = parse_state:yield(
         mp.command_native_async({
             name = "subprocess",
@@ -53,7 +36,6 @@ function wn:can_parse(directory)
     return directory ~= '' and not self.get_protocol(directory) and drives[ directory:sub(1,1) ]
 end
 
----@async
 function wn:parse(directory, parse_state)
     local list = {}
     local files, err = command({"powershell", "-noprofile", "-command", [[

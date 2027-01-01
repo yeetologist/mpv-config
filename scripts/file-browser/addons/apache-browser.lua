@@ -1,15 +1,8 @@
---[[
-    An addon for mpv-file-browser which adds support for apache http directory indexes
-]]--
-
 local mp = require 'mp'
 local msg = require 'mp.msg'
 local utils = require 'mp.utils'
 local fb = require "file-browser"
 
---decodes a URL address
---this piece of code was taken from: https://stackoverflow.com/questions/20405985/lua-decodeuri-luvit/20406960#20406960
----@type fun(s: string): string
 local decodeURI
 do
     local char, gsub, tonumber = string.char, string.gsub, tonumber
@@ -21,32 +14,21 @@ do
     end
 end
 
----@type ParserConfig
 local apache = {
     priority = 80,
     api_version = "1.1.0"
 }
 
----@param name string
----@return boolean
 function apache:can_parse(name)
     return name:find("^https?://") ~= nil
 end
 
----Send curl errors through the browser empty_text.
----@param str string
----@return List
----@return Opts
 local function send_error(str)
     return {}, {empty_text = "curl error: "..str}
 end
 
----@async
----@param args string[]
----@return MPVSubprocessResult
 local function execute(args)
     msg.trace(utils.to_string(args))
-    ---@type boolean, MPVSubprocessResult
     local _, cmd = fb.get_parse_state():yield(
         mp.command_native_async({
             name = "subprocess",
@@ -59,7 +41,6 @@ local function execute(args)
     return cmd
 end
 
----@async
 function apache:parse(directory)
     msg.verbose(directory)
 

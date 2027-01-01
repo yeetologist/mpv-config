@@ -1,4 +1,3 @@
-
 local mp = require 'mp'
 local msg = require 'mp.msg'
 local utils = require 'mp.utils'
@@ -10,10 +9,8 @@ local movement = require 'modules.navigation.directory-movement'
 local ass = require 'modules.ass'
 local cursor = require 'modules.navigation.cursor'
 
----@class controls
 local controls = {}
 
---opens the browser
 function controls.open()
     if not g.state.hidden then return end
 
@@ -21,7 +18,7 @@ function controls.open()
         mp.add_forced_key_binding(v[1], 'dynamic/'..v[2], v[3], v[4])
     end
 
-    if o.set_shared_script_properties then utils.shared_script_property_set('file_browser-open', 'yes') end ---@diagnostic disable-line deprecated
+    if o.set_shared_script_properties then utils.shared_script_property_set('file_browser-open', 'yes') end
     if o.set_user_data then mp.set_property_bool('user-data/file_browser/open', true) end
 
     if o.toggle_idlescreen then mp.commandv('script-message', 'osc-idlescreen', 'no', 'no_osd') end
@@ -36,7 +33,6 @@ function controls.open()
     else g.state.flag_update = false ; ass.update_ass() end
 end
 
---closes the list and sets the hidden flag
 function controls.close()
     if g.state.hidden then return end
 
@@ -44,7 +40,7 @@ function controls.close()
         mp.remove_key_binding('dynamic/'..v[2])
     end
 
-    if o.set_shared_script_properties then utils.shared_script_property_set("file_browser-open", "no") end ---@diagnostic disable-line deprecated
+    if o.set_shared_script_properties then utils.shared_script_property_set("file_browser-open", "no") end
     if o.set_user_data then mp.set_property_bool('user-data/file_browser/open', false) end
 
     if o.toggle_idlescreen then mp.commandv('script-message', 'osc-idlescreen', 'yes', 'no_osd') end
@@ -52,16 +48,12 @@ function controls.close()
     ass.remove()
 end
 
---toggles the list
 function controls.toggle()
     if g.state.hidden then controls.open()
     else controls.close() end
 end
 
---run when the escape key is used
 function controls.escape()
-    --if multiple items are selection cancel the
-    --selection instead of closing the browser
     if next(g.state.selection) or g.state.multiselect_start then
         g.state.selection = {}
         cursor.disable_select_mode()
@@ -71,16 +63,11 @@ function controls.escape()
     controls.close()
 end
 
----opens a specific directory
----@param directory string
----@param open_browser? boolean
----@return thread|nil
 function controls.browse_directory(directory, open_browser)
     if not directory then return end
     if open_browser == nil then open_browser = true end
 
-    directory = mp.command_native({"expand-path", directory}, '') --[[@as string]]
-    -- directory = join_path( mp.get_property("working-directory", ""), directory )
+    directory = mp.command_native({"expand-path", directory}, '')
 
     if directory ~= "" then
         directory = fb_utils.resolve_path_substitution(fb_utils.fix_path(directory, true))

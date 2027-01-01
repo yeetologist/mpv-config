@@ -1,4 +1,3 @@
-
 local mp = require 'mp'
 local msg = require 'mp.msg'
 local utils = require 'mp.utils'
@@ -10,15 +9,10 @@ local scanning = require 'modules.navigation.scanning'
 local fb_utils = require 'modules.utils'
 local cursor = require 'modules.navigation.cursor'
 
----@class directory_movement
 local directory_movement = {}
 local NavType = scanning.NavType
 
----Appends an item to the directory stack, wiping any
----directories further ahead than the current position.
----@param dir string
 local function directory_stack_append(dir)
-    -- don't clear the stack if we're re-entering the same directory
     if g.directory_stack.stack[g.directory_stack.position + 1] == dir then
         g.directory_stack.position = g.directory_stack.position + 1
         return
@@ -33,17 +27,12 @@ local function directory_stack_append(dir)
     g.directory_stack.position = g.directory_stack.position + 1
 end
 
----@param dir string
 local function directory_stack_prepend(dir)
     table.insert(g.directory_stack.stack, 1, dir)
     g.directory_stack.position = 1
 end
 
----Clears directories from the history
----@param from? number All entries >= this index are cleared.
----@return string[]
 function directory_movement.clear_history(from)
-    ---@type string[]
     local cleared = {}
 
     from = from or 1
@@ -60,10 +49,6 @@ function directory_movement.clear_history(from)
     return cleared
 end
 
----Append a directory to the history
----If we have navigated backward in the history,
----then clear any history beyond the current point.
----@param directory string
 function directory_movement.append_history(directory)
     if g.history.list[g.history.position] == directory then
         msg.debug('reloading same directory - history unchanged:', directory)
@@ -85,9 +70,7 @@ function directory_movement.append_history(directory)
     end
 end
 
----@param filepath string
 function directory_movement.set_current_file(filepath)
-    --if we're in idle mode then we want to open the working directory
     if filepath == nil then
         g.current_file.directory = fb_utils.fix_path( mp.get_property("working-directory", ""), true)
         g.current_file.name = nil
@@ -107,12 +90,6 @@ function directory_movement.set_current_file(filepath)
     ass.update_ass()
 end
 
---the base function for moving to a directory
----@param directory string
----@param nav_type? NavigationType
----@param store_history? boolean default `true`
----@param parse_properties? ParseProperties
----@return thread
 function directory_movement.goto_directory(directory, nav_type, store_history, parse_properties)
     local current = g.state.list[g.state.selected]
     g.state.directory = directory
@@ -132,12 +109,6 @@ function directory_movement.goto_directory(directory, nav_type, store_history, p
     return scanning.rescan(nav_type or NavType.GOTO, nil, parse_properties)
 end
 
----Move the browser to a particular point in the browser history.
----The history is a linear list of visited directories from oldest to newest.
----If the user changes directories while the current history position is not the head of the list,
----any later directories get cleared and the new directory becomes the new head.
----@param pos number The history index to move to. Clamped to [1,history_length]
----@return number|false # The index actually moved to after clamping. Returns -1 if the index was invalid (can occur if history is empty or disabled)
 function directory_movement.goto_history(pos)
     if type(pos) ~= "number" then return false end
 
@@ -150,19 +121,16 @@ function directory_movement.goto_history(pos)
     return pos
 end
 
---loads the root list
 function directory_movement.goto_root()
     msg.verbose('jumping to root')
     return directory_movement.goto_directory("")
 end
 
---switches to the directory of the currently playing file
 function directory_movement.goto_current_dir()
     msg.verbose('jumping to current directory')
     return directory_movement.goto_directory(g.current_file.directory)
 end
 
---moves up a directory
 function directory_movement.up_dir()
     if g.state.directory == '' then return end
 
@@ -182,7 +150,6 @@ function directory_movement.up_dir()
     return directory_movement.goto_directory(parent_dir, NavType.UP)
 end
 
---moves down a directory
 function directory_movement.down_dir()
     local current = g.state.list[g.state.selected]
     if not current or not fb_utils.parseable_item(current) then return end
@@ -192,14 +159,12 @@ function directory_movement.down_dir()
     return directory_movement.goto_directory(directory, redirected and NavType.REDIRECT or NavType.DOWN)
 end
 
---moves backwards through the directory history
 function directory_movement.back_history()
     msg.debug('moving backwards in history to', g.history.list[g.history.position-1])
     if g.history.position == 1 then return end
     directory_movement.goto_history(g.history.position - 1)
 end
 
---moves forward through the history
 function directory_movement.forwards_history()
     msg.debug('moving forwards in history to', g.history.list[g.history.position+1])
     if g.history.position == g.history.size then return end

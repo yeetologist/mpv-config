@@ -9,10 +9,8 @@ local ass = require 'modules.ass'
 
 local parse_state_API = require 'modules.apis.parse-state'
 
----@class scanning
 local scanning = {}
 
----@enum NavigationType
 local NavType = {
     DOWN = 1,
     UP = -1,
@@ -23,7 +21,6 @@ local NavType = {
 
 scanning.NavType = NavType
 
----@param directory_stack? boolean
 local function clear_non_adjacent_state(directory_stack)
     g.state.directory_label = nil
     if directory_stack then
@@ -32,15 +29,8 @@ local function clear_non_adjacent_state(directory_stack)
     end
 end
 
----parses the given directory or defers to the next parser if nil is returned
----@async
----@param directory string
----@param index number
----@return List?
----@return Opts?
 function scanning.choose_and_parse(directory, index)
     msg.debug(("finding parser for %q"):format(directory))
-    ---@type Parser, List?, Opts?
     local parser, list, opts
     local parse_state = g.parse_states[coroutine.running() or ""]
     while list == nil and not parse_state.already_deferred and index <= #g.parsers do
@@ -59,16 +49,9 @@ function scanning.choose_and_parse(directory, index)
     return list, opts
 end
 
----Sets up the parse_state table and runs the parse operation.
----@async
----@param directory string
----@param parse_state_template ParseStateTemplate
----@return List|nil
----@return Opts
 local function run_parse(directory, parse_state_template)
     msg.verbose(("scanning files in %q"):format(directory))
 
-    ---@type ParseStateFields
     local parse_state = {
         source = parse_state_template.source,
         directory = directory,
@@ -76,7 +59,7 @@ local function run_parse(directory, parse_state_template)
     }
 
     local co = coroutine.running()
-    g.parse_states[co] = fb_utils.set_prototype(parse_state, parse_state_API) --[[@as ParseState]]
+    g.parse_states[co] = fb_utils.set_prototype(parse_state, parse_state_API)
 
     local list, opts = scanning.choose_and_parse(directory, 1)
 
@@ -89,26 +72,14 @@ local function run_parse(directory, parse_state_template)
     return list, opts
 end
 
----Returns the contents of the given directory using the given parse state.
----If a coroutine has already been used for a parse then create a new coroutine so that
----the every parse operation has a unique thread ID.
----@async
----@param directory string
----@param parse_state ParseStateTemplate
----@return List|nil
----@return Opts
 function scanning.scan_directory(directory, parse_state)
     local co = fb_utils.coroutine.assert("scan_directory must be executed from within a coroutine - aborting scan "..utils.to_string(parse_state))
     if not g.parse_states[co] then return run_parse(directory, parse_state) end
 
-    --if this coroutine is already is use by another parse operation then we create a new
-    --one and hand execution over to that
-    ---@async
     local new_co = coroutine.create(function()
         fb_utils.coroutine.resume_err(co, run_parse(directory, parse_state))
     end)
 
-    --queue the new coroutine on the mpv event queue
     mp.add_timeout(0, function()
         local success, err = coroutine.resume(new_co)
         if not success then
@@ -119,10 +90,6 @@ function scanning.scan_directory(directory, parse_state)
     return g.parse_states[co]:yield()
 end
 
----Sends update requests to the different parsers.
----@async
----@param moving_adjacent? number|boolean
----@param parse_properties? ParseProperties
 local function update_list(moving_adjacent, parse_properties)
     msg.verbose('opening directory: ' .. g.state.directory)
 
@@ -132,15 +99,12 @@ local function update_list(moving_adjacent, parse_properties)
     local directory = g.state.directory
     local list, opts = scanning.scan_directory(g.state.directory, { source = "browser", properties = parse_properties })
 
-    --if the running coroutine isn't the one stored in the state variable, then the user
-    --changed directories while the coroutine was paused, and this operation should be aborted
     if coroutine.running() ~= g.state.co then
         msg.verbose(g.ABORT_ERROR.msg)
         msg.debug("expected:", g.state.directory, "received:", directory)
         return
     end
 
-    --apply fallbacks if the scan failed
     if not list then
         msg.warn("could not read directory", g.state.directory)
         list, opts = {}, {}
@@ -150,12 +114,9 @@ local function update_list(moving_adjacent, parse_properties)
     g.state.list = list
     g.state.parser = opts.parser
 
-    --setting custom options from parsers
     g.state.directory_label = opts.directory_label
     g.state.empty_text = opts.empty_text or g.state.empty_text
 
-    --we assume that directory is only changed when redirecting to a different location
-    --therefore we need to change the `moving_adjacent` flag and clear some state values
     if opts.directory then
         g.state.directory = opts.directory
         moving_adjacent = false
@@ -173,15 +134,9 @@ local function update_list(moving_adjacent, parse_properties)
     g.state.prev_directory = g.state.directory
 end
 
----rescans the folder and updates the list.
----@param nav_type? NavigationType
----@param cb? function
----@param parse_properties? ParseProperties
----@return thread # The coroutine for the triggered parse operation. May be aborted early if directory is in the cache.
 function scanning.rescan(nav_type, cb, parse_properties)
     if nav_type == nil then nav_type = NavType.RESCAN end
 
-    --we can only make assumptions about the directory label when moving from adjacent directories
     if nav_type == NavType.GOTO or nav_type == NavType.REDIRECT then
         clear_non_adjacent_state(nav_type == NavType.GOTO)
     end
@@ -191,9 +146,6 @@ function scanning.rescan(nav_type, cb, parse_properties)
     cursor.disable_select_mode()
     ass.update_ass()
 
-    --the directory is always handled within a coroutine to allow addons to
-    --pause execution for asynchronous operations
-    ---@async
     local co = fb_utils.coroutine.queue(function()
         update_list(nav_type, parse_properties)
         if g.state.empty_text == "~" then g.state.empty_text = "empty directory" end
@@ -205,6 +157,5 @@ function scanning.rescan(nav_type, cb, parse_properties)
     g.state.co = co
     return co
 end
-
 
 return scanning
