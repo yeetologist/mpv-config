@@ -1,7 +1,3 @@
--- script-modules/password-prompt.lua
--- Native mpv.input password prompt for password-protected resolver links.
--- Reloads the URL with #password=<encoded> so SimpleHistory automatically saves it in history.
-
 local mp = require 'mp'
 local ok_input, input = pcall(require, 'mp.input')
 
@@ -14,7 +10,6 @@ local function url_encode(str)
 end
 
 local function attach_password(url, password)
-    -- Strip any existing password parameter so retries replace it cleanly
     local cleaned = url:gsub("([#&])[pP][aA][sS][sS][wW][oO][rR][dD]=[^&#]*", function(sep)
         return sep == "#" and "#" or ""
     end)
@@ -30,7 +25,6 @@ function M.prompt_and_reload(label, url)
         return
     end
 
-    -- Defer slightly so the current on_load hook finishes cleanly before opening mp.input
     mp.add_timeout(0.05, function()
         input.get({
             prompt = "🔑 " .. label .. " password (paste & Enter): ",

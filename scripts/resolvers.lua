@@ -1,10 +1,3 @@
--- resolvers.lua
--- Unified mpv on_load hook for all 15 site & folder resolvers.
--- Replaces 15 separate *-resolver.lua scripts (cutting 14 LuaJIT VMs / OS threads on startup).
---
--- Priority 5:  Multi-file folders, albums, lists & magnets (expands to .m3u8 playlist)
--- Priority 10: Single-file hosters, live streams, and CDN header/redirect injection
-
 local mp = require 'mp'
 local utils = require 'mp.utils'
 package.path = mp.command_native({"expand-path", "~~/script-modules/?.lua"}) .. ";" .. package.path
@@ -15,6 +8,8 @@ local JD_FOLDER_MAP = (ok_jd and type(jd_registry) == "table" and jd_registry.FO
 local JD_BROAD_GUARDS = (ok_jd and type(jd_registry) == "table" and jd_registry.BROAD_PATH_GUARDS) or {}
 local ok_ad, ad_hosts = pcall(require, 'alldebrid_hosts_cache')
 local AD_HOST_MAP = (ok_ad and type(ad_hosts) == "table" and ad_hosts.DOMAINS) or {}
+local ok_rd, rd_hosts = pcall(require, 'realdebrid_hosts_cache')
+local RD_HOST_MAP = (ok_rd and type(rd_hosts) == "table" and rd_hosts.DOMAINS) or {}
 
 local BUN = os.getenv("MPV_BUN") or "bun"
 local RESOLVER_MAIN = mp.command_native({"expand-path", "~~/helpers/resolver_main.ts"})
@@ -142,16 +137,11 @@ local function handle_error(label, path, data, res, osd_duration)
     end
 end
 
--- JD resolvers never disable ytdl before success, so mpv's ytdl_hook on_load_fail still runs after this.
 local function jd_fail(label, path, data, res)
     if data and data.password_required then return handle_error(label, path, data, res, 4) end
     mp.msg.warn(label .. " Resolver: " .. tostring((data and data.error) or (res and res.stderr) or "failed") .. " -> yt-dlp fallback")
     mp.osd_message("⚠ " .. label .. " failed, trying yt-dlp...", 3)
 end
-
--- =============================================================================
--- SHARED HELPERS (Gofile token cache, Pixeldrain, domain tables)
--- =============================================================================
 
 local TOKEN_TTL = 24 * 60 * 60
 
@@ -226,10 +216,6 @@ local CYBERFILE_RESERVED = {
     register = true, login = true, terms = true, themes = true, plugins = true,
 }
 
--- =============================================================================
--- PRIORITY 5: FOLDER / ALBUM / LIST / MAGNET EXPANSION
--- =============================================================================
-
 local function is_folder_url(path)
     if is_pixeldrain_host(path) then
         if path:match("/l/[%w%-_]+") or path:match("/api/list/[%w%-_]+")
@@ -301,7 +287,7 @@ mp.add_hook("on_load", 5, function()
     path = clean_path
     local label = jd_crawler_id or "Folder"
     mp.msg.info(label .. " Resolver: Intercepting album/folder/crawler link -> " .. path)
-    local res = jd_crawler_id and call_helper("jd-crawl", jd_crawler_id, path) or call_helper("folder", path)
+    local res = jd_crawler_id and call_helper("jd-crawl", jd_crawler_id, path) or call_helper("jd-crawl", "BuiltinFolder", path)
     local data = parse_helper_json(res)
 
     if data and data.success then
@@ -356,10 +342,6 @@ mp.add_hook("on_load", 5, function()
     if jd_crawler_id then jd_fail(label, path, data, res) else handle_error(label, path, data, res, 4) end
 end)
 
--- =============================================================================
--- PRIORITY 10: SINGLE-FILE HOSTERS, LIVE STREAMS & CDN HEADERS
--- =============================================================================
-
 local function extract_pixeldrain_file_id(url)
     return url:match("^https?://[%w%.]*pixeldrain%.[%a%.]+/u/([%w%-_]+)")
         or url:match("^https?://[%w%.]*pixeldra%.in/u/([%w%-_]+)")
@@ -412,7 +394,7 @@ local function handle_gofile(path)
         or path:match("^https?://[%w%-_%.]*gofile%.io/%?c=[%w%-_]+")
         or path:match("^https?://[%w%-_%.]*gofile%.io/#download#[%w%-_]+") then
         mp.set_property_bool("file-local-options/ytdl", false)
-        local res = call_helper("gofile", path)
+        local res = call_helper("jd", "GofileIo", path)
         local data = parse_helper_json(res)
         if data and data.url then
             if data.token then save_gofile_token(data.token) end
@@ -437,13 +419,11 @@ mp.add_hook("on_load", 10, function()
     local path = mp.get_property("path")
     if not stream_path or not stream_path:match("^https?://") then return end
 
-    -- 1. Pixeldrain (checks stream_path in case folder resolver rewrote a single file)
     if is_pixeldrain_host(stream_path) then
         handle_pixeldrain(stream_path)
         return
     end
 
-    -- 2. Gofile (checks stream_path for direct storage URLs or fallback webpage)
     if stream_path:find("gofile%.io") and handle_gofile(stream_path) then
         return
     end
@@ -454,14 +434,28 @@ mp.add_hook("on_load", 10, function()
     local clean_host = host:lower():gsub(":%d+$", ""):gsub("^www%.", "")
     local rest = path:match("^https?://[^/]+(/.*)$") or "/"
 
-    -- 3. AllDebrid & Mega single files
+    if path:match("^https?://[%w%.]*real%-debrid%.com/d/[%w%-_]+") then
+        local res = call_helper("jd", "RealDebridCom", path)
+        local data = parse_helper_json(res)
+        if data and data.success and data.url then
+            mp.set_property_bool("file-local-options/ytdl", false)
+            mp.set_property("stream-open-filename", data.url)
+            if data.filename and data.filename ~= "" then mp.set_property("force-media-title", data.filename) end
+            local prefix = data.url:match("^[WwXxYy]:") and "⚡ Real-Debrid (WebDAV): " or "🔓 Real-Debrid: "
+            mp.osd_message(prefix .. (data.filename or "Unlocked"), 2)
+        else
+            handle_error("Real-Debrid", path, data, res, 5)
+        end
+        return
+    end
+
     if path:match("^https?://[%w%.]*alldebrid%.[%a%.]+/f/[%w%-_]+")
         or path:match("^https?://[%w%.]*alldebrid%.[%a%.]+/service")
         or path:match("^https?://[%w%.]*alldebrid%.[%a%.]+/dl/[%w%-_]+")
         or path:match("^https?://[%w%.]*mega%.[%a%.]+/folder/[%w%-_]+#[%w%-_]+/file/[%w%-_]+")
         or path:match("^https?://[%w%.]*mega%.[%a%.]+/file/[%w%-_]+#[%w%-_]+")
         or path:match("^https?://[%w%.]*mega%.[%a%.]+/#%![%w%-_]+%![%w%-_]+") then
-        local res = call_helper("alldebrid", path)
+        local res = call_helper("jd", "AllDebridCom", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
             mp.set_property_bool("file-local-options/ytdl", false)
@@ -475,13 +469,12 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 4. Bunkr single files
     if path:match("^https?://[%w%.]*bunkr%..-/[fvdi]/[%w%-_%.]+")
         or path:match("^https?://[%w%.]*bunkrr%..-/[fvdi]/[%w%-_%.]+")
         or path:match("^https?://get%.bunkr[%w]*%..-/file/%d+")
         or path:match("^https?://dl%.bunkr[%w]*%..-/file/%d+") then
         mp.set_property_bool("file-local-options/ytdl", false)
-        local res = call_helper("bunkr", path)
+        local res = call_helper("jd", "Bunkr", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
             local headers = {"Referer: https://bunkr.si/", "User-Agent: " .. UA}
@@ -494,11 +487,10 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 5. Cyberdrop single files
     local cd_tld, cd_kind = path:match("^https?://[%w%.]*cyberdrop%.(%a+)/([ef])/[%w]+")
     if cd_tld and cd_kind and CYBERDROP_TLDS[cd_tld] then
         mp.set_property_bool("file-local-options/ytdl", false)
-        local res = call_helper("cyberdrop", path)
+        local res = call_helper("jd", "CyberdropMe", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
             local headers = {"User-Agent: " .. UA, "Referer: " .. (data.referer or path)}
@@ -512,11 +504,10 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 6. Cyberfile single files
     if (clean_host == "cyberfile.me" or clean_host == "cyberfile.su") and not path:match("download_token=") then
         local fuid = rest:match("^/([%w]+)")
         if fuid and not CYBERFILE_RESERVED[fuid:lower()] then
-            local res = call_helper("cyberfile", path)
+            local res = call_helper("jd", "CyberfileSu", path)
             local data = parse_helper_json(res)
             if data and data.success and data.url then
                 mp.set_property_bool("file-local-options/ytdl", false)
@@ -533,11 +524,10 @@ mp.add_hook("on_load", 10, function()
         end
     end
 
-    -- 7. DoodStream
     if DOOD_DOMAINS[clean_host] and rest:match("^/[dDeE]/[%w%-_]+") then
         mp.set_property_bool("file-local-options/ytdl", false)
         mp.osd_message("⏳ DoodStream: Resolving stream URL...", 8)
-        local res = call_helper("dood", path)
+        local res = call_helper("jd", "DoodstreamCom", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
             local headers = (data.referer and data.referer ~= "")
@@ -555,7 +545,6 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 8. FileDitch pages & direct CDN
     local is_fd_page = path:match("^https?://[%w%.]*fileditch[%w]*%..-/")
         or path:match("^https?://[%w%.]*theditch%..-/")
         or path:match("^https?://[%w%.]*embedditch%..-/")
@@ -567,7 +556,7 @@ mp.add_hook("on_load", 10, function()
         mp.set_property_native("http-header-fields", headers)
         if is_fd_page then
             mp.osd_message("⏳ FileDitch: Solving verification challenge...", 8)
-            local res = call_helper("fileditch", path)
+            local res = call_helper("jd", "FileDitchCom", path)
             local data = parse_helper_json(res)
             if data and data.success and data.url then
                 mp.set_property("stream-open-filename", wrap_stream_url(data.url, headers))
@@ -582,10 +571,9 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 9. Filester single files
     if path:match("^https?://[%w%.]*filester%.[%w]+/[dv]/[%w%-_]+") then
         mp.set_property_bool("file-local-options/ytdl", false)
-        local res = call_helper("filester", path)
+        local res = call_helper("jd", "FilesterMe", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
             local headers = {"User-Agent: " .. UA, "Referer: " .. path}
@@ -599,7 +587,6 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 10. LuluStream
     if LULU_DOMAINS[clean_host] then
         local first = rest:match("^/([^/]+)")
         local is_lulu = rest:match("^/d/[%w]+") or rest:match("^/[de]/[a-z0-9]+")
@@ -608,7 +595,7 @@ mp.add_hook("on_load", 10, function()
         if is_lulu then
             mp.set_property_bool("file-local-options/ytdl", false)
             mp.osd_message("⏳ LuluStream: Resolving stream URL...", 8)
-            local res = call_helper("lulustream", path)
+            local res = call_helper("jd", "LulustreamCom", path)
             local data = parse_helper_json(res)
             if data and data.success and data.url then
                 local headers = (data.referer and data.referer ~= "")
@@ -628,7 +615,6 @@ mp.add_hook("on_load", 10, function()
         end
     end
 
-    -- 11. MyDaddy / HQPorner
     local is_mydaddy = path:match("^https?://[%w%.]*mydaddy%.cc/video/[a-z0-9]+")
     local is_hqporner = path:match("^https?://[%w%.]*hqporner%.com/hdporn/[%w%_%-]+%.html")
         or path:match("^https?://[%w%.]*hqpornerpro%.com/[%w%_%-]+")
@@ -636,7 +622,7 @@ mp.add_hook("on_load", 10, function()
         local label = is_mydaddy and "MyDaddy" or "HQPorner"
         mp.set_property_bool("file-local-options/ytdl", false)
         mp.osd_message("⏳ " .. label .. ": Resolving stream URL...", 8)
-        local res = call_helper("mydaddy", path)
+        local res = call_helper("jd", "MydaddyCc", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
             local headers = (data.referer and data.referer ~= "")
@@ -654,12 +640,11 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 12. PPV.st & taifood-blog.asia
     if (PPV_DOMAINS[clean_host] and rest:match("^/live/.+"))
         or (clean_host == "taifood-blog.asia" and rest:match("^/embed/.+")) then
         mp.set_property_bool("file-local-options/ytdl", false)
         mp.osd_message("⏳ PPV: Resolving stream URL...", 10)
-        local res = call_helper("ppv", path)
+        local res = call_helper("jd", "PpvSt", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
             mp.set_property("user-agent", UA)
@@ -678,11 +663,10 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 13. TimStreams
     if TIMSTREAMS_DOMAINS[clean_host] and rest:match("^/watch/.+") then
         mp.set_property_bool("file-local-options/ytdl", false)
         mp.osd_message("⏳ TimStreams: Resolving stream URL...", 10)
-        local res = call_helper("timstreams", path)
+        local res = call_helper("jd", "TimStreams", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
             mp.set_property("user-agent", UA)
@@ -695,7 +679,6 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 14. Turbo.cr / SaintTo & direct turbocdn.st
     if path:match("^https?://[%w%.]*turbocdn%.st/") then
         local headers = {"User-Agent: " .. UA, "Referer: https://turbo.cr/"}
         mp.set_property("user-agent", UA)
@@ -707,7 +690,7 @@ mp.add_hook("on_load", 10, function()
         clean_host == "turbo.cr" or clean_host == "turbovid.cr"
         or clean_host == "saint.to" or clean_host == "saint2.su" or clean_host == "saint2.cr"
     ) and (rest:match("^/[vde]/[%w%-_]+") or rest:match("^/embed/[%w%-_]+") or rest:match("^/api/download%.php%?file=")) then
-        local res = call_helper("turbocr", path)
+        local res = call_helper("jd", "SaintTo", path)
         local data = parse_helper_json(res)
         if data and data.success and data.url then
             local headers = {"User-Agent: " .. UA, "Referer: " .. path}
@@ -723,9 +706,25 @@ mp.add_hook("on_load", 10, function()
         return
     end
 
-    -- 15. Dynamic AllDebrid host fast path (falls through to JD native resolver on failure)
+    if RD_HOST_MAP[clean_host] and matches_broad_guard(clean_host, rest) then
+        local rd_res = call_helper("jd", "RealDebridCom", path)
+        local rd_data = parse_helper_json(rd_res)
+        if rd_data and rd_data.success and rd_data.url then
+            mp.set_property_bool("file-local-options/ytdl", false)
+            mp.set_property("stream-open-filename", rd_data.url)
+            if rd_data.filename and rd_data.filename ~= "" then
+                mp.set_property("force-media-title", rd_data.filename)
+            end
+            local prefix = rd_data.url:match("^[WwXxYy]:") and "⚡ Real-Debrid (WebDAV): " or "🔓 Real-Debrid: "
+            mp.osd_message(prefix .. (rd_data.filename or "Unlocked"), 2)
+            return
+        else
+            mp.msg.info("Real-Debrid primary fallback (" .. clean_host .. "): " .. tostring((rd_data and rd_data.error) or "unavailable"))
+        end
+    end
+
     if AD_HOST_MAP[clean_host] and matches_broad_guard(clean_host, rest) then
-        local ad_res = call_helper("alldebrid", path)
+        local ad_res = call_helper("jd", "AllDebridCom", path)
         local ad_data = parse_helper_json(ad_res)
         if ad_data and ad_data.success and ad_data.url then
             mp.set_property_bool("file-local-options/ytdl", false)
@@ -741,7 +740,6 @@ mp.add_hook("on_load", 10, function()
         end
     end
 
-    -- 16. JDownloader O(1) registry hosters
     local jd_plugin_id = JD_HOST_MAP[clean_host]
     if jd_plugin_id and matches_broad_guard(clean_host, rest) then
         mp.osd_message("⏳ " .. jd_plugin_id .. ": Resolving stream URL...", 8)

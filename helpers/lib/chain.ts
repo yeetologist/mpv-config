@@ -1,12 +1,3 @@
-/**
- * Manifest loader and in-process decrypter -> hoster chainer (max 4 hops).
- *
- * Rules:
- * - Decrypter returning >1 item ALWAYS emits a temp .m3u8 playlist (including multi-mirror pages)
- *   so mpv users can skip broken/slow mirrors via playlist navigation; Priority 10 resolves lazily.
- * - Decrypter returning 1 item chains in-process up to MAX_HOPS if target host is an implemented
- *   JD decrypter or hoster; otherwise hands off to mpv/yt-dlp (`handoff_ytdl: true`).
- */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { applyPluginCookieHeader, getPluginAuth, loadCookiesForHost } from './cookies.ts';
@@ -70,6 +61,26 @@ function buildContext(url: string, entry: PluginCatalogEntry, hop: number): Plug
     return { url, host, jar, entry, hop };
 }
 
+function lookupEntry(kind: 'hoster' | 'decrypter', id: string): PluginCatalogEntry | undefined {
+    const catalog = loadCatalog();
+    const entry = (kind === 'hoster' ? catalog.hosters : catalog.decrypters)[id];
+    if (entry) return entry;
+    const modulePath = `helpers/plugins/${kind}s/${id}.ts`;
+    if (!/^\w+$/.test(id) || !existsSync(join(dirname(import.meta.path), '..', '..', modulePath))) return undefined;
+    return { id, kind, engine: 'standalone', modulePath, implemented: true, domains: [], deadDomains: [] };
+}
+
+export async function pluginDeadlineSec(kind: 'hoster' | 'decrypter', id: string): Promise<number | undefined> {
+    const entry = lookupEntry(kind, id);
+    const imp = entry && moduleImportPath(entry);
+    if (!imp) return undefined;
+    try {
+        return ((await import(imp)) as { deadlineSec?: number }).deadlineSec;
+    } catch {
+        return undefined;
+    }
+}
+
 function moduleImportPath(entry: PluginCatalogEntry): string | null {
     if (entry.engine !== 'standalone') {
         return `../engines/${entry.engine}.ts`;
@@ -82,8 +93,7 @@ function moduleImportPath(entry: PluginCatalogEntry): string | null {
 
 export async function resolveJdHoster(pluginId: string, rawUrl: string, hop = 0): Promise<HosterResult> {
     const url = rawUrl.trim();
-    const catalog = loadCatalog();
-    const entry = catalog.hosters[pluginId];
+    const entry = lookupEntry('hoster', pluginId);
     if (!entry) {
         return { success: false, error: `Unknown JD hoster plugin: ${pluginId}` };
     }
@@ -117,7 +127,7 @@ export async function resolveJdDecrypter(pluginId: string, rawUrl: string, hop =
     }
 
     const catalog = loadCatalog();
-    const entry = catalog.decrypters[pluginId];
+    const entry = lookupEntry('decrypter', pluginId);
     if (!entry) {
         return { success: false, error: `Unknown JD decrypter plugin: ${pluginId}` };
     }
@@ -145,14 +155,13 @@ export async function resolveJdDecrypter(pluginId: string, rawUrl: string, hop =
     }
 
     if (!result.success) return result;
-    if (result.playlist_file || result.url) return result;
+    if (result.playlist_file || result.url || result.files) return result;
 
     const items = (result.items ?? []).filter((it) => it.url && /^https?:\/\//i.test(it.url));
     if (items.length === 0) {
         return { success: false, error: result.error || `${pluginId}: no playable links extracted` };
     }
 
-    // Multi-item rule: ALWAYS emit .m3u8 playlist whenever >1 URL is returned
     if (items.length > 1) {
         const title = result.title || pluginId;
         const playlistFile = writePlaylistFile(title, items);
@@ -165,7 +174,6 @@ export async function resolveJdDecrypter(pluginId: string, rawUrl: string, hop =
         };
     }
 
-    // Single-item rule: chain in-process if target is an implemented JD decrypter/hoster
     const single = items[0];
     const targetHost = normalizeHost(single.url);
     if (targetHost && hop + 1 < MAX_CHAIN_HOPS) {
@@ -187,7 +195,6 @@ export async function resolveJdDecrypter(pluginId: string, rawUrl: string, hop =
         }
     }
 
-    // Direct stream URL vs handoff to existing mpv resolvers / yt-dlp
     const isDirectMedia = /\.(?:mp4|m3u8|mkv|webm|mpd|flv|ts|mp3|m4a|flac)(?:[?#]|$)/i.test(single.url);
     return {
         success: true,

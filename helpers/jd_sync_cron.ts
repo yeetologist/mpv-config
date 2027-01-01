@@ -1,11 +1,3 @@
-/**
- * Cron entry point: keep the resolvers in step with the JDownloader mirror.
- *
- * 1. Fast-forward the mirror (autostash keeps local patches)
- * 2. Rewrite JD-SYNC generated blocks in helpers/*.ts
- * 3. Commit any changes in mpv's git repo
- * 4. Print a concise summary for the cron monitor / agent pass
- */
 import { spawnSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -18,7 +10,8 @@ import {
     pullMirror,
     report,
 } from './jd_sync.ts';
-import { refreshAllDebridHostsCache } from './resolvers/alldebrid.ts';
+import { refreshAllDebridHostsCache } from './plugins/hosters/AllDebridCom.ts';
+import { refreshRealDebridHostsCache } from './plugins/hosters/RealDebridCom.ts';
 
 const MPV_DIR = dirname(dirname(import.meta.path));
 const MIRROR = process.env.JD_MIRROR || DEFAULT_MIRROR;
@@ -40,12 +33,12 @@ const TRACKED_PLUGINS = new Set([
 ]);
 
 const PLUGIN_FILES: Record<string, string[]> = {
-    fileditch: ['helpers/resolvers/fileditch.ts', 'scripts/resolvers.lua'],
-    filester: ['helpers/resolvers/filester.ts', 'scripts/resolvers.lua'],
-    gofile: ['helpers/resolvers/gofile.ts', 'scripts/resolvers.lua'],
-    cyberfile: ['helpers/resolvers/cyberfile.ts', 'scripts/resolvers.lua'],
-    pixeldrain: ['helpers/resolvers/folder.ts', 'scripts/resolvers.lua'],
-    lulustream: ['helpers/resolvers/lulustream.ts', 'scripts/resolvers.lua'],
+    fileditch: ['helpers/plugins/hosters/FileDitchCom.ts', 'scripts/resolvers.lua'],
+    filester: ['helpers/plugins/hosters/FilesterMe.ts', 'scripts/resolvers.lua'],
+    gofile: ['helpers/plugins/hosters/GofileIo.ts', 'scripts/resolvers.lua'],
+    cyberfile: ['helpers/plugins/hosters/CyberfileSu.ts', 'scripts/resolvers.lua'],
+    pixeldrain: ['helpers/plugins/decrypters/BuiltinFolder.ts', 'scripts/resolvers.lua'],
+    lulustream: ['helpers/plugins/hosters/LulustreamCom.ts', 'scripts/resolvers.lua'],
 };
 
 function git(cwd: string, ...args: string[]) {
@@ -140,6 +133,11 @@ async function main(): Promise<number> {
         count: 0,
         error: err instanceof Error ? err.message : String(err),
     }));
+    const rdRefresh = await refreshRealDebridHostsCache(MPV_DIR, false).catch((err) => ({
+        updated: false,
+        count: 0,
+        error: err instanceof Error ? err.message : String(err),
+    }));
 
     let commit = '';
     if (changed.length > 0) {
@@ -175,6 +173,7 @@ async function main(): Promise<number> {
         `mirror: ${headShort} (pull ${pulledOk ? 'ok' : `FAILED - ${pulledDetail}`})`,
         `blocks: ${changed.length > 0 ? changed.join(', ') : 'unchanged'}${commit ? ` [${commit}]` : ''}`,
         `alldebrid hosts cache: ${adRefresh.updated ? `updated (${adRefresh.count})` : adRefresh.error ? `skipped (${adRefresh.error})` : `fresh (${adRefresh.count})`}`,
+        `realdebrid hosts cache: ${rdRefresh.updated ? `updated (${rdRefresh.count})` : rdRefresh.error ? `skipped (${rdRefresh.error})` : `fresh (${rdRefresh.count})`}`,
         `drift after apply: ${driftAfter.length}`,
         `plugins changed upstream ${lastSync ? `since ${lastSync}` : "in the mirror's last 30 commits (no sync baseline yet)"}: ${moved.length > 0 ? moved.join(', ') : 'none'}`,
         ...driftAfter.map((item) => `  • ${item}`),

@@ -1,12 +1,3 @@
-/**
- * JDownloader mirror catalog, exclusion manifest, and Lua O(1) registry generator.
- *
- * Scans <JD_MIRROR>/svn_trunk/src/jd/plugins/{hoster,decrypter} against the target
- * plugin list (`helpers/generated/jd_target_list.json`) and generates:
- *   - helpers/generated/jd_catalog.json
- *   - helpers/generated/jd_exclusions.json
- *   - script-modules/jd_registry.lua
- */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { EngineType, PluginCatalog, PluginCatalogEntry, PluginSpec } from './lib/plugin_types.ts';
@@ -45,7 +36,6 @@ export interface CoverageAudit {
 
 const PLUGINS_REL = 'svn_trunk/src/jd/plugins';
 
-// Existing 15 hand-tuned mpv resolvers — NEVER shadowed by jd_registry.lua
 export const EXISTING_HOSTERS = new Set([
     'AllDebridCom',
     'Bunkr',
@@ -71,7 +61,6 @@ export const EXISTING_DECRYPTERS = new Set([
     'PixeldrainComFolder',
 ]);
 
-// Hard-blocked domain patterns owned by the existing 15 hand-tuned resolvers
 export const RESERVED_DOMAIN_PATTERNS: RegExp[] = [
     /(?:^|\.)pixeldrain\.[a-z.]+$/i,
     /(?:^|\.)pixeldra\.in$/i,
@@ -98,7 +87,6 @@ export const RESERVED_DOMAIN_PATTERNS: RegExp[] = [
 ];
 
 export const RESERVED_EXACT_DOMAINS = new Set([
-    // DoodStream domains
     'dood.re',
     'doods.pro',
     'dood.so',
@@ -136,7 +124,6 @@ export const RESERVED_EXACT_DOMAINS = new Set([
     'dsvplay.com',
     'myvidplay.com',
     'playmogo.com',
-    // LuluStream domains
     'lulustream.com',
     'luluvdo.com',
     'luluvid.com',
@@ -150,7 +137,6 @@ export const RESERVED_EXACT_DOMAINS = new Set([
     'lplaygo.com',
 ]);
 
-// Broad domains that MUST have Lua path guards so unrelated URLs are never hijacked
 export const BROAD_PATH_GUARDS: Record<string, string> = {
     'amazon.com': '^/clouddrive/',
     'workers.dev': '^/.+',
@@ -183,7 +169,6 @@ const JD_INTERNALS = new Set([
     'LinkCrawlerRetry',
 ]);
 
-// Explicit non-media exclusion patterns (never match video/audio/cloud file hosters)
 const EXCLUDE_IMAGE_MANGA_RE =
     /^(?:Img(?:Shot|bb|click|baron|bank|cubby|nova|porn|pv|Spice|Src|ur)|ImxTo|Image(?:Fap|Netz|pond|sHack|twist|Venue)|FastPic|DepicMe|Fappic|Hotpic|Pic(?:baron|drop|host|state)|Pimpandhost|Pix(?:host|iv|aBay|Route)|JpgChurch|Booru|Danbooru|Gelbooru|Safebooru|BatoTo|Manga(?:fox|town|dex|here|park|katana)|Nhentai|EightMuses|EHentai|Fakku|Palcomix|Digitalcomicmuseum|Artstation|DeviantArt|Furaffinity|FivehundretPx|Huaban|OneXCom|ModelKartei|ListalCom|LusciousNet|BdsmlrCom|GiphyCom|Animegalleries|HentaiFoundry)/i;
 
@@ -194,7 +179,6 @@ const EXCLUDE_SOFTWARE_ROM_RE =
 
 const EXCLUDE_TEXT_LYRICS_SUBS_RE = /^(?:OpenSubtitles|Lololyrics|Literotica|Anotepad|Pastebin|Paste2|NFormation)/i;
 
-// Safety allowlist: known media/cloud hosters that must never be accidentally excluded
 const MEDIA_ALLOWLIST = new Set([
     'GoogleDrive',
     'GoogleDriveDirectoryIndex',
@@ -289,7 +273,6 @@ function extractDomainsFromJava(
     const domains = new Set<string>();
     const deadDomains = new Set<string>();
 
-    // 1. getPluginDomains() arrays or delegation (`return OtherClass.getPluginDomains()`)
     const gpdM = /getPluginDomains\s*\(\s*\)\s*\{([\s\S]{0,12000}?)\n {4}\}/.exec(src);
     if (gpdM) {
         const body = gpdM[1];
@@ -320,7 +303,6 @@ function extractDomainsFromJava(
         }
     }
 
-    // 2. Fallback: @HostPlugin / @DecrypterPlugin names = { ... } or dependencies = { OtherClass.class }
     if (domains.size === 0) {
         const annot = /@(?:HostPlugin|DecrypterPlugin)\s*\([\s\S]*?names\s*=\s*\{([^}]*)\}/m.exec(src);
         if (annot) {
@@ -346,7 +328,6 @@ function extractDomainsFromJava(
         }
     }
 
-    // 3. Fallback: first new String[] { ... } in file if still empty
     if (domains.size === 0) {
         const firstArr = /new\s+String\[\]\s*\{([^}]*)\}/s.exec(src.slice(0, 8000));
         if (firstArr) {
@@ -357,7 +338,6 @@ function extractDomainsFromJava(
         }
     }
 
-    // 4. getDeadDomains()
     const deadIdx = src.indexOf('getDeadDomains');
     if (deadIdx >= 0) {
         const chunk = src.slice(deadIdx, deadIdx + 6000);
@@ -369,7 +349,6 @@ function extractDomainsFromJava(
         }
     }
 
-    // 5. Main domain hint
     let mainDomain: string | undefined;
     const mainM =
         /(?:MAIN_[A-Z0-9_]*DOMAIN|getMainDomain\(\)\s*\{[\s\S]{0,120}?return)\s*=?\s*"([^"]+)"/.exec(src) || undefined;
@@ -484,9 +463,7 @@ function unescapeJavaStringLiteral(raw: string): string {
 export function sanitizeJavaRegexToJs(raw: string): string | null {
     let s = unescapeJavaStringLiteral(raw).trim();
     if (s.length < 6 || s.length > 260) return null;
-    // Strip leading Java inline flags (?i), (?s), (?m), (?is), (?im), etc.
     s = s.replace(/^\(\?[ismuxd-]+\)/g, '');
-    // Reject unsupported Java-only regex constructs
     if (/\(\?[ismuxd-]*[:)]/.test(s) || /\(\?>/.test(s) || /[+*?]\+/.test(s) || /\\p\{/i.test(s) || /\\[QEA]/.test(s)) {
         return null;
     }
@@ -600,7 +577,6 @@ function renderLuaRegistry(catalog: PluginCatalog): string {
         }
     }
 
-    // Deduplicate deterministically (first alphabetical plugin wins if domain appears twice)
     const dedup = (pairs: [string, string][]): [string, string][] => {
         const map = new Map<string, string>();
         for (const [dom, id] of pairs.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]))) {
@@ -698,7 +674,6 @@ export function buildCatalogAndRegistry(
             const { domains, deadDomains, mainDomain } = extractDomainsFromJava(src, pluginsBase);
             const filteredDomains = domains.filter((d) => !isReservedDomain(d));
 
-            // Check if a standalone override file exists even for an engine subclass
             const standaloneRel = `${pluginRelDir}/${id}.ts`;
             const hasStandalone = existsSync(join(mpvDir, 'helpers', standaloneRel));
             const hasEngine = engine !== 'standalone' && existsSync(join(mpvDir, 'helpers', 'engines', `${engine}.ts`));
@@ -707,7 +682,6 @@ export function buildCatalogAndRegistry(
             const implemented = hasStandalone || hasEngine;
             const flags = extractFlags(engine, src);
 
-            // Standalone ports may still delegate to their spec engine, so keep the spec either way
             if (
                 engine === 'jd_video_spec' ||
                 engine === 'jd_file_spec' ||

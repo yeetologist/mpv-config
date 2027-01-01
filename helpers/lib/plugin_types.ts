@@ -1,6 +1,3 @@
-/**
- * Shared types for manifest-driven JDownloader engines and standalone plugins.
- */
 import type { ResolverResult } from './deadline.ts';
 import type { CookieJar } from './http.ts';
 
@@ -36,7 +33,6 @@ export interface PluginSpec {
     cookieLoginOnly?: boolean;
     hasCaptcha?: boolean;
     isAudio?: boolean;
-    /** JD source citation for hand-verified overrides, e.g. "hoster/FooCom.java:120-180". */
     _jd?: string;
 }
 
@@ -99,6 +95,7 @@ export interface DecrypterResult extends ResolverResult {
     referer?: string;
     headers?: ResolverHeaders;
     playlist_file?: string;
+    files?: CrawlItem[];
     is_folder?: boolean;
     count?: number;
     handoff_ytdl?: boolean;

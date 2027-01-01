@@ -6,10 +6,10 @@ All site resolvers, local proxies, chat bridge, thumbnail helper, and JDownloade
 scripts/resolvers.lua            unified on_load hook (15 built-ins + O(1) JD registry & dynamic AllDebrid cache)
 script-modules/jd_registry.lua   auto-generated O(1) Lua HOST_MAP / FOLDER_HOST_MAP / BROAD_PATH_GUARDS
 scripts/ppv-chat.lua             toggleable (C) right-side ppv.st live chat OSD overlay
-helpers/resolver_main.ts         CLI dispatcher for built-in resolvers, `jd`/`jd-crawl`, & proxy daemons
-helpers/resolvers/<site>.ts       15 hand-tuned built-in resolvers (in-process Playwright for ppv & fileditch)
+helpers/resolver_main.ts         CLI dispatcher: `jd <HosterId>` / `jd-crawl <DecrypterId>` & proxy daemons
 helpers/engines/*.ts             shared JD family & Java-spec engines (XFS, KVS, YetiShare, PornEmbed, AdLinkFly, etc.)
-helpers/plugins/{hosters,decrypters}/*.ts  bespoke standalone JD ports (Lixstream, Mixdrop, GDrive, Kemono, etc.)
+helpers/plugins/{hosters,decrypters}/*.ts  every hand-written plugin: JD ports plus the built-ins resolvers.lua calls by id
+                                 (Bunkr, GofileIo, CyberfileSu, PpvSt, TimStreams, BuiltinFolder, AllDebridCom, …)
 helpers/generated/*.json         JD catalog, exclusions manifest, target list, and validated Java-extracted specs
 helpers/jd_catalog_builder.ts    builds jd_catalog.json, jd_plugin_specs.json, and script-modules/jd_registry.lua
 helpers/tests/*.test.ts          Bun unit, fixture, regex-validity, and registry integrity tests
@@ -27,7 +27,7 @@ script-opts/stream_info_helper.ts thumbnail BGRA converter & URL opener for stre
 
 ## Runtime policy
 
-Lua hooks invoke `bun helpers/resolver_main.ts <site> <url>` directly (`MPV_BUN` overrides the `bun` executable name). No compilation step or Nuitka bundle is required.
+Lua hooks invoke `bun helpers/resolver_main.ts jd <HosterId> <url>` directly (`MPV_BUN` overrides the `bun` executable name). No compilation step or Nuitka bundle is required.
 
 ## Type-check, lint & test
 
@@ -47,5 +47,5 @@ bun helpers/jd_sync.ts --pull --apply   # rewrite // JD-SYNC blocks
 ```
 
 Cron (`mpv resolvers: JD mirror sync`) runs `bun helpers/jd_sync_cron.ts`:
-- Auto-applied: Bunkr main/album/dead domains (`resolvers/bunkr.ts`, `resolvers/folder.ts`), Saint/turbo.cr domains (`resolvers/turbocr.ts`), DoodStream domains (`resolvers/dood.ts`), Pixeldrain host regex (`resolvers/folder.ts`), AllDebrid API base (`resolvers/alldebrid.ts`), and LuluStream domains (`resolvers/lulustream.ts`).
+- Auto-applied: Bunkr main/album/dead domains (`Bunkr.ts`, `BuiltinFolder.ts`), Saint/turbo.cr domains (`SaintTo.ts`), DoodStream domains (`DoodstreamCom.ts`), Pixeldrain host regex (`BuiltinFolder.ts`), AllDebrid API base (`AllDebridCom.ts`), and LuluStream domains (`LulustreamCom.ts`).
 - **Non-negotiable:** Pixeldrain playback always routes through `cdn.pixeldrain.eu.cc`.

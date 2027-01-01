@@ -1,7 +1,3 @@
-/**
- * Live test runner for testing_links.txt against helpers/resolver_main.ts.
- * Usage: bun helpers/test_links.ts [path_to_links_file]
- */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -30,6 +26,23 @@ function routeSite(url: string): string | null {
     return null;
 }
 
+const PLUGIN_ARGS: Record<string, [string, string]> = {
+    alldebrid: ['jd', 'AllDebridCom'],
+    bunkr: ['jd', 'Bunkr'],
+    cyberdrop: ['jd', 'CyberdropMe'],
+    cyberfile: ['jd', 'CyberfileSu'],
+    dood: ['jd', 'DoodstreamCom'],
+    fileditch: ['jd', 'FileDitchCom'],
+    filester: ['jd', 'FilesterMe'],
+    gofile: ['jd', 'GofileIo'],
+    lulustream: ['jd', 'LulustreamCom'],
+    mydaddy: ['jd', 'MydaddyCc'],
+    ppv: ['jd', 'PpvSt'],
+    timstreams: ['jd', 'TimStreams'],
+    turbocr: ['jd', 'SaintTo'],
+    folder: ['jd-crawl', 'BuiltinFolder'],
+};
+
 const urls = readFileSync(linksFile, 'utf8')
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -45,7 +58,10 @@ for (const url of urls) {
         continue;
     }
     const t0 = Date.now();
-    const res = spawnSync(process.execPath, [RESOLVER_MAIN, site, url], { encoding: 'utf8', timeout: 90_000 });
+    const res = spawnSync(process.execPath, [RESOLVER_MAIN, ...PLUGIN_ARGS[site], url], {
+        encoding: 'utf8',
+        timeout: 90_000,
+    });
     const ms = Date.now() - t0;
     const out = (res.stdout || '').trim().split(/\r?\n/).pop() || '';
     interface TestResult {
@@ -58,7 +74,6 @@ for (const url of urls) {
     try {
         parsed = JSON.parse(out) as TestResult;
     } catch {
-        // leave null
     }
     if (parsed !== null && parsed.success) {
         passed++;
