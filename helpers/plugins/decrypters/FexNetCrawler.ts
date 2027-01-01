@@ -1,8 +1,3 @@
-/**
- * FexNetCrawler decrypter (fex.net shared folders).
- * Port of JDownloader's decrypter/FexNetCrawler.java:
- * Fetches anonymous upload-token + `/api/v2/file/share/tree/<shareKey>` -> all file download URLs.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 

@@ -1,8 +1,3 @@
-/**
- * Shared helpers for the batch-2 KernelVideoSharingComV2 standalone ports (hosters/KernelVideoSharingComV2*.ts).
- * - playResult: a play result built the way engines/kvs.ts builds it (Referer + jar cookies).
- * - kvsVideoFileResolve: JD useAPI() path, renditions from /api/videofile.php.
- */
 import { resolve as kvsResolve } from '../engines/kvs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
@@ -21,10 +16,6 @@ export function playResult(ctx: PluginContext, url: string, referer: string, nam
     return { success: true, url, name, referer, headers };
 }
 
-/**
- * JD decryptVideoURL for plain renditions: "url||token" or "url||token||lip||lt" swaps the get_file prefix.
- * shortcut: crypted renditions (function/0/, non-http) need JD's script.js, which is not ported; they are skipped.
- */
 export function decryptPlainRendition(raw: string): string | undefined {
     const parts = raw.split('||');
     let url = parts[0] ?? '';
@@ -36,7 +27,6 @@ export function decryptPlainRendition(raw: string): string | undefined {
     return /^https?:\/\//.test(url) ? url : undefined;
 }
 
-/** Best usable rendition (height from the format suffix, unknown formats = 1), like JD handleQualitySelection. */
 export function pickVideoFileRendition(renditions: unknown): { url: string; height: number } | undefined {
     if (!Array.isArray(renditions)) return undefined;
     let best: { url: string; height: number } | undefined;
@@ -51,7 +41,6 @@ export function pickVideoFileRendition(renditions: unknown): { url: string; heig
     return best;
 }
 
-/** JD KernelVideoSharingComV2.getDllinkViaAPI. API miss, private video or no usable rendition: the KVS page flow runs. */
 export async function kvsVideoFileResolve(ctx: PluginContext): Promise<HosterResult> {
     const u = new URL(ctx.url);
     const fuid = /\/(?:embed|videos?)\/(\d+)/i.exec(u.pathname)?.[1];

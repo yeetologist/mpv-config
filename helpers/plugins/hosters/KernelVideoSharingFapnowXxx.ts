@@ -1,9 +1,3 @@
-/**
- * KernelVideoSharingFapnowXxx resolver (fapnow.xxx).
- * Port of JDownloader's isOfflineWebsite() override: if the returned page no longer contains the requested video id
- * (redirect to another clip), the link is offline, so the KVS flow never plays a different video.
- * JD-SYNC hoster/KernelVideoSharingFapnowXxx.java:57-70
- */
 import { resolve as kvsResolve } from '../../engines/kvs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

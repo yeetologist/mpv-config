@@ -1,11 +1,3 @@
-/**
- * SledujtetoCz resolver (sledujteto.cz).
- * Port of JDownloader's hoster/SledujtetoCz.java:147-173:
- * 1. read `init(<fileID>, '<fileServer>')` from the page
- * 2. POST {"params":{"id":<fileID>}} to <fileServer>/services/add-file-link
- * 3. play <fileServer>/player/index/sledujteto/<hash>
- * JD-SYNC: hoster/SledujtetoCz.java:147-173
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

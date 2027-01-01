@@ -1,10 +1,3 @@
-/**
- * ChoMikujPlFolder decrypter (chomikuj.pl).
- * Port of JDownloader's decrypter/ChoMikujPlFolder.java:
- * Folder pages do not contain the file list; JD POSTs /action/Files/FilesList with
- * ChomikName + folderId + __RequestVerificationToken + pageNr and parses the returned HTML list.
- */
-// JD-SYNC: decrypter/ChoMikujPlFolder.java:393-491 (files list POST + item parsing), 600-601 (token)
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -17,7 +10,6 @@ const FILE_BLOCK_RES = [
 
 const SUBFOLDER_RE = /<a href="(\/[^"]+)" rel="\d+" title="([^<"]*?)"/gi;
 
-/** File entries of a choMikuj files-list response (JD citation above). */
 export function extractChomikFolderFiles(html: string, baseUrl: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
@@ -29,7 +21,6 @@ export function extractChomikFolderFiles(html: string, baseUrl: string): CrawlIt
             seen.add(abs);
             items.push({ url: abs, name: name?.trim() || undefined, referer: baseUrl });
         } catch {
-            // ignore malformed href
         }
     };
 
@@ -47,7 +38,6 @@ export function extractChomikFolderFiles(html: string, baseUrl: string): CrawlIt
         if (found > 0) return items;
     }
 
-    // JD crawls subfolders too; only surface them when the page listed no files (keeps mpv playlists playable).
     for (const m of html.matchAll(SUBFOLDER_RE)) add(m[1], m[2]);
     return items;
 }
@@ -73,7 +63,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     if (!/class="greenActionButton"|name="FolderId"/.test(html)) {
         return { success: false, error: 'ChoMikujPlFolder: no folder markers on page' };
     }
-    // JD getError(): banned owner / missing chomik / mainpage redirect (ChoMikujPlFolder.java:600-615).
     if (/Konto czasowo zablokowane|Chomik o takiej nazwie nie istnieje|Nie znaleziono - błąd 404/i.test(html)) {
         return { success: false, error: 'ChoMikujPlFolder: folder offline or owner banned' };
     }
@@ -91,7 +80,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         return { success: false, error: 'ChoMikujPlFolder: ChomikName/FolderId/token not found' };
     }
 
-    // Password protected folders need the /action/Files/FolderPassword flow; not handled here.
     if (/id="LoginToFolder"|name="Password"/i.test(html) && !/class="fileItemContainer"/i.test(html)) {
         return { success: false, error: 'ChoMikujPlFolder: folder is password protected', password_required: true };
     }

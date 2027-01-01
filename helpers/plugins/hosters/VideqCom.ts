@@ -1,22 +1,12 @@
-/**
- * VideqCom resolver (8 domains: videq.com, etc.).
- * Port of JDownloader's hoster/VideqCom.java:110-214:
- * 1. Normalize `/e/<id>` to `/d/<id>`, read `'videq_iframe', 'https://...'` + `'length', '<hex>'`
- * 2. GET the iframe URL with `sec-fetch-dest: iframe`, read `baseURL` + `playerPath`
- * 3. GET `baseURL + playerPath`: `dplayer` embeds a doodstream iframe, `vplayer` exposes
- *    `"l", "https://..."` or `objectKey: "..."` (served from `img.video-src.com`)
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD-SYNC: hoster/VideqCom.java:117 - content pages are always fetched as `/d/`. */
 export function videqContentUrl(rawUrl: string): string {
     return rawUrl.replace('/e/', '/d/');
 }
 
-/** JD-SYNC: hoster/VideqCom.java:146-151 - fuid plus iframe URL built from both JS parts. */
 export interface VideqBootstrap {
     fuid: string | null;
     iframeUrl: string | null;
@@ -29,7 +19,6 @@ export function parseVideqBootstrap(html: string): VideqBootstrap {
     return { fuid, iframeUrl: part1 && part2 ? `${part1}${part2}` : null };
 }
 
-/** JD-SYNC: hoster/VideqCom.java:165-167 - embed player base URL and path. */
 export interface VideqEmbed {
     baseUrl: string | null;
     playerPath: string | null;
@@ -42,7 +31,6 @@ export function parseVideqEmbed(html: string): VideqEmbed {
     };
 }
 
-/** JD-SYNC: hoster/VideqCom.java:201-208 - `"l","<url>"` or `objectKey` on img.video-src.com. */
 export function extractVideqPlayerStream(html: string): string | null {
     const direct = /"l"\s*,\s*"(https?:\/\/[^"]+)"/.exec(html)?.[1];
     if (direct) return direct;
@@ -51,7 +39,6 @@ export function extractVideqPlayerStream(html: string): string | null {
     return null;
 }
 
-/** JD-SYNC: hoster/VideqCom.java:180 - dplayer embeds a doodstream iframe. */
 export function extractVideqDoodstreamIframe(html: string): string | null {
     return /<iframe[^>]*src="(https:\/\/[^"]+)"/.exec(html)?.[1] ?? null;
 }
@@ -84,7 +71,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'VideqCom: iframe URL not found' };
     }
 
-    // JD:162 - without this header the iframe request returns 403.
     const iframeResp = await fetchWithTimeout(bootstrap.iframeUrl, {
         jar: ctx.jar,
         headers: { ...headers, Referer: pageUrl, 'sec-fetch-dest': 'iframe' },

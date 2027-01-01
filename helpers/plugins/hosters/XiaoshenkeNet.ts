@@ -1,9 +1,3 @@
-/**
- * XiaoshenkeNet resolver (xiaoshenke.net/video<x>/<hex>). Port of JDownloader's hoster/XiaoshenkeNet.java: the page's
- * `var id` (reversed) and `quality` bitmask (8=1080, 4=720, 2=480, 1=360) build the /vid/<id>/<height> URL.
- */
-// JD-SYNC: hoster/XiaoshenkeNet.java:101-144
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { getPluginSpec, matchesOfflineSpec } from '../../lib/spec_loader.ts';

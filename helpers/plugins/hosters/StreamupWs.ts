@@ -1,10 +1,3 @@
-/**
- * StreamupWs resolver (streamup.ws, streamup.cc, strmup.to).
- * Port of JDownloader's hoster/StreamupWs.java:117-166:
- * 1. `streaming_url: "<master>"` is inlined on some watch pages
- * 2. otherwise GET /ajax/stream?filecode=<fid> and read the JSON `streaming_url`
- * JD-SYNC: hoster/StreamupWs.java:117-166
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -12,7 +5,6 @@ export function extractStreamupFid(url: string): string | null {
     return /(?:^|\/v\/|\/)([A-Za-z0-9]{13})(?:[?#/]|$)/.exec(url)?.[1] ?? null;
 }
 
-/** Handles both the inline `streaming_url: "..."` and the JSON `"streaming_url":"..."` shape. */
 export function parseStreamupStreamingUrl(text: string): string | null {
     const inline = /streaming_url\s*:\s*"(https?:\/\/[^"]+)"/.exec(text)?.[1];
     if (inline) return inline;

@@ -1,9 +1,3 @@
-/**
- * Invidious decrypter (12 Invidious proxy domains).
- * Port of JDownloader's decrypter/Invidious.java:
- * Rewrites Invidious `/watch?v=<id>` or `/playlist?list=<id>` to canonical YouTube URL
- * with `handoff_ytdl: true` so mpv's yt-dlp handles it natively.
- */
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 export function rewriteInvidiousToYoutube(rawUrl: string): string | null {

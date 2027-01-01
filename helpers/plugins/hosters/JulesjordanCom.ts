@@ -1,10 +1,3 @@
-/**
- * JulesjordanCom resolver (julesjordan.com, manuelferrara.com, girlgirl.com, etc.).
- * Port of JDownloader's hoster/JulesjordanCom.java, anonymous trailer path:
- * 1. Trailer pages (/trial|members/.../<slug>.html) are read from the free /trial/ URL: the widest
- *    `movie["..."]["..."] = {...}` entry's `path` (Java lines 128-149), else <source data-bitrate="trailer">.
- * 2. Any other URL (dl<N> downloads, zips, photos) needs a members login and falls through to the generic extractor.
- */
 import { resolveGenericMedia } from '../../engines/generic_media.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -12,7 +5,6 @@ import { absoluteUrl, firstSpecUrl } from '../jd_sources.ts';
 
 const TRAILER_RE = /.+\/(?:trial|members)\/.+\.html$/i;
 
-/** JD getURLFree: the same path on the trial section of the same site (without www.). */
 export function julesTrialUrl(url: string): string | undefined {
     const m = /^https?:\/\/([^/]+)\/[^/]+\/(.+)$/i.exec(url);
     return m ? `https://www.${m[1].replace(/^www\./i, '')}/trial/${m[2]}` : undefined;

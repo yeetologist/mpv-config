@@ -1,8 +1,3 @@
-/**
- * XunniupanCom resolver (9 domains: xunniupan.com, etc.).
- * Port of JDownloader's hoster/XunniupanCom.java:
- * Extracts AJAX `url` + `action=pc_<n>` POST -> parses `true|<downloadUrl>`.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

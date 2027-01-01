@@ -1,9 +1,3 @@
-/**
- * TurbostreamTv resolver (turbostream.tv).
- * Port of JDownloader's hoster/TurbostreamTv.java:107-177: free playback is
- * `/stream.php?id=<fid>&type=video` with the id taken from `/watch.php?id=<fid>`.
- * JD-SYNC: hoster/TurbostreamTv.java:107-177
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

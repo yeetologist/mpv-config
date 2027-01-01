@@ -1,10 +1,3 @@
-/**
- * KernelVideoSharingComThepornbangCom resolver (thepornbang.com, porngrey.net).
- * Port of JDownloader's handleQualitySelection() override: when the page calls `generate_mp4('<enc>, <pwd>, <vid>')`,
- * JD decrypts the session key (PBKDF2-SHA512 + AES-256-CBC) and takes the mp4 renditions from api.ok.ru fb.do.
- * Otherwise, or on any failure, the regular KVS flow runs.
- * JD-SYNC hoster/KernelVideoSharingComThepornbangCom.java:71-81 ; KernelVideoSharingComV2.java:331-411
- */
 import { createDecipheriv, pbkdf2Sync } from 'node:crypto';
 import { resolve as kvsResolve } from '../../engines/kvs.ts';
 import { unescapeHtml } from '../../lib/html.ts';
@@ -22,7 +15,6 @@ const OK_QUALITY_HEIGHT: [string, number][] = [
     ['url_mobile', 144],
 ];
 
-/** JD KernelVideoSharingComV2.decrypt(): base64 JSON {salt, iv, ciphertext, iterations}. */
 export function decryptOkRuSessionKey(encrypted: string, password: string): string {
     const box = JSON.parse(Buffer.from(encrypted, 'base64').toString('utf8')) as {
         salt: string;
@@ -35,7 +27,6 @@ export function decryptOkRuSessionKey(encrypted: string, password: string): stri
     return Buffer.concat([decipher.update(Buffer.from(box.ciphertext, 'base64')), decipher.final()]).toString('utf8');
 }
 
-/** Highest quality first, as JD handleQualitySelection picks the best. */
 export function parseOkRuMp4Urls(xml: string): { height: number; url: string }[] {
     const out: { height: number; url: string }[] = [];
     for (const [tag, height] of OK_QUALITY_HEIGHT) {

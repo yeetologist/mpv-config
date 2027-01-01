@@ -1,8 +1,3 @@
-/**
- * LinkboxTo resolver (6 domains: linkbox.to, linkbox.zone, sharezweb.com, linkbox.cloud, linkbox.fun, lbx.mobi).
- * Port of JDownloader's hoster/LinkboxTo.java:
- * Queries `https://www.linkbox.to/api/file/detail?itemId=<id>` -> highest quality resolution or direct `url`.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -17,7 +12,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'LinkboxTo: unable to extract itemId from URL' };
     }
 
-    /* JD-SYNC: hoster/LinkboxTo.java:180-185 - API base is `https://www.<host>/api` + platform/pf/lan query. */
     const apiHost = new URL(ctx.url).hostname.toLowerCase().replace(/^www\./, '');
     const query = new URLSearchParams({
         platform: 'web',

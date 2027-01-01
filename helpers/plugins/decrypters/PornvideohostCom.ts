@@ -1,21 +1,13 @@
-/**
- * PornvideohostCom decrypter (pornvideost.com, /video/<slug>). Port of JDownloader's decrypter/PornvideohostCom.java:
- * the page source is cleaned of the empty "/embed/#" and doubled "/embed//" placeholders (getParseSource) before the
- * PornEmbedParser scan, and a page carrying the "/embed//" placeholder, or a redirect to /404.php, is offline.
- * JD-SYNC decrypter/PornvideohostCom.java:74-85 (isOffline), decrypter/PornvideohostCom.java:88-94 (getParseSource)
- */
 import { looksOffline } from '../../engines/generic_media.ts';
 import { parsePornEmbedHtml } from '../../engines/porn_embed.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { getPluginSpec } from '../../lib/spec_loader.ts';
 
-/** JD getParseSource(): the placeholder embed paths are removed/normalised before the link scan. */
 export function normalizePornvideostSource(html: string): string {
     return html.replaceAll('/embed/#', '').replaceAll('/embed//', '/embed/');
 }
 
-/** JD isOffline(): the empty embed placeholder, or the redirect target /404.php. */
 export function isPornvideostOffline(pageUrl: string, html: string): boolean {
     return pageUrl.includes('/404.php') || html.includes('/embed//"');
 }
@@ -37,7 +29,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         ctx.host,
         getPluginSpec('decrypter', ctx.entry.id),
     );
-    // A decrypter never emits its own page (chain.ts would loop back into this plugin).
     const found: CrawlItem[] = items.filter((item) => item.url !== pageUrl);
     if (found.length === 0) {
         return {

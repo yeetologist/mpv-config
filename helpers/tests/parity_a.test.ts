@@ -91,7 +91,6 @@ describe('parity batch A - spec overrides', () => {
 
     test('BrighteonCom picks the HLS source regardless of key order', () => {
         const spec = getPluginSpec('hoster', 'BrighteonCom');
-        // __NEXT_DATA__ is JSON, so slashes arrive escaped as \/.
         const typeFirst = '{"type":"application/x-mpegURL","src":"https:\\/\\/cdn.brighteon.com\\/hls\\/master.m3u8"}';
         const srcFirst = '{"src":"https:\\/\\/cdn.brighteon.com\\/hls2\\/master.m3u8","type":"application/x-mpegURL"}';
         const base = 'https://www.brighteon.com/abc';
@@ -741,7 +740,6 @@ describe('parity batch 3 - ports', () => {
     });
 });
 
-/** Inverse of the JD hex/reverse obfuscation used by VidsonicNet and VixeoIo. */
 function encodeReversedHex(text: string): string {
     return Array.from(text)
         .reverse()

@@ -1,8 +1,3 @@
-/**
- * FuckingfastCo resolver (fuckingfast.co).
- * Port of JDownloader's hoster/FuckingfastCo.java:
- * Extracts `window.open("https://fuckingfast.co/dl/...")` or `Hx-Redirect` header.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

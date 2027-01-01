@@ -1,8 +1,3 @@
-/**
- * VineCo resolver (vine.co).
- * Port of JDownloader's hoster/VineCo.java:94-121: vine.co is gone, JD reads the archived
- * post JSON at archive.vine.co/posts/<id>.json and downloads `videoUrl`.
- */
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -16,7 +11,6 @@ export interface VinePost {
     description?: string;
 }
 
-/** JD-SYNC: VineCo.java:99-110 */
 export function parseVinePost(json: string): VinePost | null {
     try {
         const parsed = JSON.parse(json) as { videoUrl?: unknown; description?: unknown };

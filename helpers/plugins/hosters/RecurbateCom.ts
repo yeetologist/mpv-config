@@ -1,15 +1,7 @@
-/**
- * RecurbateCom resolver (recu.me and the former recurbate.* domains). Port of JDownloader's hoster/RecurbateCom.java,
- * anonymous path: the `/video/<id>/play` page carries either an official download link or a one-time token. The token
- * is exchanged at `/api/video/<id>?token=...` for the progressive MP4 (preferred) or the HLS master.
- */
-// JD-SYNC: hoster/RecurbateCom.java:83-104, 157-169, 260-322, 374-379, 549
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** Dead domains are rewritten to the plugin's main domain (JD: getDeadDomains + getContentURL). */
 const DEAD_DOMAINS = new Set(['recurbate.com', 'recurbate.xyz', 'recurbate.cc', 'recurbate.me']);
 const MAIN_DOMAIN = 'recu.me';
 const VIDEO_ID_RE = /(?:play\.php\?video=|(?:[\w-]+\/)?video\/)(\d+)/i;
@@ -30,7 +22,6 @@ export function recurbateToken(html: string): string | undefined {
     return raw ? unescapeHtml(raw) : undefined;
 }
 
-/** Progressive MP4 first, HLS master second (JD prefers progressive). */
 export function recurbateStreamUrl(apiBody: string): string | undefined {
     return (
         /<source\s*src\s*=\s*"(https?:\/\/[^"]+)"[^>]*type="video\/mp4"\s*\/>/i.exec(apiBody)?.[1] ??
@@ -77,7 +68,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const token = recurbateToken(html);
     if (!token) return { success: false, error: 'RecurbateCom: no stream token on page' };
     const expires = Date.now() + TOKEN_MS;
-    // JD does not URL-encode the token: it can carry further parameters.
     const api = await fetchWithTimeout(`https://${host}/api/video/${id}?token=${token}`, {
         jar: ctx.jar,
         headers: {

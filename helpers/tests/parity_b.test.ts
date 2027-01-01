@@ -24,12 +24,6 @@ import { buildVinovoStreamUrl, extractVinovoConfig, extractVinovoFuid } from '..
 import { normalizeWorldBytezUrl } from '../plugins/hosters/WorldBytezCom.ts';
 import { normalizeYouWatchUrl } from '../plugins/hosters/YouWatchOrg.ts';
 
-/**
- * Static parity checks for batch B: JD hoster overrides in
- * `helpers/spec_overrides/xfs_yetishare.json` are shaped after each plugin's
- * `isOffline()` markers, and the AniStreamCom port mirrors JD's base64 playlist fallback.
- * HotlinkCc and LarhuCom ports cover JD's anti-bot cookie bootstrap and /play.php embed rewrite.
- */
 describe('xfs_yetishare overrides', () => {
     const samples: Record<string, { offline: string; online: string }> = {
         'hoster:AniStreamCom': {

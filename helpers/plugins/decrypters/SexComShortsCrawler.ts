@@ -1,15 +1,7 @@
-/**
- * SexComShortsCrawler decrypter (shorts.sex.com).
- * Port of JDownloader's decrypter/SexComShortsCrawler.java: the plugin is now only a
- * wrapper for old shorts URLs. It rewrites `/user/video/slug` to the main-site URL
- * `https://www.sex.com/en/shorts/user/video/slug`, which SexComCrawler handles.
- */
-// JD-SYNC: decrypter/SexComShortsCrawler.java:65-90 (PATTERN_RELATIVE_SHORT -> sex.com/en/shorts)
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 const SHORTS_RE = /\/([\w-]+)\/video\/([\w-]+)/i;
 
-/** Rewritten main-site URL (`SexComShortsCrawler.java:87`). */
 export function buildSexComShortsUrl(rawUrl: string): string | null {
     try {
         const url = new URL(rawUrl);

@@ -1,9 +1,3 @@
-/**
- * AnimeUltimeNet resolver (anime-ultime.net).
- * Port of JDownloader's hoster/AnimeUltimeNet.java: GET the `/info-0-1/<id>`
- * page, then POST `/ddl/authorized_download.php` with `idfile`/`type=orig`
- * until the JSON response carries a `link` field.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -21,7 +15,6 @@ export function parseAnimeUltimeLinkJson(json: string): string | null {
         const parsed = JSON.parse(json) as { link?: unknown };
         if (typeof parsed.link === 'string' && /^https?:\/\//i.test(parsed.link)) return parsed.link;
     } catch {
-        // Not JSON.
     }
     return null;
 }
@@ -83,7 +76,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     let link = parseAnimeUltimeLinkJson(await postAuthorized(origin, fid, ctx.jar, pageUrl));
     if (!link) {
-        // JD sleeps for the returned `wait` seconds then POSTs again; without a timer we retry once.
         link = parseAnimeUltimeLinkJson(await postAuthorized(origin, fid, ctx.jar, pageUrl));
     }
     if (!link) {

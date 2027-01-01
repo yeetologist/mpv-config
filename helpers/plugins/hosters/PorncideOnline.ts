@@ -1,9 +1,3 @@
-/**
- * PorncideOnline resolver (porncide.online). Port of JDownloader's hoster/PorncideOnline.java: the page's
- * `var src_d = "<base>"` is played as `<base>/0`.
- */
-// JD-SYNC: hoster/PorncideOnline.java:69-82, 124-130
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

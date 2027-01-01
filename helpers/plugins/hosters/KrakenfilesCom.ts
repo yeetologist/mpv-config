@@ -1,8 +1,3 @@
-/**
- * KrakenfilesCom resolver (krakenfiles.com).
- * Port of JDownloader's hoster/KrakenfilesCom.java:
- * Extracts `data-file-hash` + hidden `token` input, POSTs `/download/<hash>` -> JSON `{ status: "ok", url }`.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

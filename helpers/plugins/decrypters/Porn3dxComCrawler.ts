@@ -1,10 +1,3 @@
-/**
- * Porn3dxComCrawler decrypter (porn3dx.com post pages). Port of JDownloader's decrypter/Porn3dxComCrawler.java,
- * video path only: every iframe.mediadelivery.net embed of the post, else the post's /videos/embed/ link.
- * Image-only posts yield no items here (this resolver only serves video).
- */
-// JD-SYNC: decrypter/Porn3dxComCrawler.java:87-93, 103-106, 126-130
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -25,7 +18,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     if (!resp.ok) return { success: false, error: `Porn3dxComCrawler: HTTP ${resp.status}` };
     const pageUrl = resp.url || ctx.url;
     const html = await resp.text();
-    // A same-host embed would re-enter this crawler through chain.ts, so only foreign hosts are returned.
     const embeds = extractPorn3dxEmbeds(html).filter((u) => new URL(u).hostname.replace(/^www\./, '') !== ctx.host);
     if (embeds.length === 0) return { success: false, error: 'Porn3dxComCrawler: no video embed found' };
     const postId = /\/post\/(\d+)/.exec(ctx.url)?.[1];

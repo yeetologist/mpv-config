@@ -1,8 +1,3 @@
-/**
- * Shared JDownloader "best quality" pick for player `sources` lists (HogTv, HqwoCc, JavhdCom, JizzbunkerCom, MilfzrCom).
- * JD keeps the entry with the highest label; the first entry wins ties. `.m3u8` entries and labels it cannot read are
- * skipped. JS-style literals are read by regex and JSON by JSON.parse, so remote script text is never evaluated.
- */
 import { runSpecRegexes } from '../lib/spec_loader.ts';
 
 export interface JdSourceEntry {
@@ -17,7 +12,6 @@ function jsField(obj: string, key: string): unknown {
     return m[1] ?? m[2] ?? m[4];
 }
 
-/** Object literals of a JS array such as `[{file:'a.mp4',label:720}]`. */
 export function jsSourceEntries(arrayText: string, urlKey: string): JdSourceEntry[] {
     return [...arrayText.matchAll(/\{[^{}]*\}/g)].map((m) => ({
         url: jsField(m[0], urlKey),
@@ -25,7 +19,6 @@ export function jsSourceEntries(arrayText: string, urlKey: string): JdSourceEntr
     }));
 }
 
-/** Entries of a parsed JSON array; non-object items are ignored. */
 export function jsonSourceEntries(list: unknown, urlKey: string): JdSourceEntry[] {
     if (!Array.isArray(list)) return [];
     return list
@@ -41,7 +34,6 @@ function labelQuality(label: unknown, full: boolean): number {
     return full && label.toLowerCase() === 'full' ? 10000 : 0;
 }
 
-/** Raw URL of the highest-labelled non-HLS entry (JD: "BEST handling for multiple video source"). */
 export function pickBestJdSource(entries: JdSourceEntry[], full = false): string | undefined {
     let best: string | undefined;
     let bestQuality = 0;
@@ -56,7 +48,6 @@ export function pickBestJdSource(entries: JdSourceEntry[], full = false): string
     return best;
 }
 
-/** Joins a possibly relative value onto its page URL; undefined when that is not a URL. */
 export function absoluteUrl(raw: string, base: string): string | undefined {
     try {
         return new URL(raw, base).toString();
@@ -65,7 +56,6 @@ export function absoluteUrl(raw: string, base: string): string | undefined {
     }
 }
 
-/** First capture of a JD regex, run through the spec loader (entities decoded, http(s) only). */
 export function firstSpecUrl(text: string, pattern: RegExp, base: string): string | undefined {
     return runSpecRegexes(text, [pattern.source], base)[0];
 }

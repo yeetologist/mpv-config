@@ -1,10 +1,3 @@
-/**
- * SternDe resolver (stern.de articles + videoembed pages).
- * Port of JDownloader's hoster/SternDe.java:53-70: resolve the page's Brightcove
- * video through the edge playback API and take the best HTTP (MP4) source, as
- * JD's BrightcoveDecrypter.findBESTBrightcoveEdgeContainerAuto(..., HTTP) does.
- * JD-SYNC: hoster/SternDe.java:53-70
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -42,7 +35,6 @@ interface BrightcoveSource {
     bitrate?: unknown;
 }
 
-/** Pick the highest-bitrate HTTP source; HLS/DASH are ignored like JD's HTTP-only protocol. */
 export function pickBrightcoveHttpSource(json: string): string | null {
     let sources: BrightcoveSource[];
     try {

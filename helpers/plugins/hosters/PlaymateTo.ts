@@ -1,8 +1,3 @@
-/**
- * PlaymateTo resolver (playmate.to).
- * Port of JDownloader's hoster/PlaymateTo.java:150-173: POST {"c":fid,"d":"web"} to /api/s
- * and use the `sx` HLS master URL.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

@@ -1,11 +1,3 @@
-/**
- * BoxCom resolver (box.com, app.box.com).
- * Port of JDownloader's hoster/BoxCom.java:139-299 (shared-file token flow):
- * 1. GET share page -> `requestToken`
- * 2. POST /app-api/enduserapp/elements/tokens {"fileIDs":["file_<id>"]} -> `read` token
- * 3. GET api.box.com/2.0/files/<id> -> `download_url` when downloadable, else
- *    build the `representations/mp4` URL (dash template with `/dash/` replaced by `/mp4/`)
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -19,7 +11,6 @@ interface BoxRepresentationEntry {
     content?: { url_template?: string };
 }
 
-/** JD-SYNC: hoster/BoxCom.java:238-279 - prefer mp4 representation of a stream-only file. */
 export function buildBoxRepresentationUrl(
     fileId: string,
     fileVersionId: string,

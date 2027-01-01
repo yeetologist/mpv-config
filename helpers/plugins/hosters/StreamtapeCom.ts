@@ -1,8 +1,3 @@
-/**
- * StreamtapeCom resolver (18 domains: streamtape.*, strtape.*, tapecontent.*).
- * Port of JDownloader's hoster/StreamtapeCom.java:
- * Extracts `id=...&expires=...&ip=...&token=...` and applies the JS `getElementById` token correction.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -13,7 +8,6 @@ export function parseStreamtapeHtml(html: string): string | null {
     if (!rawM) return null;
     let queryStr = unescapeHtml(rawM[1]);
 
-    // Apply JD's token correction from `document.getElementById(...)...&token=...`
     const correctedM = /document\.getElementById[^<]*&token=([A-Z0-9_-]+)/i.exec(html);
     if (correctedM) {
         const params = new URLSearchParams(queryStr);

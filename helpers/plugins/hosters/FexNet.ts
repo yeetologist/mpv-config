@@ -1,9 +1,3 @@
-/**
- * FexNet resolver (fex.net).
- * Port of JDownloader's hoster/FexNet.java:
- * Obtains anonymous JWT from `https://api.fex.net/api/v1/anonymous/upload-token`
- * and queries `/api/v2/file/share/tree/<shareKey>` -> `download_url`.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

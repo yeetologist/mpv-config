@@ -1,11 +1,3 @@
-/**
- * AnimeggOrg resolver (animegg.org).
- * Port of JDownloader's hoster/AnimeggOrg.java:
- * 1. When the given URL is not already an `/embed/<id>` page, follow the `<iframe>`
- *    srcs ending in `/embed/<id>` until one carries `videoSources` (lines 87-108).
- * 2. Parse `videoSources = [{label,file}, ...]` and pick the highest `NNNp` label
- *    (lines 114-131, 181-183).
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -45,7 +37,6 @@ export function findAnimeggEmbedUrls(html: string, baseUrl: string): string[] {
         try {
             out.push(new URL(m[1], baseUrl).toString());
         } catch {
-            // ignore malformed iframe src
         }
     }
     return out;
@@ -59,10 +50,8 @@ export function parseAnimeggSources(html: string): string | null {
         const parsed = JSON.parse(raw) as unknown;
         if (Array.isArray(parsed)) return pickBest(parsed as AnimeggSource[]);
     } catch {
-        // Fall through to the lenient object scan below.
     }
 
-    // `videoSources` is JS, so keys/quotes are not always strict JSON.
     const sources: AnimeggSource[] = [];
     for (const obj of raw.match(OBJECT_RE) ?? []) {
         const file = /["']?file["']?\s*:\s*["']([^"']+)["']/i.exec(obj)?.[1];

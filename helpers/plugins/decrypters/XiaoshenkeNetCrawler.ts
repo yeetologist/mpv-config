@@ -1,10 +1,3 @@
-/**
- * XiaoshenkeNetCrawler decrypter (xiaoshenke.net/videoh|videotr|videox/<hex>). Port of JDownloader's
- * decrypter/XiaoshenkeNetCrawler.java: a pure redirect to the hosting site, no page is fetched. The target is not
- * a xiaoshenke URL, so chain.ts cannot loop back here.
- */
-// JD-SYNC: decrypter/XiaoshenkeNetCrawler.java:76-88
-
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 export function xiaoshenkeRedirect(url: string): string | null {

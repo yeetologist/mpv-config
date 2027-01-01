@@ -1,10 +1,3 @@
-/**
- * Turbovid resolver (turbovid.me).
- * Port of JDownloader's hoster/Turbovid.java: submits the download form, then decodes the
- * obfuscated `split('|')` script. The URL tokens are base-N indices into the pipe array,
- * with the base taken from `',<base>,<n>,'` inside the same script.
- */
-// JD-SYNC: hoster/Turbovid.java:60-114 (form POST, pipe split decoder, 5x 11s retry)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { decodeUnicodeEscapes } from '../../lib/unpack.ts';
@@ -20,7 +13,6 @@ export interface TurbovidForm {
     fields: Record<string, string>;
 }
 
-/** Form with action == page URL and the op/id/fname/referer/hash fields (`Turbovid.java:54-70`). */
 export function parseTurbovidForm(html: string): TurbovidForm | null {
     for (const fm of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
         const action = /\baction=["']([^"']*)["']/i.exec(fm[1])?.[1] ?? '';
@@ -35,7 +27,6 @@ export function parseTurbovidForm(html: string): TurbovidForm | null {
     return null;
 }
 
-/** Decode the `split('|')` script into the final media URL (`Turbovid.java:87-98, 102-114`). */
 export function decodeTurbovidScript(script: string): string | null {
     const link = LINK_RE.exec(script);
     const baseM = /',(\d+),\d+,'/.exec(script);
@@ -76,7 +67,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const postUrl = new URL(form.fields.id || form.action || pageUrl, pageUrl).toString();
     const body = new URLSearchParams(REQUIRED_FIELDS.map((f) => [f, form.fields[f]] as [string, string])).toString();
 
-    // JD waits 11s before each of 5 attempts (55s total); the 35s helper deadline caps this.
     const waitMs = 11000;
     const attempts = 2;
     for (let attempt = 0; attempt < attempts; attempt++) {

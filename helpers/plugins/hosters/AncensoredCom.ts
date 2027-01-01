@@ -1,9 +1,3 @@
-/**
- * AncensoredCom resolver (ancensored.com). Port of JDownloader's hoster/AncensoredCom.java handleFree:
- * clip page -> player.php?file= link or <source> -> optional POST /video/get-link {hash} -> JSON "src" overrides it.
- */
-// JD-SYNC: hoster/AncensoredCom.java:101-127, 128-135
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

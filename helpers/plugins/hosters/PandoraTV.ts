@@ -1,10 +1,3 @@
-/**
- * PandoraTV resolver (pandora.tv).
- * Port of JDownloader's hoster/PandoraTV.java. JD reads `nextVodInfo.flvInfo.flv`, fixes the
- * `/_user////` placeholder, then fetches `cryptKey.ptv` and builds a signed DLPAGE URL with
- * the plugin's key algorithm (`key1`/`key2`).
- */
-// JD-SYNC: hoster/PandoraTV.java:86-175, 177-194 (vodInfo JSON, key encryption, DLPAGE)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { decodeUnicodeEscapes } from '../../lib/unpack.ts';
@@ -19,7 +12,6 @@ export interface PandoraVodInfo {
     flv?: string;
 }
 
-/** `nextVodInfo` JSON -> flvInfo (`PandoraTV.java:103-114`). */
 export function parsePandoraVodInfo(html: string): PandoraVodInfo | null {
     const raw = VODINFO_RE.exec(html)?.[1];
     if (!raw) return null;
@@ -31,7 +23,6 @@ export function parsePandoraVodInfo(html: string): PandoraVodInfo | null {
     }
 }
 
-/** `http://pandora.tv/my.<user>/<id>` -> canonical video.ptv URL (`PandoraTV.java:73-79`). */
 export function buildPandoraContentUrl(rawUrl: string): string {
     const m = TYPE2_RE.exec(rawUrl);
     if (!m) return rawUrl;
@@ -54,7 +45,6 @@ function keyRandomCreate(mod: string, k: number, num: number, rnd: () => number)
     return out;
 }
 
-/** `skipAndEncryption()` (`PandoraTV.java:182`, inner function). */
 function skipAndEncryption(elapsedSeconds: number, rnd: () => number): string[] {
     const randomByte = keyRandomCreate('hol', 0, 256, rnd);
     const lapse = elapsedSeconds.toString(16).padStart(4, '0');
@@ -75,7 +65,6 @@ function skipAndEncryption(elapsedSeconds: number, rnd: () => number): string[] 
     return [randomByte, xor.toString(16), shuffled.slice(0, 2), shuffled.slice(2, 4)];
 }
 
-/** Signed query string (`PandoraTV.java:177-194`); `rnd` is injectable for tests. */
 export function buildPandoraKeyQuery(keyOne: string, rnd: () => number = Math.random, elapsedSeconds = 0): string {
     const r = skipAndEncryption(elapsedSeconds, rnd);
     const values = new Array<string>(13).fill('');
@@ -124,7 +113,6 @@ export function buildPandoraKeyQuery(keyOne: string, rnd: () => number = Math.ra
     return `?key1=${keyOne}&key2=${key2.toUpperCase()}&ft=FC`;
 }
 
-/** `makeCookie(length)` from the JD script: timestamp + one random digit per character. */
 export function makePandoraCookie(length: number, rnd: () => number = Math.random, now = Date.now()): string {
     let value = now.toString();
     for (let i = 0; i < length; i++) value += `${rnd()}`.charAt(2);

@@ -1,14 +1,7 @@
-/**
- * BysejikuarCom resolver (17 domains: filemoon.*, byse*, f51rm.com, etc.).
- * Port of JDownloader's hoster/BysejikuarCom.java:
- * 1. Tries embed/packed-JS HLS extraction first (instant, zero countdown)
- * 2. Falls back to Byse `/api/videos/<fid>/downloads` JSON API (respecting <=15s wait cap & failing fast on captcha)
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD-SYNC: hoster/BysejikuarCom.java:123-125 - API host is fixed (not the link host). */
 export const BYSE_API_BASE = 'https://bysejikuar.com/api';
 
 export function extractByseFid(rawUrl: string): string | null {
@@ -23,7 +16,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         Referer: `${origin}/`,
     };
 
-    // 1. Try embed page first for direct HLS/packed JS
     const pageResp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers, timeoutMs: 15000 });
     if (pageResp.ok) {
         const html = await pageResp.text();
@@ -42,7 +34,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'BysejikuarCom: unable to extract file ID' };
     }
 
-    // 2. Byse downloads API
     const fid = fidM;
     const apiBase = BYSE_API_BASE;
     const dlResp = await fetchWithTimeout(`${apiBase}/videos/${fid}/downloads`, {

@@ -1,7 +1,3 @@
-/**
- * HTML entity decoding and small text helpers (equivalent to Python's html.unescape).
- */
-
 const NAMED_ENTITIES: Record<string, string> = {
     amp: '&',
     lt: '<',

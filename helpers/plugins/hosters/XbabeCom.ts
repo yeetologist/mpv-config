@@ -1,8 +1,3 @@
-/**
- * XbabeCom resolver (xbabe.com). Port of JDownloader's getDllink() workaround: the `<source type="video/mp4">` tags
- * are read and the highest quality wins, because the generic flashvars can point at preview clips
- * (JD-SYNC hoster/XbabeCom.java:78-108). Without source tags the generic KVS flow runs.
- */
 import { resolve as kvsResolve } from '../../engines/kvs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

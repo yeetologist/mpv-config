@@ -1,8 +1,3 @@
-/**
- * FileskachatCom resolver (fileskachat.com).
- * Port of JDownloader's hoster/FileskachatCom.java: the direct link is not on
- * the page, JD builds `http://<host>/getfile/<fid>` from the URL id.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

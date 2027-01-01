@@ -1,8 +1,3 @@
-/**
- * OneFichierComFolder decrypter (12 domains: 1fichier.com/dir/<id>).
- * Port of JDownloader's decrypter/OneFichierComFolder.java:
- * Extracts individual `1fichier.com/?<id>` links from folder HTML or JSON API (`?json=1`).
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';

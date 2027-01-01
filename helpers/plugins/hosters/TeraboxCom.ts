@@ -1,15 +1,9 @@
-/**
- * TeraboxCom resolver (11 domains: terabox.*, 1024tera.*, 4funbox.*, mirrobox.*, nephobox.*).
- * Port of JDownloader's hoster/TeraboxCom.java:
- * Uses `/share/list` + cookie support (`cookies.txt` `ndus` cookie) to extract `dlink`.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 export function extractTeraboxShortUrl(rawUrl: string): string | null {
     const m = /\/s\/([A-Za-z0-9_-]+)/.exec(rawUrl) ?? /[?&]surl=([A-Za-z0-9_-]+)/.exec(rawUrl);
     if (!m) return null;
-    // Terabox share/list strips leading '1' from /s/1...
     return m[1].startsWith('1') && m[1].length > 15 ? m[1].slice(1) : m[1];
 }
 

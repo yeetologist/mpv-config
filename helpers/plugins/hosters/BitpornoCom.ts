@@ -1,18 +1,9 @@
-/**
- * BitpornoCom resolver. Port of JDownloader's hoster/BitpornoCom.java (requestFileInformation, lines 140-281):
- * 1. GET /?v=<id> for the offline and encoding checks
- * 2. GET /embed/<id>, submit its first form (the "confirm" image button when present)
- * 3. pick a source from the `sources` JSON: label "Source" first, else the highest numeric label
- * 4. fall back to <source data-res> tags, then to a `file:` URL (HLS)
- */
-// JD-SYNC: hoster/BitpornoCom.java:135-281
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 const HOST = 'https://www.bitporno.to';
 
-/** JD parses the sources with a JS engine, so unquoted keys and single quotes are accepted too. */
 function parseLooseJson(raw: string): unknown {
     try {
         return JSON.parse(raw);
@@ -63,7 +54,6 @@ export function pickBitpornoSourceTags(html: string): string | null {
     return dllink;
 }
 
-/** First <form> of the embed page as JD's handleConfirm() would submit it. */
 export function bitpornoFormRequest(
     html: string,
     pageUrl: string,
@@ -106,7 +96,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     });
     let embedUrl = embedReq.url || `${HOST}/embed/${fid}`;
     let html = await embedReq.text();
-    // shortcut: AAEncode-obfuscated embed pages (JD AADecoder) are read as-is, upgrade if sources stop resolving
     const form = bitpornoFormRequest(html, embedUrl);
     if (form) {
         const target = new URL(form.url);

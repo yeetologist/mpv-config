@@ -1,8 +1,3 @@
-/**
- * GoogleDriveDirectoryIndexCrawler decrypter (Cloudflare Workers GDrive indexes).
- * Port of JDownloader's decrypter/GoogleDriveDirectoryIndexCrawler.java:
- * Queries Workers index JSON POST or HTML directory listing -> playable media items.
- */
 import { parseHttpDirectoryHtml } from '../../engines/http_dir_index.ts';
 import { getPluginAuth } from '../../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -17,7 +12,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         headers.Authorization = `Basic ${Buffer.from(`${auth.user}:${auth.pass}`).toString('base64')}`;
     }
 
-    // 1. Try standard GoIndex / BHadoo POST JSON API
     try {
         const postResp = await fetchWithTimeout(ctx.url, {
             method: 'POST',
@@ -45,10 +39,8 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
             }
         }
     } catch {
-        // fallback to HTML listing
     }
 
-    // 2. Fallback to HTML HTTP directory index
     const resp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers, timeoutMs: 15000 });
     if (!resp.ok) {
         return { success: false, error: `GoogleDriveDirectoryIndexCrawler: HTTP ${resp.status}` };

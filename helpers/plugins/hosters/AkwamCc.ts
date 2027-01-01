@@ -1,9 +1,3 @@
-/**
- * AkwamCc resolver (9 domains: ak.sv, akwam.*).
- * Port of JDownloader's hoster/AkwamCc.java:
- * 1. Extracts `class="btn-loader"><a href="https://...">`
- * 2. Falls back to AJAX POST returning JSON `direct_link`
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -33,7 +27,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: true, url: cands[0].url, name: title, referer: pageUrl };
     }
 
-    // Legacy AJAX POST fallback
     try {
         const ajaxResp = await fetchWithTimeout(pageUrl, {
             method: 'POST',
@@ -49,7 +42,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             }
         }
     } catch {
-        // ignore
     }
 
     return { success: false, error: 'AkwamCc: direct download link not found' };

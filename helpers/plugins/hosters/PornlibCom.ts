@@ -1,9 +1,3 @@
-/**
- * PornlibCom resolver (pornlib.com). Port of JDownloader's hoster/PornlibCom.java: the numeric id of
- * `/video/<slug>-<id>` is looked up in /player_config_json/ and files.hq (else files.lq) is played.
- */
-// JD-SYNC: hoster/PornlibCom.java:79-80, 112-132
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

@@ -1,8 +1,3 @@
-/**
- * MyzukaClub resolver (5 domains: myzuka.club, myzuka.ru, myzuka.org, myzuka.fm, myzuka.me).
- * Port of JDownloader's hoster/MyzukaClub.java:
- * Extracts `/Song/Play/<id>` or `/Song/Download/<id>` audio stream URL.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -19,7 +14,6 @@ export function parseMyzukaAudioUrl(html: string, baseUrl: string): string | nul
             try {
                 return new URL(unescapeHtml(m[1]), baseUrl).toString();
             } catch {
-                // next
             }
         }
     }

@@ -1,8 +1,3 @@
-/**
- * PCloudComFolder decrypter (u.pcloud.link, e.pcloud.link, my.pcloud.com folders).
- * Port of JDownloader's decrypter/PCloudComFolder.java:
- * Calls `showpublink?code=<code>` JSON API and resolves `getpublinkdownload` for each file item.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { extractPCloudCode } from '../hosters/PCloudCom.ts';

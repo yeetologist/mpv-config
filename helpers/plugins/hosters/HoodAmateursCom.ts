@@ -1,8 +1,3 @@
-/**
- * HoodAmateursCom resolver (hoodamateurs.com/<id>/<slug>/).
- * Port of JDownloader's hoster/HoodAmateursCom.java: the page only carries the id; the stream is the plain
- * http:// <file> of /misc/nuevo/config.php?id=<id> (Java lines 89-90).
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

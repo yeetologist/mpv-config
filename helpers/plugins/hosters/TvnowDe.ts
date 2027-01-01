@@ -1,19 +1,10 @@
-/**
- * TvnowDe resolver (tvnow.de, rtl-now link types).
- * Port of JDownloader's hoster/TvnowDe.java:628-710 (URL -> show/episode part)
- * and :396-413 (anonymous free path: api.tvnow.de/v3/movies/<part>?fields=manifest
- * -> manifest.hlsfairplayhd, then hlsfairplay, then hlsclear).
- * JD-SYNC: hoster/TvnowDe.java:396-413,628-710
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD cleanupShowTitle: drop the trailing showID. */
 export function cleanupTvnowShowTitle(showname: string): string {
     return showname.replace(/-\d+$/, '');
 }
 
-/** JD cleanupEpisodeTitle: drop the leading and trailing contentID when that is safe. */
 export function cleanupTvnowEpisodeTitle(episodename: string): string {
     let name = episodename.replace(/^episode-\d+-/, '');
     if (
@@ -26,14 +17,12 @@ export function cleanupTvnowEpisodeTitle(episodename: string): string {
     return name;
 }
 
-/** JD getURLPart: /<category>/<show>/[<season>/]<episode> -> "<show>/<episode>". */
 export function parseTvnowUrlPart(url: string): string | null {
     const m = /https?:\/\/[^/]+\/[^/]+\/([^/]*?)\/(?:([^/]+)\/)?(.+)/.exec(url);
     if (!m) return null;
     return `${cleanupTvnowShowTitle(m[1])}/${cleanupTvnowEpisodeTitle(m[3])}`;
 }
 
-/** JD handleDownload free path: first http HLS manifest field that is set. */
 export function parseTvnowManifest(json: string): string | null {
     let manifest: Record<string, unknown> | undefined;
     try {

@@ -1,14 +1,6 @@
-/**
- * DeluxemusicTvPlaylist decrypter (deluxemusic.de / deluxemusic.tv).
- * Port of JDownloader's decrypter/DeluxemusicTvPlaylist.java:
- * Embed ids are read from the page (`dataId: "<uuid>"`, fallback `id="player3q" data-id="<uuid>"`)
- * and turned into 3Q SDN player config URLs.
- */
-// JD-SYNC: decrypter/DeluxemusicTvPlaylist.java:75-96 (findVideos)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** Config urls for every embedded 3Q SDN video id found on the page (DeluxemusicTvPlaylist.java:81-94). */
 export function extractDeluxemusicConfigUrls(html: string): string[] {
     const ids: string[] = [];
     const seen = new Set<string>();

@@ -1,8 +1,3 @@
-/**
- * MissavCom resolver (missav.ws, missav.com, missavtv.com).
- * Port of JDownloader's hoster/MissavCom.java:
- * Extracts video UUID from page HTML or packed JS -> `https://surrit.com/<uuid>/playlist.m3u8`.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

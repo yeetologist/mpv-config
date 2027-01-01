@@ -1,7 +1,3 @@
-/**
- * RonemoCom resolver (ronemo.com, ronemo.net).
- * Port of JDownloader's hoster/RonemoCom.java:95-143: load-video-info API -> `link` (HLS master).
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

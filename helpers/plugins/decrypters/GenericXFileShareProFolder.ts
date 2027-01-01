@@ -1,15 +1,8 @@
-/**
- * GenericXFileShareProFolder decrypter (34 XFS hoster folder/user pages).
- * Port of JDownloader's decrypter/GenericXFileShareProFolder.java:313-538:
- * Extracts 12-char FUID file links across XFS folder listings and follows the
- * `setPagination('.files_paging', ...)` AJAX pagination (`op/load/fld_id/usr_login|usr_id/token/page`).
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD-SYNC: decrypter/GenericXFileShareProFolder.java:313-320 - 12-char FUID paths. */
 export function extractXfsLinks(html: string, pageUrl: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
@@ -33,7 +26,6 @@ export interface XfsPagination {
     total?: number;
 }
 
-/** JD-SYNC: decrypter/GenericXFileShareProFolder.java:491-531 - `setPagination`/`paging` JS config. */
 export function parseXfsPagination(html: string): XfsPagination | null {
     const blob =
         /setPagination\('\.files_paging'[\s\S]*?\);/i.exec(html)?.[0] ??

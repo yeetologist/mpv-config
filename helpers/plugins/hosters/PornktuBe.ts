@@ -1,27 +1,16 @@
-/**
- * PornktuBe resolver (pornktube.* / pornktu.be, /view/<id>/ and /vid/<id>/).
- * Port of JDownloader's hoster/PornktuBe.java: every link is requested from best.<main domain> (getWorkingDomain),
- * the highest data-c quality is picked and its vstor.top URL is built from the ';'-separated fields.
- * JD-SYNC hoster/PornktuBe.java:53-61 (dead domains), hoster/PornktuBe.java:94-103 (offline),
- * hoster/PornktuBe.java:106-169 (getDllink), hoster/PornktuBe.java:204-206 (getWorkingDomain)
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { isKvsOfflineHtml, isKvsOfflinePath } from '../../engines/kvs.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD getWorkingDomain(): "best." + the plugin's main host, whatever domain the link was added with. */
 const WORKING_HOST = 'best.pornktube.com';
-/** JD isOfflineWebsite: owner takedown text. */
 const OWNER_REMOVED = />\s*Video removed at request of the owner/;
 
-/** JD getFUID: the numeric id of /vid/<id>/ or /view/<id>/ links. */
 export function pornktubeId(url: string): string | undefined {
     return /(?:vid|view)\/(\d+)\//.exec(url)?.[1];
 }
 
-/** JD getDllink (useNewHandling branch): the best data-c quality, built into its vstor.top URL. */
 export function parsePornktubeVideo(html: string, id: string): string | undefined {
     const server = /data-n="(\w+)"/.exec(html)?.[1];
     if (!server) return undefined;

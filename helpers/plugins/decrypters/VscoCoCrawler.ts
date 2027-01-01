@@ -1,11 +1,3 @@
-/**
- * VscoCoCrawler decrypter (vsco.co profiles, /<user>/media/<id>, /<user>/grid/<n>).
- * Port of JDownloader's decrypter/VscoCoCrawler.java: the page ships a
- * `window.__PRELOADED_STATE__` JSON blob (entities/medias/sites) and the profile grid
- * paginates through /api/3.0/medias/profile using the token from users.currentUser.tkn.
- * Only video media is emitted (JD also adds images; mpv cannot play those).
- */
-// JD-SYNC: decrypter/VscoCoCrawler.java:107-277 (state, single media, profile + pagination), 280-359 (media fields)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -36,7 +28,6 @@ function walk(root: unknown, path: Array<string | number>): unknown {
     return cur;
 }
 
-/** `window.__PRELOADED_STATE__` payload; JD swaps JS `:undefined` for null before parsing. */
 export function extractVscoPreloadedState(html: string): JsonObject | null {
     const m = STATE_RE.exec(html);
     if (!m) return null;
@@ -66,7 +57,6 @@ function toVscoItem(media: VscoMedia | undefined, username: string, referer: str
     return { url, name: `${username}_${id}.mp4`, referer };
 }
 
-/** Single media page: medias.byId.<id>.media (VscoCoCrawler.java:132-136, 280-349). */
 export function parseVscoSingleMedia(
     state: JsonObject,
     mediaId: string,
@@ -85,7 +75,6 @@ export interface VscoProfileState {
     items: CrawlItem[];
 }
 
-/** First profile page: sites.siteByUsername + entities + medias.bySiteId (VscoCoCrawler.java:138-172). */
 export function parseVscoProfileState(state: JsonObject, username: string, referer: string): VscoProfileState {
     const site = walk(state, ['sites', 'siteByUsername', username, 'site']);
     const siteIdRaw = walk(site, ['id']);
@@ -117,7 +106,6 @@ export function parseVscoProfileState(state: JsonObject, username: string, refer
     };
 }
 
-/** One /api/3.0/medias/profile page (VscoCoCrawler.java:181-274). */
 export function parseVscoApiPage(
     payload: JsonObject,
     username: string,

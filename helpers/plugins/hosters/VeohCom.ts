@@ -1,11 +1,3 @@
-/**
- * VeohCom resolver (veoh.com/watch/<permalink>).
- * Port of JDownloader's hoster/VeohCom.java:171-182,471-512: the new
- * `/watch/getVideo/<permalink>` JSON is the free path; play its `HQ` URL,
- * falling back to `Regular`. The legacy encrypted `/rest/v2/execute.xml`
- * path cannot be played by a media player and is not reproduced.
- * JD-SYNC: hoster/VeohCom.java:171-182,469-512
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

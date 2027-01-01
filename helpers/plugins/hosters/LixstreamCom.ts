@@ -1,10 +1,3 @@
-/**
- * LixstreamCom resolver (66 domains: lixstream, videy, poopmv, doodmv, teramv, twimg, etc.).
- * Port of JDownloader's hoster/LixstreamCom.java:
- * 1. POST https://api.lixstreamingcaio.com/v2/s/home/resources/<short_id> (or GET /resource/<suid>/<sid>)
- * 2. GET /v2/s/assets/f?id=<internal_id>&uid=<uid>
- * 3. AES-256-CBC decrypt base64 `url` with JD's static key/IV -> direct .mp4 / .m3u8 URL
- */
 import { createDecipheriv } from 'node:crypto';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -21,14 +14,12 @@ export function decryptLixstreamUrl(encryptedBase64: string): string {
 }
 
 export function extractLixstreamIds(rawUrl: string): { shortId?: string; suid?: string; sid?: string } {
-    /* JD: /(?:e|s)/([a-zA-Z0-9]{8,})(\?p=(\d+)&f=([a-f0-9-]{32,}))? -> group 2 = suid, group 3 = sid */
     try {
         const u = new URL(rawUrl);
         const p = u.searchParams.get('p');
         const f = u.searchParams.get('f');
         if (p && f) return { suid: p, sid: f };
     } catch {
-        // not an absolute URL, fall through to path parsing
     }
     const folderM = /\/(?:s|e|d|v)\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)/.exec(rawUrl);
     if (folderM) return { suid: folderM[1], sid: folderM[2] };

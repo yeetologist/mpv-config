@@ -1,18 +1,9 @@
-/**
- * VoeSx resolver (VOE multi-domain video hoster).
- * Port of JDownloader's hoster/VoeSx.java:
- * 1. Embed URLs (`/e/`, `/embed-`) are fetched via `<origin>/e/<fuid>` (JD:380-410)
- * 2. Stream sources: `mp4:` / `hls:` JSON, `/engine/hls`, base64 `'hls': 'aHR0...'` and
- *    obfuscated `wc0` / `ey...` / hex-named base64 payloads (JD:255-323)
- * 3. Falls back to XFS engine
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { resolve as resolveXfs } from '../../engines/xfs.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD-SYNC: hoster/VoeSx.java:98-106 - fuid from `/e/`, `/embed-` or bare 12-char path. */
 export function extractVoeFuid(rawUrl: string): string | null {
     try {
         const path = new URL(rawUrl).pathname;
@@ -22,7 +13,6 @@ export function extractVoeFuid(rawUrl: string): string | null {
     }
 }
 
-/** JD-SYNC: hoster/VoeSx.java:247-251 - `file` wins over `source`. */
 function pickVoeJsonUrl(value: unknown): string | null {
     if (!value || typeof value !== 'object') return null;
     const record = value as { file?: unknown; source?: unknown };
@@ -32,7 +22,6 @@ function pickVoeJsonUrl(value: unknown): string | null {
     return null;
 }
 
-/** JD-SYNC: hoster/VoeSx.java:286-319 - decode base64, undo reversed payload, then URL or JSON. */
 function decodeVoeBase64Payload(raw: string): string | null {
     try {
         let input = Buffer.from(unescapeHtml(raw), 'base64').toString('utf8');
@@ -44,25 +33,20 @@ function decodeVoeBase64Payload(raw: string): string | null {
     }
 }
 
-/** JD-SYNC: hoster/VoeSx.java:255-323 - ordered videohost source extraction. */
 export function extractVoeStreamFromHtml(html: string): string | null {
-    // 1. mp4 / hls object entries with a plain http(s) URL
     for (const key of ['mp4', 'hls']) {
         const m = new RegExp(`['"]${key}['"]\\s*:\\s*['"](https?://[^'"]+)`, 'i').exec(html);
         if (m) return m[1];
     }
-    // 2. `/engine/hls...` master playlist URL
     const engineHls = /"(https?:\/\/[^/]+\/engine\/hls[^"]+)"/i.exec(html);
     if (engineHls) return engineHls[1];
 
-    // 3. `'hls': 'aHR0...'` base64
     const hlsB64 = /['"]hls['"]\s*:\s*['"](aHR0[^'"]+)['"]/i.exec(html);
     if (hlsB64) {
         const decoded = decodeVoeBase64Payload(hlsB64[1]);
         if (decoded) return decoded;
     }
 
-    // 4. Obfuscated payload: `var wc0 = '<b64>'`, `var x = 'ey...'`, `var <hex> = '<b64>'`
     const altB64 =
         /(?:var|let|const)\s*wc0\s*=\s*'([^']+)'/i.exec(html) ??
         /(?:var|let|const)\s*[^=\s]+\s*=\s*'(ey[^']+)'/i.exec(html) ??
@@ -72,7 +56,6 @@ export function extractVoeStreamFromHtml(html: string): string | null {
         if (decoded) return decoded;
     }
 
-    // 5. Last-resort `'hls': '<encoded>'` without a scheme
     const hlsRelative = /['"]hls['"]\s*:\s*['"]([^'"]+)['"]/i.exec(html);
     if (hlsRelative) {
         const decoded = decodeVoeBase64Payload(hlsRelative[1]);
@@ -81,12 +64,10 @@ export function extractVoeStreamFromHtml(html: string): string | null {
     return null;
 }
 
-/** Kept for existing callers/tests: VOE HLS/base64 stream extraction. */
 export function extractVoeHlsFromHtml(html: string): string | null {
     return extractVoeStreamFromHtml(html);
 }
 
-/** JD-SYNC: hoster/VoeSx.java:415-432 - `- VOE | Content Delivery Network (CDN) & Video Cloud` suffix removal. */
 export function cleanVoeTitle(title: string): string {
     return title.replace(/\s*-\s*VOE\s*\|\s*Content\s*Delivery\s*Network\s*\(CDN\)\s*&\s*Video\s*Cloud/i, '').trim();
 }
@@ -96,7 +77,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const origin = new URL(ctx.url).origin;
     let targetUrl = ctx.url;
 
-    // JD fetches embed URLs via `<main>/e/<fuid>` instead of whatever path was added.
     const fuid = extractVoeFuid(ctx.url);
     if (fuid && /(?:\/e\/|embed-)/i.test(new URL(ctx.url).pathname)) {
         targetUrl = `${origin}/e/${fuid}`;
@@ -115,7 +95,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         const pageUrl = resp.url || targetUrl;
         const html = await resp.text();
 
-        // VOE often uses a lightweight JS redirect to its rotating mirror domain
         const jsRedir = /window\.location\.href\s*=\s*['"](https?:\/\/[^'"]+)['"]/.exec(html);
         if (jsRedir && jsRedir[1] !== pageUrl && html.length < 4000) {
             targetUrl = jsRedir[1];

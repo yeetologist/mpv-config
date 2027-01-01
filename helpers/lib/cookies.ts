@@ -1,7 +1,3 @@
-/**
- * Optional Netscape cookies.txt and .env per-plugin credential loader.
- * Enables cookie/account-gated sites without storing secrets in the repo.
- */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import './env.ts';
@@ -37,7 +33,6 @@ export function parseNetscapeCookies(text: string): NetscapeCookie[] {
     for (const rawLine of text.split(/\r?\n/)) {
         const line = rawLine.trim();
         if (!line) continue;
-        // Support #HttpOnly_ prefix used by browser exporters
         const cleaned = line.startsWith('#HttpOnly_') ? line.slice('#HttpOnly_'.length) : line;
         if (cleaned.startsWith('#')) continue;
         const parts = cleaned.split('\t');

@@ -1,8 +1,3 @@
-/**
- * XporniumNet resolver (xpornium.net).
- * Port of JDownloader's hoster/XporniumNet.java:111-131: /watch/<id> is the online check,
- * then /embed/<id> carries `XPSYS('<base64>')` which decodes to the final video URL.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -16,7 +11,6 @@ export function extractXporniumB64(html: string): string | null {
     return /XPSYS\('([^<>"']+)'\)/.exec(html)?.[1] ?? null;
 }
 
-/** JD-SYNC: XporniumNet.java:119 Encoding.Base64Decode */
 export function decodeXporniumDllink(b64: string): string | null {
     try {
         const url = Buffer.from(b64, 'base64').toString('utf8').trim();

@@ -1,9 +1,3 @@
-/**
- * EvilAngelCom resolver. Port of JDownloader's EvilangelCore free trailer path (hoster/EvilangelCore.java:205-234):
- * evilangel.com /<lang>/video/<slug>/<id> pages expose a trailer without an account. Other URLs and the account flow
- * go to the evilangel engine.
- */
-// JD-SYNC: hoster/EvilangelCore.java:199-234
 import { resolve as resolveEvilangel } from '../../engines/evilangel.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -12,7 +6,6 @@ const TRAILER_URL = /^https?:\/\/(?:www\.)?evilangel\.com\/[a-z]{2}\/video\/([A-
 const DEFAULT_TRAILER_SERVER = 'https://trailers-evilangel.gammacdn.com';
 const TRAILER_QUALITIES = ['2160p', '1080p', '720p', '540p', '480p', '240p', '160p'];
 
-/** Highest-quality trailer path (JD getDllinkTrailer). */
 export function findEvilangelTrailerPath(html: string): string | null {
     for (const quality of TRAILER_QUALITIES) {
         const m = new RegExp(`file="(/[^<>"]*?/trailers/[^<>"]+\\.mp4)" size="${quality}`).exec(html);

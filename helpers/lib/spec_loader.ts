@@ -1,7 +1,3 @@
-/**
- * Lazy-cached loader and runtime helpers for Java-extracted per-plugin specs
- * (`helpers/generated/jd_plugin_specs.json`).
- */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { unescapeHtml } from './html.ts';
@@ -29,10 +25,6 @@ export function loadPluginSpecs(specsPath?: string): Record<string, PluginSpec> 
     return parsed;
 }
 
-/**
- * Hand-verified fixes from `helpers/spec_overrides/*.json` (same `kind:Id` keys) survive
- * `jd_sync --build-catalog`; each override field replaces the generated field.
- */
 export function applySpecOverrides(specs: Record<string, PluginSpec>, dir: string): void {
     if (!existsSync(dir)) return;
     for (const f of readdirSync(dir)
@@ -59,7 +51,6 @@ function cleanMatchedUrl(raw: string, baseUrl: string): string | null {
     if (!cleaned || cleaned.startsWith('javascript:') || cleaned.startsWith('data:') || cleaned.startsWith('#')) {
         return null;
     }
-    // A capture that isn't URL-shaped (title, username, slug) must not become a relative "stream" URL
     if (
         !/^(?:https?:)?\/\//i.test(cleaned) &&
         !cleaned.startsWith('/') &&
@@ -77,9 +68,6 @@ function cleanMatchedUrl(raw: string, baseUrl: string): string | null {
     }
 }
 
-/**
- * Run Java-extracted regexes against HTML/JS text and collect normalized HTTP URLs.
- */
 export function runSpecRegexes(text: string, regexes: string[] | undefined, baseUrl: string): string[] {
     if (!regexes || regexes.length === 0) return [];
     const out: string[] = [];
@@ -95,7 +83,6 @@ export function runSpecRegexes(text: string, regexes: string[] | undefined, base
         let matchCount = 0;
         for (let m = re.exec(text); m !== null && matchCount < 200; m = re.exec(text)) {
             matchCount++;
-            // Prefer first capturing group if present, else full match
             const raw = (m[1] ?? m[0] ?? '').trim();
             const abs = cleanMatchedUrl(raw, baseUrl);
             if (abs && !seen.has(abs)) {
@@ -108,9 +95,6 @@ export function runSpecRegexes(text: string, regexes: string[] | undefined, base
     return out;
 }
 
-/**
- * Extract HTTP URLs associated with Java-extracted JSON keys from inline JS/JSON text.
- */
 export function extractSpecJsonUrls(text: string, jsonKeys: string[] | undefined, baseUrl: string): string[] {
     if (!jsonKeys || jsonKeys.length === 0) return [];
     const out: string[] = [];
@@ -136,7 +120,6 @@ export function matchesOfflineSpec(html: string, offlineRegexes: string[] | unde
         try {
             if (new RegExp(pat, 'i').test(html)) return true;
         } catch {
-            // ignore
         }
     }
     return false;

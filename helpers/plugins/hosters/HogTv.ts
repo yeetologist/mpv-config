@@ -1,10 +1,3 @@
-/**
- * HogTv resolver (hog.tv and hog.mobi, /video/<id>_<slug>).
- * Port of JDownloader's hoster/HogTv.java:
- * 1. Best non-HLS entry of the inline `sources` list (Java lines 122-164).
- * 2. Else the first static pattern: file/video, file/url, source tag, og:video, og:video:url (Java lines 166-179).
- * 3. Else POST /api/video-info with videoId and take `downloadUrl` (Java lines 185-190).
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

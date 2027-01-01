@@ -1,8 +1,3 @@
-/**
- * IcedriveNet resolver (icedrive.net).
- * Port of JDownloader's hoster/IcedriveNet.java:
- * Queries Icedrive's public share API (`public-download-link`) for direct file stream URL.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

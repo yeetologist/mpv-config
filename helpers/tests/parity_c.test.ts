@@ -126,7 +126,6 @@ describe('Parity C spec overrides', () => {
             `<source src="https://v.erome.com/2/clip.mp4" type='video/mp4'></video></div></div>`,
         ].join('');
         const urls = runSpecRegexes(html, spec.regexes, 'https://www.erome.com/a/AbC123');
-        // Image candidates are dropped by the shared engine on purpose; assert the JD image regex itself matches.
         const imageRegex = spec.regexes?.[0] ?? '';
         expect(new RegExp(imageRegex).exec(html)?.[1]).toBe('https://v.erome.com/1/image.jpg');
         expect(urls).toEqual(['https://v.erome.com/2/clip.mp4']);
@@ -710,7 +709,6 @@ describe('Parity C ported plugins', () => {
         expect(runSpecRegexes(feed, spec.regexes, 'http://video.google.com/videofeed?docid=123')).toEqual([
             'http://v12.lscache7.googlevideo.com/vocal.flv?docid=123&x=1',
         ]);
-        // JD treats googleplayer.swf as an ONLINE marker; the spec engine must not report it offline.
         expect(matchesOfflineSpec('<embed src="googleplayer.swf?autoplay=1">', spec.offlineRegexes)).toBe(false);
     });
 

@@ -1,9 +1,3 @@
-/**
- * GoodpornTo resolver (goodporn.se / goodporn.to / sincity.is).
- * Port of JDownloader's hoster/GoodpornTo.java: goodporn.se and goodporn.to are listed as dead domains and are
- * rewritten to the main domain sincity.is (getWorkingDomain / rewriteHost); the KVS flow then runs on sincity.is.
- * JD-SYNC hoster/GoodpornTo.java:42-57
- */
 import { resolve as kvsResolve } from '../../engines/kvs.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

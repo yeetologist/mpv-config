@@ -1,8 +1,3 @@
-/**
- * Music163Com resolver (music.163.com).
- * Port of JDownloader's hoster/Music163Com.java:121-148 (MV) and :149-275 (song):
- * song detail API -> dfsId -> encrypted m9.music.126.net MP3 URL; MV detail API -> brs[quality].
- */
 import { createHash } from 'node:crypto';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

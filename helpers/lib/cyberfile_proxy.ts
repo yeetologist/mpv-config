@@ -1,13 +1,3 @@
-/**
- * Single-connection upstream serializer proxy for Cyberfile storage nodes.
- *
- * Replaces helpers/proxy/main.go (cyberfile-proxy.exe).
- * Cyberfile storage nodes allow 1 connection per IP while FFmpeg opens a new range
- * connection before closing the old one on seek. This server aborts any active
- * upstream fetch via AbortController before dialling the next, retries HTTP 429s
- * with backoff, and enforces loopback bind + per-install token + upstream allowlist
- * (including across redirects).
- */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,14 +25,12 @@ export function loadOrCreateProxyToken(): string {
         const existing = readFileSync(p, 'utf8').trim();
         if (existing) return existing;
     } catch {
-        // mint below
     }
     const token = randomBytes(16).toString('hex');
     try {
         mkdirSync(dirname(p), { recursive: true });
         writeFileSync(p, `${token}\n`, { encoding: 'utf8', mode: 0o600 });
     } catch {
-        // ignore write errors
     }
     return token;
 }
@@ -268,7 +256,6 @@ export function runCyberfileProxyDaemon(): void {
                             try {
                                 streamController.close();
                             } catch {
-                                // ignore
                             }
                         }
                     },
@@ -283,7 +270,6 @@ export function runCyberfileProxyDaemon(): void {
             },
         });
     } catch {
-        // Another instance already owns port 29481
         clearInterval(idleTimer);
     }
 }

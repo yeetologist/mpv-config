@@ -1,8 +1,3 @@
-/**
- * OkRu resolver (ok.ru).
- * Port of JDownloader's hoster/OkRu.java:
- * Parses `data-module="OKVideo" data-options="..."` metadata JSON -> picks highest quality MP4 or HLS master.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';

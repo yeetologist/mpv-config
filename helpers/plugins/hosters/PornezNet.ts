@@ -1,9 +1,3 @@
-/**
- * PornezNet resolver (pornez.net). Port of JDownloader's hoster/PornezNet.java: the watch page links a
- * `/player/?v=...` page whose HLS variants (`<base>_<height>.m3u8`) are listed; the tallest one wins.
- */
-// JD-SYNC: hoster/PornezNet.java:91-93, 129-146
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

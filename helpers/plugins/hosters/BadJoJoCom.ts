@@ -1,9 +1,3 @@
-/**
- * BadJoJoCom resolver (badjojo.com). Port of JDownloader's hoster/BadJoJoCom.java: the page regex yields a path
- * relative to media.badjojo.com, so the CDN host must be prefixed (a spec regex cannot add it).
- */
-// JD-SYNC: hoster/BadJoJoCom.java:91-98
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

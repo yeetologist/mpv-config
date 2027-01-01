@@ -1,11 +1,3 @@
-/**
- * VeevTo resolver (veev.to; dead: doods.to).
- * Port of JDownloader's hoster/VeevTo.java:230-258,283-417 (`getEmbedDllink`).
- * The embed page hides the sources behind an obfuscated `window._vvto[...]` token:
- * JD reverses it (R), splits the result into transform step counts (buildArray) and
- * calls `/dl?op=player_api&cmd=gi`, then decodes `file.dv[0].s` with L(R(...), steps).
- * Falls back to generic media extraction + the shared XFS engine when the token/API is absent.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { resolve as resolveXfs } from '../../engines/xfs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -18,7 +10,6 @@ interface VeevPlayerPayload {
     file?: { dv?: Array<{ s?: string }> };
 }
 
-/** JD-SYNC hoster/VeevTo.java:202-204 - Character.getNumericValue(char). */
 function jsInt(ch: string): number {
     const code = ch.charCodeAt(0);
     if (code >= 48 && code <= 57) return code - 48;
@@ -27,7 +18,6 @@ function jsInt(ch: string): number {
     return -1;
 }
 
-/** JD-SYNC hoster/VeevTo.java:206-223 - split the token into per-round transform steps. */
 export function buildArray(encoded: string): number[][] {
     const chars = [...encoded];
     let index = 0;
@@ -46,7 +36,6 @@ export function buildArray(encoded: string): number[][] {
     return out;
 }
 
-/** JD-SYNC hoster/VeevTo.java:358-360 - string reverse. */
 export function T(j: string): string {
     return [...j].reverse().join('');
 }
@@ -63,7 +52,6 @@ function parseIntHex(s: string): number | null {
     return hasDigit ? result : null;
 }
 
-/** JD-SYNC hoster/VeevTo.java:303-313 - hex string -> numeric array (JS parseInt(str, 16) semantics). */
 export function p(j: string): Array<number | 'NaN'> {
     const out: Array<number | 'NaN'> = [];
     for (let d = 0; d < j.length; d += 2) {
@@ -74,7 +62,6 @@ export function p(j: string): Array<number | 'NaN'> {
     return out;
 }
 
-/** JD-SYNC hoster/VeevTo.java:283-298 - percent-encode each byte (JS decodeURIComponent). */
 export function a(items: Array<number | 'NaN'>): string {
     let k = '';
     for (const item of items) {
@@ -88,7 +75,6 @@ export function a(items: Array<number | 'NaN'>): string {
     return decodeUriComponentLoose(k);
 }
 
-/** JD-SYNC hoster/VeevTo.java:331-354 - lenient decodeURIComponent (leaves bad sequences untouched). */
 function decodeUriComponentLoose(encoded: string): string {
     let out = '';
     for (let i = 0; i < encoded.length; i++) {
@@ -106,7 +92,6 @@ function decodeUriComponentLoose(encoded: string): string {
     return out;
 }
 
-/** JD-SYNC hoster/VeevTo.java:363-371 - apply the per-round reverse/decode transform. */
 export function L(j: string, steps: number[]): string {
     let d = j;
     for (const step of steps) {
@@ -116,11 +101,6 @@ export function L(j: string, steps: number[]): string {
     return d;
 }
 
-/**
- * JD-SYNC hoster/VeevTo.java:374-416 - token unscrambler. For ASCII input every
- * character is < 256, so the JS dictionary branch is dead and R is an identity
- * concatenation; the numeric fallback is kept for completeness.
- */
 export function R(j: string): string {
     if (!j) return '';
     const k = [...j];
@@ -145,19 +125,16 @@ export function R(j: string): string {
     return u.join('');
 }
 
-/** JD-SYNC hoster/VeevTo.java:242-256 - decode `file.dv[0].s` with the token's first step array. */
 export function decodeVeevPlayerSource(encodedFc: string, rawSource: string): string | null {
     const steps = buildArray(R(encodedFc))[0];
     if (!steps) return null;
     return L(R(rawSource), steps) || null;
 }
 
-/** JD-SYNC hoster/VeevTo.java:233 - `window._vvto [ <word> ] = "<token>"`. */
 export function extractVeevToken(html: string): string | null {
     return /window\._vvto\s*\[\s*\w+\s*\]\s*=\s*"([^"]+)"/.exec(html)?.[1] ?? null;
 }
 
-/** JD-SYNC hoster/VeevTo.java:238 - file code from the embed (/e/<code>) or download (/d/<code>) path. */
 export function extractVeevFileCode(url: string): string | null {
     try {
         return /\/(?:e|d)\/([A-Za-z0-9]+)/i.exec(new URL(url).pathname)?.[1] ?? null;
@@ -224,7 +201,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             }
         }
     } catch {
-        // fall through to the shared XFS flow
     }
 
     return resolveXfs(ctx);

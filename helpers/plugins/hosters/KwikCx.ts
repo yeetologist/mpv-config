@@ -1,14 +1,8 @@
-/**
- * KwikCx resolver (kwik.cx, kwik.si).
- * Port of JDownloader's hoster/KwikCx.java:
- * Extracts `_token` (plain or unpacked JS) and POSTs `/d/<fid>` -> 302 Location direct MP4.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { unpackAllPackers } from '../../lib/unpack.ts';
 
-/* JD-SYNC: hoster/KwikCx.java:108 - `/e/` embeds are fetched as `/f/`. */
 export function kwikPageUrl(rawUrl: string): string {
     return rawUrl.replace('/e/', '/f/');
 }
@@ -30,13 +24,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const html = await resp.text();
     const title = extractPageTitle(html);
 
-    // 1. Direct packed HLS/MP4 on embed (/e/) pages
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
         return { success: true, url: cands[0].url, name: title, referer: pageUrl, headers: { Referer: pageUrl } };
     }
 
-    // 2. Download token POST (/f/ -> POST /d/<fid>)
     const corpus = [html, ...unpackAllPackers(html)].join('\n');
     const tokenM = /name=["']_token["']\s*value=["']([^"']+)["']/i.exec(corpus);
     if (tokenM && fidM) {

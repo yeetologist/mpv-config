@@ -1,10 +1,3 @@
-/**
- * JavhdCom resolver (javhd.com /en/player_api?videoId=<id> JSON).
- * Port of JDownloader's hoster/JavhdCom.java:
- * 1. Video id from the page's player_api?videoId=N, else the trailing digits of the URL (Java lines 110-118).
- * 2. GET /en/player_api?videoId=N&is_trailer=1 and check the returned id (Java lines 120-131).
- * 3. Best non-HLS `sources[].src` by label; a trailer that is only black_cap.mp4 is treated as broken (Java 134-194).
- */
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { absoluteUrl, jsonSourceEntries, pickBestJdSource } from '../jd_sources.ts';

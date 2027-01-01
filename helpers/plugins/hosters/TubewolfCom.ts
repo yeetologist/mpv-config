@@ -1,7 +1,3 @@
-/**
- * TubewolfCom resolver (tubewolf.com). Port of JDownloader's findRealVideoURLOnEmbedPage() override: an embed URL is
- * replaced by the movie page it links to (JD-SYNC hoster/TubewolfCom.java:85-92). Other URLs use the generic KVS flow.
- */
 import { resolve as kvsResolve } from '../../engines/kvs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

@@ -1,8 +1,3 @@
-/**
- * GigafileNu resolver (gigafile.nu).
- * Port of JDownloader's hoster/GigafileNu.java:
- * Fetches file page to establish `gigafile_download_key` cookie and builds `<origin>/download.php?file=<id>`.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

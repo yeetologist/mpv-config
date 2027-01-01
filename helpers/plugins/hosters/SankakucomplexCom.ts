@@ -1,11 +1,3 @@
-/**
- * SankakucomplexCom hoster (sankakucomplex.com).
- * Port of JDownloader's hoster/SankakucomplexCom.java. JD prefers the Sankaku API for
- * normal post ids (`/v2/posts?tags=id_range:<id>`) and reads `file_url`; only 32-hex ids
- * fall back to the website flow, whose download-link order is Original -> Save this file ->
- * LAST `Post.prepare_download` (first is a sample) -> og:image.
- */
-// JD-SYNC: hoster/SankakucomplexCom.java:225-355 (website), 368-465 (API), 512-528 (referer)
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -23,7 +15,6 @@ export interface SankakuApiPost {
     premiumOnly?: boolean;
 }
 
-/** Interprets one `/v2/posts` response (`SankakucomplexCom.java:382-428`). */
 export function parseSankakuApiPost(raw: string, fileId: string): SankakuApiPost | null {
     let parsed: unknown;
     try {
@@ -57,7 +48,6 @@ export function parseSankakuApiPost(raw: string, fileId: string): SankakuApiPost
     };
 }
 
-/** Website download link in JD priority order (`SankakucomplexCom.java:289-305`). */
 export function extractSankakuWebsiteUrl(html: string, pageUrl: string): string | null {
     const candidates: Array<string | undefined> = [];
     candidates.push(/Original:\s*(?:<\/span>\s*)?<a[^>]*href="(\/\/[^<>"]*?)"/.exec(html)?.[1]);
@@ -135,7 +125,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         success: true,
         url: post.directUrl,
         name: nameFor(fileId, post.ext),
-        // JD deliberately sends no referer to avoid the dummy-image redirect.
         headers: { Referer: '' },
     };
 }

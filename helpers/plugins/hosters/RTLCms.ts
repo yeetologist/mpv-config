@@ -1,15 +1,8 @@
-/**
- * RTLCms resolver (7 domains: rtl.de, vip.de, sport.de, kochbar.de, etc.).
- * Port of JDownloader's hoster/RTLCms.java:110-142:
- * JD reads the page JSON (`data-player-layer-cfg`, `var videoinfo`, `"videoinfo"`)
- * and takes the `mp4url` value, then falls back to embedded media.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD-SYNC: hoster/RTLCms.java:66-115 - json source + `mp4url` key. */
 export function extractRtlcmsStreamUrl(html: string): string | null {
     const blobs: string[] = [];
     const cfgM = /data-player-layer-cfg='([^']+)'/i.exec(html);

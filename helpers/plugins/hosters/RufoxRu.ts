@@ -1,8 +1,3 @@
-/**
- * RufoxRu resolver (files.rufox.ru, video.rufox.ru).
- * Port of JDownloader's hoster/RufoxRu.java:107-130: files links use the /download/<md5> path;
- * video links follow the /code/ page and build https://videos.rufox.ru/video/video_<id>.mp4.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

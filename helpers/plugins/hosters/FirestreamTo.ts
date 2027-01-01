@@ -1,8 +1,3 @@
-/**
- * FirestreamTo resolver (firestream.to).
- * Port of JDownloader's hoster/FirestreamTo.java: read the `token-blob` from
- * `/e/<id>`, POST it to `/api/videos/<id>/resolve`, and use `signedVideoUrl`.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -21,7 +16,6 @@ export function parseFirestreamResolve(json: string): string | null {
             return parsed.signedVideoUrl;
         }
     } catch {
-        // Not JSON.
     }
     return null;
 }

@@ -1,12 +1,3 @@
-/**
- * PlayhydraxCom resolver (playhydrax.com, abyss.to, abysscdn.com). Port of JDownloader's hoster/PlayhydraxCom.java:
- * `const datas` (base64 JSON) carries an AES-CTR encrypted media document keyed by md5("user_id:slug:md5_id");
- * the largest status-true source is then streamed by JD in 2 MiB chunks from token-signed /sora/ URLs. A one-chunk
- * source is returned as that URL; larger ones fall back to the Playwright media sniffer.
- * shortcut: multi-chunk sources need JD's segment stitching, which one mpv URL cannot express; upgrade if stream_proxy gains it.
- */
-// JD-SYNC: hoster/PlayhydraxCom.java:201-203, 224-266, 309-325
-
 import { createCipheriv, createHash } from 'node:crypto';
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -23,7 +14,6 @@ export interface PlayhydraxSource {
     size: number;
 }
 
-/** AES-CTR as JD runs it: 32 ASCII key bytes (AES-256), the first 16 key bytes as the counter block. */
 export function aesCtr(input: Buffer, keyAscii: string): Buffer {
     const key = Buffer.from(keyAscii, 'latin1');
     const cipher = createCipheriv('aes-256-ctr', key, key.subarray(0, 16));
@@ -61,7 +51,6 @@ export function pickPlayhydraxSource(html: string): PlayhydraxSource | undefined
     return { domain, md5Id, resId: best.res_id ?? 0, size };
 }
 
-/** JD's token-signed URL for chunk @index of a source (mirrors PlayhydraxCom.buildChunkUrl). */
 export function playhydraxChunkUrl(src: PlayhydraxSource, index: number): string {
     const path = `/mp4/${src.md5Id}/${src.resId}/${src.size}/${CHUNK_SIZE}/${index}`;
     const digits = Buffer.from([...String(src.size)].map((c) => c.charCodeAt(0) - 48));

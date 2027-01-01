@@ -1,7 +1,3 @@
-/**
- * UnknownPornScript1Crawler (pornsteep.com, vidxporn.com). Port of PornEmbedParser.allowResult(): links that this crawler
- * handles itself (own video pages) are never results (JD-SYNC decrypter/UnknownPornScript1Crawler.java:61-67, PornEmbedParser.java:161-168).
- */
 import { crawl as pornEmbedCrawl } from '../../engines/porn_embed.ts';
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 

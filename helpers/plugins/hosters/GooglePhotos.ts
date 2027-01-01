@@ -1,11 +1,3 @@
-/**
- * GooglePhotos resolver (photos.google.com).
- * Port of JDownloader's hoster/GooglePhotos.java:90-160:
- * 1. `video.googleusercontent.com/<id>` -> playable stream (`=m22?c=WEB`)
- * 2. `video-downloads.googleusercontent.com/...`
- * 3. percent-encoded mp4 URL (`u003dhttps%3A%2F%2F...mp4`) from inline JSON
- * 4. photo fallback `lh3.googleusercontent.com/...=dv`
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';

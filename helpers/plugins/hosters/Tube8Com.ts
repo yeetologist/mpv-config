@@ -1,9 +1,3 @@
-/**
- * Tube8Com resolver (tube8.com/porn-video/<id>/). Port of JDownloader's hoster/Tube8Com.java: the page's
- * mediaDefinition list is followed through two JSON endpoints to an HLS master, and the best-bandwidth variant is used.
- */
-// JD-SYNC: hoster/Tube8Com.java:120-215
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';
@@ -15,7 +9,6 @@ export interface Tube8Quality {
     videoUrl?: unknown;
 }
 
-/** JD getBestQualityMap(): the first entry is the fallback, later entries win only with a larger height. */
 export function pickTube8Quality(list: Tube8Quality[]): Tube8Quality | undefined {
     let heightMax = 0;
     let result: Tube8Quality | undefined;

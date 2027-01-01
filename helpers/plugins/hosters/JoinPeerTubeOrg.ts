@@ -1,9 +1,3 @@
-/**
- * JoinPeerTubeOrg resolver (any PeerTube instance).
- * Port of JDownloader's hoster/JoinPeerTubeOrg.java:2238-2300: call /api/v1/videos/<id>,
- * prefer files[].fileDownloadUrl, else streamingPlaylists[].files[].fileDownloadUrl,
- * else the HLS playlistUrl.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

@@ -1,16 +1,8 @@
-/**
- * ThisAVCom resolver (thisav.com/video/<id>/). Port of JDownloader's hoster/ThisAVCom.java: the HD/SD/DASH source (or
- * the packed script's source) is a DASH manifest, and JD downloads the single file named by the manifest's <BaseURL>
- * in the manifest's directory instead of the manifest itself.
- */
-// JD-SYNC: hoster/ThisAVCom.java:86-125
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { getPluginSpec, runSpecRegexes } from '../../lib/spec_loader.ts';
 import { unpackAllPackers } from '../../lib/unpack.ts';
 
-/** JD: mpdUrl.replaceFirst("/([^/]+)$", "/" + baseUrl) using the manifest's <BaseURL>. */
 export function thisavBaseUrlFile(mpdUrl: string, mpdText: string): string | undefined {
     const base = /<BaseURL>([^<>]+)<\//.exec(mpdText)?.[1];
     if (!base) return undefined;

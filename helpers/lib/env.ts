@@ -1,7 +1,3 @@
-/**
- * Loads `<mpv-root>/.env` into process.env regardless of current working directory.
- * Existing OS/CLI environment variables always take precedence over `.env`.
- */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -33,7 +29,6 @@ export function loadEnv(): void {
             }
         }
     } catch {
-        // ignore unreadable .env
     }
 }
 

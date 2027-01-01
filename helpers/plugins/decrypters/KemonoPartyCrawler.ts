@@ -1,8 +1,3 @@
-/**
- * KemonoPartyCrawler decrypter (8 domains: coomer.*, kemono.*, pawchive.*).
- * Port of JDownloader's decrypter/KemonoPartyCrawler.java:
- * Crawls single post multi-attachments or creator profile `/api/v1/<service>/user/<id>/posts` -> video/media items.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { parseKemonoPostUrl } from '../hosters/KemonoParty.ts';

@@ -1,12 +1,3 @@
-/**
- * MyPikpakCom resolver for internal crawler URLs `https://mypikpak.com/s/<shareID>?fileid=<fileID>`.
- * Port of JDownloader's hoster/MyPikpakCom.java:
- * 1. Read the captcha-sign parameters (salts/clientVersion/packageName) from the PikPak web client JS.
- * 2. Build `captcha_sign` as the md5 salt chain and POST /v1/shield/captcha/init for a captcha token.
- * 3. GET /drive/v1/share then /drive/v1/share/file_info; prefer `web_content_link`, else the
- *    `medias[].link.url` entry flagged `is_origin`.
- */
-// JD-SYNC: hoster/MyPikpakCom.java:236-263 (share/file_info), 288-437 (captcha + sign)
 import { createHash, randomUUID } from 'node:crypto';
 import type { CookieJar } from '../../lib/http.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -40,7 +31,6 @@ let signClientVersion: string | null = null;
 let signPackageName: string | null = null;
 let signLoadedAt = 0;
 
-/** `shareID` + `fileID` from the internal `/s/<share>?fileid=<file>` URL (MyPikpakCom.java:126). */
 export function parsePikpakFileUrl(rawUrl: string): { shareId: string; fileId: string } | null {
     try {
         const url = new URL(rawUrl);
@@ -51,7 +41,6 @@ export function parsePikpakFileUrl(rawUrl: string): { shareId: string; fileId: s
     }
 }
 
-/** JD prefers `web_content_link`, else the original `medias[]` entry (MyPikpakCom.java:170-194). */
 export function pickPikpakMediaLink(fileinfo: PikpakFileInfo): string | null {
     if (fileinfo.web_content_link) return fileinfo.web_content_link;
     for (const media of fileinfo.medias ?? []) {
@@ -60,7 +49,6 @@ export function pickPikpakMediaLink(fileinfo: PikpakFileInfo): string | null {
     return null;
 }
 
-/** `1.` + md5(clientId+version+package+device+timestamp+salt1)... (MyPikpakCom.java:391-395). */
 export function buildPikpakCaptchaSign(input: {
     clientVersion: string;
     packageName: string;
@@ -83,7 +71,6 @@ async function fetchJs(url: string): Promise<string | null> {
     return resp.ok ? await resp.text() : null;
 }
 
-/** Reads salts/clientVersion/packageName from the web client scripts (MyPikpakCom.java:323-374). */
 async function loadSignConfig(force: boolean): Promise<void> {
     const hasConfig = signSalts !== null;
     if (hasConfig && !force && Date.now() - signLoadedAt < 3_600_000) return;
@@ -121,11 +108,9 @@ async function loadSignConfig(force: boolean): Promise<void> {
         signLoadedAt = Date.now();
     } catch (err) {
         if (!hasConfig) throw err;
-        // Keep using the previously loaded values, like JD does.
     }
 }
 
-/** Anonymous captcha token required for all drive API calls (MyPikpakCom.java:376-437). */
 async function getCaptchaToken(jar: CookieJar, forceRefresh: boolean): Promise<string> {
     if (!deviceId) deviceId = randomUUID().replace(/-/g, '');
     if (!forceRefresh && captchaToken !== null && Date.now() < captchaTokenExpires) return captchaToken;
@@ -193,7 +178,6 @@ async function getCaptchaToken(jar: CookieJar, forceRefresh: boolean): Promise<s
     return token;
 }
 
-/** GET against the drive API with the anonymous captcha token (MyPikpakCom.java:288-317). */
 async function apiGet(jar: CookieJar, path: string, query: URLSearchParams): Promise<Record<string, unknown>> {
     let refreshed = false;
     for (;;) {

@@ -1,10 +1,3 @@
-/**
- * TeraboxComFolder decrypter (11 domains: terabox.*, 1024tera.*, etc.).
- * Port of JDownloader's decrypter/TeraboxComFolder.java:
- * 1. Parse `surl` / `dir` (or legacy `path`) / numeric `fsid` from the share URL (JD:502-519)
- * 2. Paginate `/share/list?app_id=250528&web=1&channel=dubox&clienttype=0&...&num=20` (JD:251-292)
- * 3. Emit the `dlink` of each file entry (JD hands entries to the Terabox hoster)
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { extractTeraboxShortUrl } from '../hosters/TeraboxCom.ts';
@@ -15,7 +8,6 @@ export interface TeraboxShareParams {
     fsid: string | null;
 }
 
-/** JD-SYNC: decrypter/TeraboxComFolder.java:502-519 - surl, dir/path and numeric fsid. */
 export function parseTeraboxShareUrl(rawUrl: string): TeraboxShareParams | null {
     const surl = extractTeraboxShortUrl(rawUrl);
     if (!surl) return null;
@@ -31,7 +23,6 @@ export function parseTeraboxShareUrl(rawUrl: string): TeraboxShareParams | null 
     return { surl, dir: dir || null, fsid };
 }
 
-/** JD-SYNC: decrypter/TeraboxComFolder.java:251-278 - share list request with paging and optional dir. */
 export function buildTeraboxListUrl(origin: string, params: TeraboxShareParams, page: number): string {
     const q = new URLSearchParams({
         app_id: '250528',
@@ -69,7 +60,6 @@ export interface TeraboxListPage {
     list: TeraboxListEntry[];
 }
 
-/** JD-SYNC: decrypter/TeraboxComFolder.java:280-292,354-361 - errno plus item list. */
 export function parseTeraboxListPage(payload: unknown): TeraboxListPage {
     const record = (payload && typeof payload === 'object' ? payload : {}) as {
         errno?: unknown;
@@ -101,7 +91,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         }
         const pageData = parseTeraboxListPage(await resp.json());
         if (pageData.errno === -9) {
-            // JD:282-353 - password-protected folder; needs interactive password + captcha.
             passwordRequired = true;
             break;
         }
@@ -114,7 +103,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
             if (entry.isdir !== 0 || !entry.dlink) continue;
             items.push({ url: entry.dlink, name: entry.server_filename, referer: ctx.url });
         }
-        // JD:486-492 - last page holds fewer than `num` items.
         if (pageData.list.length < MAX_ITEMS_PER_PAGE) break;
     }
 

@@ -1,16 +1,8 @@
-/**
- * DlFreeFr resolver (dl.free.fr).
- * Port of JDownloader's hoster/DlFreeFr.java:
- * 1. GET link - if server answers with a file (Content-Disposition) the URL is already playable.
- * 2. Otherwise the "inDirect" HTML page carries a hidden input `file`; POST it to /getfile.pl and take the 302 target.
- */
-// JD-SYNC: hoster/DlFreeFr.java:198-219 (inDirect download path)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 const HIDDEN_FILE_RE = /type="hidden" name="file" value="([^<"]*?)"/i;
 
-/** Extracts the `file` value JD posts to /getfile.pl (DlFreeFr.java:203). */
 export function extractDlFreeFileParam(html: string): string | null {
     const m = HIDDEN_FILE_RE.exec(html);
     return m ? m[1] : null;
@@ -38,9 +30,8 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const pageUrl = resp.url || ctx.url;
     const contentType = resp.headers.get('content-type') || '';
     const disposition = resp.headers.get('content-disposition') || '';
-    // JD: "Direct download" branch - the link itself already streams the file.
     if (/attachment/i.test(disposition) || !contentType.includes('html')) {
-        await resp.body?.cancel(); // don't download the file itself; mpv streams it
+        await resp.body?.cancel();
         return { success: true, url: pageUrl, referer: ctx.url, headers: { Referer: ctx.url } };
     }
 

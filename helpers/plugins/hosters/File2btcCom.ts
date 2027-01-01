@@ -1,9 +1,3 @@
-/**
- * File2btcCom resolver (file2btc.com).
- * Port of JDownloader's hoster/File2btcCom.java: the free page exposes a
- * `use <a href=...=` base URL; JD then POSTs `hash=<fid>` to
- * `/commands/download.php` and appends the response token to that base.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

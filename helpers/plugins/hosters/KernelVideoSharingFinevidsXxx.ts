@@ -1,9 +1,3 @@
-/**
- * KernelVideoSharingFinevidsXxx resolver (finevids.xxx).
- * Port of JDownloader's getDllink() override: first `src: '<http...mp4|flv>'` in the page, then
- * `<source src="..." type="video/mp4">`, and only then the regular KVS flashvars.
- * JD-SYNC hoster/KernelVideoSharingFinevidsXxx.java:61-76
- */
 import { resolve as kvsResolve } from '../../engines/kvs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

@@ -1,24 +1,13 @@
-/**
- * HotlinkCc resolver (hotlink.cc, redirect.codes).
- * Port of JDownloader's hoster/HotlinkCc.java:
- * - Solves the `window.location.reload` anti-bot challenge by deriving the `__jhash_` cookie from
- *   `__js_p_` and setting `__jua_` (JD runPostRequestTask).
- * - Follows JD's free video path: submit the official `op=download_orig` form instead of the
- *   (AES encrypted) streaming player (JD isVideohosterEmbedHTML / getDllinkVideohost).
- * - Falls back to the shared XFileSharingProBasic engine for the classic download1/download2 flow.
- */
 import { extractMediaCandidates, extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
 import { extractXfsDirectLink, parseXfsForm, resolve as resolveXfs } from '../../engines/xfs.ts';
 import type { CookieJar } from '../../lib/http.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD-SYNC hoster/HotlinkCc.java:483-485 - anti-bot page marker. */
 export function requiresHotlinkAntiBot(html: string): boolean {
     return /window\.location\.reload/.test(html);
 }
 
-/** JD-SYNC hoster/HotlinkCc.java:487-497 - deterministic challenge code hash. */
 export function getHotlinkJHash(code: number): number {
     let x = 123456789;
     let k = 0;
@@ -31,10 +20,6 @@ export function getHotlinkJHash(code: number): number {
     return k;
 }
 
-/**
- * JD-SYNC hoster/HotlinkCc.java:430-481 - set `__jhash_`/`__jua_` from the `__js_p_` cookie and
- * return the reload sleep (ms). Returns 0 when there is no solvable challenge.
- */
 export function applyHotlinkAntiBot(html: string, jar: CookieJar, userAgent: string): number {
     if (!requiresHotlinkAntiBot(html)) return 0;
     const jsP = jar.get('__js_p_');
@@ -49,7 +34,6 @@ export function applyHotlinkAntiBot(html: string, jar: CookieJar, userAgent: str
     return waitM ? Number.parseInt(waitM[1], 10) : 1000;
 }
 
-/** Direct media URL from the official download form response. */
 export function extractHotlinkDirectLink(html: string, baseUrl: string): string | null {
     return extractXfsDirectLink(html, baseUrl) ?? extractMediaCandidates(html, baseUrl)[0]?.url ?? null;
 }
@@ -87,10 +71,8 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const title = extractPageTitle(html);
 
-    // Official video download (free mode: no captcha per JD requiresCaptchaForOfficialVideoDownload()).
     const form = parseXfsForm(html, 'download_orig');
     if (form) {
-        // JD-SYNC hoster/HotlinkCc.java:375-389 - one empty method_premium field on the free path.
         if ('method_premium' in form.fields) form.fields.method_premium = '';
         const postUrl = form.action ? new URL(form.action, pageUrl).toString() : pageUrl;
         const post = await fetchWithTimeout(postUrl, {
@@ -137,6 +119,5 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         };
     }
 
-    // Classic XFS download1/download2 flow (cookies from the anti-bot step are already in ctx.jar).
     return resolveXfs(ctx);
 }

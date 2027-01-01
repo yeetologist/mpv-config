@@ -1,9 +1,3 @@
-/**
- * ArchivebateCom resolver (archivebate.com). Port of JDownloader's hoster/ArchivebateCom.java: the watch page is
- * checked for offline markers, then the HLS source is read from the /embed/<id> page (not the URL the user gave).
- */
-// JD-SYNC: hoster/ArchivebateCom.java:98-137
-
 import { resolve as resolveVideoSpec } from '../../engines/jd_video_spec.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

@@ -1,10 +1,3 @@
-/**
- * XxxBunkerCom resolver (xxxbunker.com/<slug>, /embed/<id>, /player/<id>). Port of JDownloader's hoster/XxxBunkerCom.java:
- * an embed URL is replaced by its canonical page, the numeric id on that page selects /player/<id>, and the
- * <source type="video/mp4"> there is the file. The age-gate cookies are sent with the download, as JD does.
- */
-// JD-SYNC: hoster/XxxBunkerCom.java:137-226
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

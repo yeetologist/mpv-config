@@ -1,8 +1,3 @@
-/**
- * MixUploadOrg resolver (mixupload.org, mixupload.com).
- * Port of JDownloader's hoster/MixUploadOrg.java:108-132 (track id extraction) and
- * :158-159 (free stream URL): build /player/play/<trackid>/0/track.mp3 from the page.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

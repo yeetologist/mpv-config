@@ -1,10 +1,3 @@
-/**
- * HqwoCc resolver (hqwo.cc/player/<32 hex>).
- * Port of JDownloader's hoster/HqwoCc.java:
- * 1. Follow the '<origin>/runplayer/...' continuation link when the player page has one (Java lines 95-98).
- * 2. Best non-HLS entry of the `play([...])` list (Java lines 100-142).
- * 3. Else the highest-height protocol-relative `//host/.../<height>.mp4` (Java lines 144-151).
- */
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { absoluteUrl, jsSourceEntries, pickBestJdSource } from '../jd_sources.ts';

@@ -1,9 +1,3 @@
-/**
- * AkiHCom resolver (aki-h.com). Port of JDownloader's hoster/AkiHCom.java handleFree:
- * watch page -> displayvideo id -> v.aki-h.com embed/playback chain -> HLS master (/v/ rewritten to /file/) -> best variant.
- */
-// JD-SYNC: hoster/AkiHCom.java:103-174
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';
@@ -22,7 +16,6 @@ export function extractAkiHSignedVUrl(html: string): string | undefined {
     return /"(https?:\/\/[^/]+\/v\/[A-Za-z0-9]+)"/.exec(html)?.[1];
 }
 
-/** JD: v_url2.replaceFirst("/v", "/file") and ensure a trailing slash. */
 export function akiHMasterUrl(vUrl: string): string {
     const rewritten = vUrl.replace('/v', '/file');
     return rewritten.endsWith('/') ? rewritten : `${rewritten}/`;

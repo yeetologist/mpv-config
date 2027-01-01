@@ -1,9 +1,3 @@
-/**
- * FEmbedDecrypter (57 domains: fembed, fcdn, feurl, vcdn, diasfem, etc.).
- * Port of JDownloader's decrypter/FEmbedDecrypter.java:84-172:
- * 1. Scrape `<source src type title>` tags from the embed page
- * 2. Otherwise POST `<origin>/api/source/<fileId>` (`response.data` may be a JSON string)
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -17,7 +11,6 @@ function labelRank(label: string | undefined): number {
     return Number.parseInt((label ?? '0').replace(/\D/g, ''), 10) || 0;
 }
 
-/** JD-SYNC: decrypter/FEmbedDecrypter.java:111-127 - parse HTML5 `<source>` tags. */
 export function parseFEmbedSourceTags(html: string, pageUrl: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     for (const tagM of html.matchAll(/<source\s*([^>]+)>/gi)) {
@@ -29,7 +22,6 @@ export function parseFEmbedSourceTags(html: string, pageUrl: string): CrawlItem[
             const url = new URL(src, pageUrl).toString();
             items.push({ url, name: `FEmbed ${label ?? '1080p'}` });
         } catch {
-            // ignore malformed src
         }
     }
     return items;

@@ -1,8 +1,3 @@
-/**
- * UnknownPornScript2 resolver (37 domains).
- * Port of JDownloader's hoster/UnknownPornScript2.java:
- * Extracts `urls.push({...})` stream sources or falls back to HTML5/JWPlayer media candidates.
- */
 import { extractMediaCandidates, extractPageTitle, resolveGenericMedia } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

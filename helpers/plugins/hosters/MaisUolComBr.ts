@@ -1,8 +1,3 @@
-/**
- * MaisUolComBr resolver (mais.uol.com.br).
- * Port of JDownloader's hoster/MaisUolComBr.java:67-171: resolve the mediaId from the
- * page/URL, then read item.formats.HLS.url from /apiuol/v4/player/data/<mediaId>.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -39,7 +34,6 @@ export function pickMaisUolMedia(json: unknown): string | null {
 
     const formats = item.formats;
     if (Array.isArray(formats)) {
-        /* Old API: format ids 9 and 2 carry the downloadable URL. */
         for (const format of formats as MaisUolFormat[]) {
             if (format.id === 9 || format.id === 2) {
                 const url = normalizeUrl(format.url);

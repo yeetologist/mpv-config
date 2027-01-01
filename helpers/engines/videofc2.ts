@@ -1,8 +1,3 @@
-/**
- * VideoFCTwoCore engine (FC2 Video).
- * Port of JDownloader's hoster/VideoFCTwoCore.java:
- * Queries FC2's `/api/v3/videoplaylist/<id>` endpoint for stream URLs.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
 import { extractPageTitle } from './generic_media.ts';
@@ -59,7 +54,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             };
         }
     } catch {
-        // invalid json
     }
 
     return { success: false, error: `${ctx.entry.id}: no playable FC2 stream found (may require login cookies)` };

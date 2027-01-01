@@ -1,9 +1,3 @@
-/**
- * TurbobitCore engine (Turbobit, HitFile).
- * Port of JDownloader's TurbobitCore.java:
- * Probes free download page, extracts direct link if unlocked via cookies/session,
- * otherwise fails fast on captcha/wait/premium walls (AllDebrid handles these first).
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
 import { extractPageTitle, hasCaptchaChallenge, looksOffline } from './generic_media.ts';

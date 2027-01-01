@@ -1,11 +1,3 @@
-/**
- * MightyScriptAdLinkFly engine (~21 link shortener decrypters).
- * Port of JDownloader's decrypter/MightyScriptAdLinkFly.java:
- * - Fetches shortlink page with CookieJar
- * - Extracts #go-link form (action `/links/go`) hidden inputs
- * - Fails fast on captcha; caps countdown wait at <=15s
- * - POSTs `/links/go` with X-Requested-With: XMLHttpRequest -> JSON `{ status: "success", url }`
- */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { DecrypterResult, PluginContext } from '../lib/plugin_types.ts';

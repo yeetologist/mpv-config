@@ -1,8 +1,3 @@
-/**
- * MetArtCom resolver (16 domains: metart.com, sexart.com, vivthomas.com, thelifeerotic.com, etc.).
- * Port of JDownloader's hoster/MetArtCom.java:
- * Cookie/account-authenticated extractor.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { getPluginAuth } from '../../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';

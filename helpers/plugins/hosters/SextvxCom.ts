@@ -1,8 +1,3 @@
-/**
- * SextvxCom resolver (sextvx.com).
- * Port of JDownloader's hoster/SextvxCom.java:92-156: read the <source ... video/mp4> player URL,
- * then use its redirect Location (or body) as the final MP4 URL.
- */
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

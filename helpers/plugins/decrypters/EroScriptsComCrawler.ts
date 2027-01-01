@@ -1,11 +1,3 @@
-/**
- * EroScriptsComCrawler decrypter (discuss.eroscripts.com - Discourse forum).
- * Port of JDownloader's decrypter/EroScriptsComCrawler.java:
- * Discourse renders posts server-side only in HTML; JD fetches the topic JSON (`<url>.json`) and
- * scans post_stream.posts[].cooked for links, then pages in the remaining posts via /t/<id>/posts.json.
- * Only the video links are kept here (funscripts/images are not playable).
- */
-// JD-SYNC: decrypter/EroScriptsComCrawler.java:80-160 (json + pagination), 305-459 (href scan + extension filter)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -37,7 +29,6 @@ function collectVideos(cooked: string, referer: string, items: CrawlItem[], seen
     }
 }
 
-/** Video links of all posts contained in one topic-json response. */
 export function extractEroScriptsVideoItems(payload: EroScriptsTopicPayload, referer: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     const seen = new Set<string>();

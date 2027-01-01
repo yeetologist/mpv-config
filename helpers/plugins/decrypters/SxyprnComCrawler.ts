@@ -1,12 +1,3 @@
-/**
- * SxyprnComCrawler decrypter (sxyprn.com post, blog and listing pages). Port of JDownloader's
- * decrypter/SxyprnComCrawler.java. A post page yields its video, resolved by the SxyprnCom hoster port; the post's own
- * URL is never emitted (chain.ts would send it straight back here). Blog and listing pages yield their post links, plus
- * `?page=N` links on listings. JD also harvests external links from the post text; that is not reproduced, so a post
- * stays one video item and does not turn into a playlist.
- */
-// JD-SYNC: decrypter/SxyprnComCrawler.java:46-149
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -18,7 +9,6 @@ export function isSxyprnPostUrl(url: string): boolean {
     return new RegExp(`/post/${POST_ID}`).test(url);
 }
 
-/** JD crawl of a blog or listing page: post links (only inside post_vid_thumb blocks), then ?page= links. */
 export function extractSxyprnListing(html: string, pageUrl: string): string[] {
     const out: string[] = [];
     const add = (raw: string) => {
@@ -26,7 +16,6 @@ export function extractSxyprnListing(html: string, pageUrl: string): string[] {
             const abs = new URL(unescapeHtml(raw), pageUrl).toString();
             if (abs !== pageUrl && !out.includes(abs)) out.push(abs);
         } catch {
-            // ignore malformed link
         }
     };
     const isBlog = new RegExp(`/blog/${POST_ID}/\\d+\\.html`).test(pageUrl);

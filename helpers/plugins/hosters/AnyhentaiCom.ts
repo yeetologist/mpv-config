@@ -1,9 +1,3 @@
-/**
- * AnyhentaiCom resolver (anyhentai.com CDN). Port of JDownloader's hoster/AnyhentaiCom.java:
- * the link is already a direct .mp4; JD only sends Referer https://javhub.net and checks the response.
- */
-// JD-SYNC: hoster/AnyhentaiCom.java:84-133
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

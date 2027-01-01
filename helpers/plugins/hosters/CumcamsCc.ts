@@ -1,8 +1,3 @@
-/**
- * CumcamsCc resolver. Port of JDownloader's hoster/CumcamsCc.java: the play page gives a data-token, the
- * /api/video/<id>?token= endpoint returns an HTML player snippet, and its <source> is an HLS playlist.
- */
-// JD-SYNC: hoster/CumcamsCc.java:107-167
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

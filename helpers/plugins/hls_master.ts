@@ -1,8 +1,3 @@
-/**
- * HLS master playlist helpers shared by JD ports (mirrors JDownloader's HlsContainer.getHlsQualities /
- * findBestVideoByBandwidth: every #EXT-X-STREAM-INF entry, best = highest BANDWIDTH, first wins ties).
- */
-
 export interface HlsVariant {
     url: string;
     bandwidth: number;

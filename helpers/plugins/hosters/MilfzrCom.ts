@@ -1,10 +1,3 @@
-/**
- * MilfzrCom resolver (milfzr.com/<slug>/ and /?p=<id>).
- * Port of JDownloader's hoster/MilfzrCom.java:
- * 1. Best non-HLS entry of the inline `sources` list; labels are Np or "full" (Java lines 130-176).
- * 2. Else 'file'/'video', <source src type video/mp4|flv>, og:video (Java lines 177-185).
- * 3. Links on the //videos-up host are rewritten to milfzr.com (Java lines 208-212).
- */
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { absoluteUrl, firstSpecUrl, jsSourceEntries, pickBestJdSource } from '../jd_sources.ts';

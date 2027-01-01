@@ -1,8 +1,3 @@
-/**
- * FreeDiscPl resolver (freedisc.pl).
- * Port of JDownloader's hoster/FreeDiscPl.java:542-651: free stream downloads fetch
- * /embed/{video|audio}/<fid> and scrape `data-video-url` (or a stream.<host> URL).
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -10,7 +5,6 @@ export function extractFreeDiscFid(url: string): string | null {
     return /,f-(\d+)/.exec(url)?.[1] ?? /\/embed\/(?:audio|video)\/(\d+)/.exec(url)?.[1] ?? null;
 }
 
-/** JD generates the embed URL from the file id, keeping audio vs video type. */
 export function buildFreeDiscEmbedUrl(url: string, fid: string): string {
     const kind = /\/embed\/audio\//.test(url) ? 'audio' : 'video';
     return `https://freedisc.pl/embed/${kind}/${fid}`;

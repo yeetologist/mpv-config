@@ -1,7 +1,3 @@
-/**
- * abstractSafeLinking engine (SafeLinking link container decrypters).
- * Port of JDownloader's decrypter/abstractSafeLinking.java.
- */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../lib/plugin_types.ts';

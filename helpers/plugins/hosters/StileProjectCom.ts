@@ -1,11 +1,3 @@
-/**
- * StileProjectCom resolver (stileproject.com and sister sites). Port of JDownloader's hoster/StileProjectCom.java.
- * The KVS player lists its streams as `<name>_text : 'Np'` / `<name> : '<url>'` pairs; obfuscated `function/0/...`
- * URLs are decrypted with the page's `license_code` (lib/unpack.ts decryptKvsUrl). The highest quality wins. Legacy
- * `<source>` / `desktopFile` markup and the `/getcdnurl/` POST are tried in JD's order.
- */
-// JD-SYNC: hoster/StileProjectCom.java:145-241, 248-278, 295-383 (KVS decrypt in lib/unpack.ts)
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { decryptKvsUrl } from '../../lib/unpack.ts';
@@ -35,7 +27,6 @@ function decryptKvs(raw: string, licenseCode: string | undefined, pageUrl: strin
     return absolute(raw, pageUrl);
 }
 
-/** Highest-quality KVS stream; a quality label with a later duplicate overwrites (JD TreeMap.put). */
 export function stileKvsUrl(html: string, pageUrl: string): string | undefined {
     const licenseCode = /license_code\s*:\s*'(.+?)'/.exec(html)?.[1];
     let best: { quality: number; url: string } | undefined;
@@ -61,7 +52,6 @@ export function stileLegacyUrl(html: string, pageUrl: string): string | undefine
     return raw ? absolute(raw, pageUrl) : undefined;
 }
 
-/** JD's /getcdnurl/ call for old players: the JSON request is form-encoded exactly as the site expects. */
 async function stileCdnUrl(ctx: PluginContext, pageUrl: string, html: string): Promise<string | undefined> {
     const meta = /(VideoFile|VideoMeta)_(\d+)/.exec(html);
     const cb = /\?cb=(\d+)'/.exec(html)?.[1];

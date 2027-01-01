@@ -1,13 +1,3 @@
-/**
- * CivitaiComCrawler decrypter (civitai.com).
- * Port of JDownloader's decrypter/CivitaiComCrawler.java:
- * Models, posts and profiles are crawled through the public REST API (page HTML is a JS app):
- *   /api/v1/models/<id>                  -> modelVersions[].files[].downloadUrl + images[].url
- *   /api/v1/images?postId=<id>&nsfw=X    -> items[].url
- *   /api/v1/images?username=<name>&nsfw=X (paginated via metadata.nextPage)
- * JD hands the URLs to its own hoster/DirectHTTP; the direct media URL is the same.
- */
-// JD-SYNC: decrypter/CivitaiComCrawler.java:114-191 (models/posts/user dispatch), 203-264 (files+images), 326-397 (pagination)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -53,7 +43,6 @@ function pushItem(
     items.push({ url, name: name || url.split('/').pop() || 'Civitai media', referer });
 }
 
-/** Files + preview images of every model version (CivitaiComCrawler.java:193-264). */
 export function parseCivitaiModelPayload(
     payload: CivitaiModelPayload,
     referer: string,
@@ -62,7 +51,6 @@ export function parseCivitaiModelPayload(
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
     const versions = payload.modelVersions ?? [];
-    // JD keeps only the requested version when ?modelVersionId= is given (CivitaiComCrawler.java:99-136).
     const selected =
         modelVersionId && versions.length > 1
             ? versions.filter((version) => version.id !== undefined && String(version.id) === modelVersionId)
@@ -78,7 +66,6 @@ export function parseCivitaiModelPayload(
     return items;
 }
 
-/** `items[]` of an /api/v1/images response, deduped by image id (CivitaiComCrawler.java:155-185, 341-377). */
 export function parseCivitaiImagesPayload(payload: CivitaiImagesPayload, referer: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
@@ -162,7 +149,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
             fresh++;
             items.push(item);
         }
-        // JD stops paginating when a page brought no new items (CivitaiComCrawler.java:389-394).
         if (fresh === 0) break;
         nextPage = res.data.metadata?.nextPage ?? null;
     }

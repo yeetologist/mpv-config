@@ -1,9 +1,3 @@
-/**
- * GoogleDrive resolver (drive.google.com, docs.google.com, drive.usercontent.google.com).
- * Port of JDownloader's hoster/GoogleDrive.java:
- * Extracts file ID and constructs direct download URL via `drive.usercontent.google.com/download`
- * with `confirm=t` virus-scan bypass (plus optional cookies from cookies.txt for private files).
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -17,7 +11,6 @@ export function extractGDriveFileId(rawUrl: string): string | null {
     return null;
 }
 
-/** JD-SYNC: hoster/GoogleDrive.java:1101-1104 - `resourcekey` must be forwarded for key-shared files. */
 export function extractGDriveResourceKey(rawUrl: string): string | null {
     const m = /[?&]resourcekey=([A-Za-z0-9_-]+)/.exec(rawUrl);
     return m ? m[1] : null;
@@ -34,7 +27,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const keyParam = resourceKey ? `&resourcekey=${encodeURIComponent(resourceKey)}` : '';
     const dlUrl = `https://drive.usercontent.google.com/download?id=${encodeURIComponent(fileId)}&export=download&confirm=t${keyParam}`;
 
-    // Probe with HEAD/manual redirect to detect HTML confirm/quota pages vs direct stream
     const probe = await fetchWithTimeout(dlUrl, {
         method: 'GET',
         jar: ctx.jar,
@@ -74,7 +66,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'GoogleDrive: download quota exceeded for this file' };
     }
 
-    // Parse virus-scan confirm form (uuid + confirm hidden inputs)
     const uuidM = /name=["']uuid["'][^>]*value=["']([^"']+)["']/i.exec(html);
     if (uuidM) {
         const confirmUrl = `${dlUrl}&uuid=${encodeURIComponent(unescapeHtml(uuidM[1]))}`;

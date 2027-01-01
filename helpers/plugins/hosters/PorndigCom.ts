@@ -1,11 +1,3 @@
-/**
- * PorndigCom resolver (porndig.com, no account). Port of JDownloader's hoster/PorndigCom.java:
- * 1. official /download/ links: the largest file wins (BEST is JD's default quality),
- * 2. else the embedded player's "sources" JSON: the highest res wins,
- * 3. else the player's <source> tags by label; an HLS-only player falls back to its best variant.
- */
-// JD-SYNC: hoster/PorndigCom.java:94-225
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

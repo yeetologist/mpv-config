@@ -1,8 +1,3 @@
-/**
- * RecTubeCom resolver (rec-tube.com).
- * Port of JDownloader's hoster/RecTubeCom.java:87-132: watch page -> /embed/<fid>/ -> `var id`
- * -> /file/<id>/ redirect Location is the final download URL.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

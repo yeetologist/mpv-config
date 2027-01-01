@@ -1,11 +1,3 @@
-/**
- * XFileSharingProBasic engine (~301 video & file hosters).
- * Port of JDownloader's XFileSharingProBasic.java:
- * 1. Embed/video mode: normalizes to /embed-<fuid>.html when flagged or iframe present,
- *    unpacks Dean Edwards JS and extracts JWPlayer/Video.js/HTML5 MP4/HLS sources.
- * 2. Classic XFS form flow: op=download1 -> captcha check -> short wait (<=15s) ->
- *    op=download2 -> direct download link or Location redirect.
- */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
@@ -62,7 +54,6 @@ export function extractXfsDirectLink(html: string, baseUrl: string): string | nu
             try {
                 return new URL(unescapeHtml(m[1]), baseUrl).toString();
             } catch {
-                // continue
             }
         }
     }
@@ -108,7 +99,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         }
     })();
 
-    // 1. Try embed page directly first when flagged as video hoster and URL isn't already /embed-
     if (isVideoFlag && fuid && !/\/embed-/i.test(ctx.url)) {
         const embedUrl = `${origin}/embed-${fuid}.html`;
         try {
@@ -131,11 +121,9 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 }
             }
         } catch {
-            // Fall through to main URL
         }
     }
 
-    // 2. Fetch main URL
     const resp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers: baseHeaders, timeoutMs: 15000 });
     if (resp.status === 404) {
         return { success: false, error: `${ctx.entry.id}: file not found (HTTP 404)` };
@@ -149,7 +137,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (matchesOfflineSpec(html, spec.offlineRegexes)) return offlineResult;
     const title = extractPageTitle(html);
 
-    // 2a. Check direct video/packed-JS media candidates
     const directMedia = extractMediaCandidates(html, pageUrl);
     if (directMedia.length > 0) {
         return {
@@ -161,7 +148,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         };
     }
 
-    // 2b. Check for embedded /embed-<id> iframe
     const embedIframe = /<iframe[^>]+src=["']([^"']*\/embed-[a-z0-9]+[^"']*)["']/i.exec(html);
     if (embedIframe) {
         try {
@@ -184,11 +170,9 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 }
             }
         } catch {
-            // continue to form flow
         }
     }
 
-    // 3. Classic XFS form submit: op=download1 -> op=download2
     const dl1 = parseXfsForm(html, 'download1');
     if (dl1) {
         const postUrl = dl1.action ? new URL(dl1.action, pageUrl).toString() : pageUrl;
@@ -252,7 +236,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         html = await postResp.text();
     }
 
-    // 4. Final extraction after form steps
     const afterMedia = extractMediaCandidates(html, pageUrl);
     if (afterMedia.length > 0) {
         return { success: true, url: afterMedia[0].url, name: title, referer: pageUrl };

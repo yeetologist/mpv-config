@@ -1,12 +1,3 @@
-/**
- * Hard wall-clock deadline for a resolver's main work.
- *
- * mpv's subprocess command has no timeout option, and an on_load hook blocks the
- * player until the helper exits. Every helper wraps its main resolution in
- * runWithDeadline so a wedged site or hung socket can never freeze mpv indefinitely,
- * and stdout always receives `{"success": false, "error": ...}` with exit code 0.
- */
-
 export interface ResolverResult {
     success: boolean;
     error?: string;

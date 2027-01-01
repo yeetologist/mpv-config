@@ -1,11 +1,3 @@
-/**
- * BangComCrawler decrypter (bang.com, videosz.com, eroticavipclub.com), anonymous path. Port of JDownloader's
- * decrypter/BangComCrawler.java: the preview (JSON-LD VideoObject contentUrl) is always returned without an account,
- * plus the photos .zip and the best stream from data-videoplayer-video-value when the page carries it.
- * Set URLs (/dvd/) return their /video/ links. Thumbnails are not ported.
- */
-// JD-SYNC: decrypter/BangComCrawler.java:89-100, 141-160, 187-258, 259-330, 352-389
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';

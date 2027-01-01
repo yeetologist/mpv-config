@@ -1,13 +1,3 @@
-/**
- * KernelVideoSharingComV2 engine (~90 adult/video tube hosters).
- * Faithful port of JDownloader's hoster/KernelVideoSharingComV2.java:
- * - Parses kt_player `flashvars` (`video_url`, `video_alt_url*`, `license_code`)
- * - Decrypts `function/0/https://...` URLs via `decryptKvsUrl`
- * - Selects highest available video quality and resolves `/get_file/` redirects
- * - Per-plugin getDllink overrides arrive as spec `regexes`, tried before flashvars (JD subclass override)
- * - Dead domains are fetched from the main domain (getWorkingDomain); embed URLs are resolved to their real page
- *   (findRealVideoURLOnEmbedPage) before the flashvars are read
- */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginCatalogEntry, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
@@ -38,9 +28,6 @@ function parseQualityText(raw: string): number {
     return 0;
 }
 
-/**
- * Pure parser for KVS HTML pages (exported for unit tests).
- */
 export function parseKvsHtml(html: string, pageUrl: string): KvsExtracted | null {
     const licenseCode = /license_code\s*:\s*['"]([^'"]+)['"]/.exec(html)?.[1] ?? '';
     const title = /video_title\s*:\s*['"]([^'"]+)['"]/.exec(html)?.[1] ?? extractPageTitle(html);
@@ -62,18 +49,16 @@ export function parseKvsHtml(html: string, pageUrl: string): KvsExtracted | null
         if (url.startsWith('function/')) {
             url = decryptKvsUrl(url, licenseCode);
         }
-        if (url.startsWith('function/')) return; // failed to decrypt
+        if (url.startsWith('function/')) return;
         try {
             const abs = new URL(url, pageUrl).toString();
             if (/^https?:\/\//i.test(abs)) {
                 qualities.push({ quality, url: abs });
             }
         } catch {
-            // ignore invalid
         }
     };
 
-    // 1. Named quality pairs: video_url_text: '720p', video_alt_url_text: '1080p', etc.
     for (const m of html.matchAll(
         /([a-z0-9_]+)_text\s*:\s*['"](\d+p?(?:\s*(?:HD|FHD|HQ|2K|4K))?|(?:HD|FHD|HQ|2K|4K))['"]/gi,
     )) {
@@ -84,7 +69,6 @@ export function parseKvsHtml(html: string, pageUrl: string): KvsExtracted | null
         if (urlM) addCandidate(urlM[1], q);
     }
 
-    // 2. Direct video_alt_url4..video_url fallbacks
     const orderedKeys: [string, number][] = [
         ['video_alt_url4', 2160],
         ['video_alt_url3', 1440],
@@ -107,7 +91,6 @@ export function parseKvsHtml(html: string, pageUrl: string): KvsExtracted | null
         };
     }
 
-    // 3. Fallback to generic sources/HTML5 extractor
     const generic = extractMediaCandidates(html, pageUrl);
     if (generic.length > 0) {
         return {
@@ -120,12 +103,10 @@ export function parseKvsHtml(html: string, pageUrl: string): KvsExtracted | null
     return null;
 }
 
-/** JD CamwhoreshdCom.getDllink: the player lives in a cross-domain `/embed/<id>` iframe. */
 export function findKvsEmbedUrl(html: string, pageUrl: string): string | undefined {
     return extractEmbedIframes(html, pageUrl).find((u) => /\/embed\/\d+/.test(u));
 }
 
-/** JD KernelVideoSharingComV2.isOfflineWebsite: redirect to the site root or /404.php|/410.php = gone. */
 export function isKvsOfflinePath(pageUrl: string): boolean {
     try {
         const { pathname } = new URL(pageUrl);
@@ -135,7 +116,6 @@ export function isKvsOfflinePath(pageUrl: string): boolean {
     }
 }
 
-/** JD KernelVideoSharingComV2.isOfflineWebsite page markers (JD lines 1192-1202). */
 const KVS_OFFLINE_HTML: RegExp[] = [
     /location\.href = '\/404\.php'/i,
     />\s*(?:Sorry, this video was deleted per copyright owner request|Video has been removed due to a violation of the Terms and Conditions|Deleted by the owner request|This video has been removed|Video removed due to DMCA|Video is not found)/i,
@@ -148,7 +128,6 @@ export function isKvsOfflineHtml(html: string): boolean {
     return KVS_OFFLINE_HTML.some((re) => re.test(html));
 }
 
-/** JD getWorkingDomain: a URL whose host contains a dead domain is fetched from the plugin's main domain. */
 export function applyKvsWorkingDomain(
     url: string,
     entry: Pick<PluginCatalogEntry, 'deadDomains' | 'mainDomain'>,
@@ -174,10 +153,6 @@ function isKvsEmbedUrl(url: string): boolean {
     }
 }
 
-/**
- * JD KernelVideoSharingComV2.findRealVideoURLOnEmbedPage: the content page an embed player points to.
- * The FUID-based patterns require the embed's FUID in the URL, so an unrelated link cannot match.
- */
 export function findKvsRealUrlOnEmbed(html: string, embedUrl: string): string | undefined {
     if (/video_alt_url_redirect\s*:\s*'1'/.test(html)) {
         const alt = /video_alt_url\s*:\s*'(https?:\/\/[^<>"']+)'/.exec(html)?.[1];
@@ -203,7 +178,6 @@ export function findKvsRealUrlOnEmbed(html: string, embedUrl: string): string | 
     return undefined;
 }
 
-/** JD getDllink override (spec regexes, first hit wins) before the generic KVS flashvars parse. */
 function extractKvs(html: string, pageUrl: string, spec: PluginSpec): KvsExtracted | null {
     const override = runSpecRegexes(html, spec.regexes, pageUrl)[0];
     if (override) return { url: override, quality: 0, title: extractPageTitle(html) };
@@ -237,7 +211,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     let playerUrl = pageUrl;
     let extracted: KvsExtracted | null = null;
     if (isKvsEmbedUrl(pageUrl)) {
-        // JD: an embed URL is replaced by the real content page it points to (better quality, real title)
         const realUrl = findKvsRealUrlOnEmbed(html, pageUrl);
         if (realUrl) {
             try {
@@ -253,7 +226,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                     if (extracted) playerUrl = realPage;
                 }
             } catch {
-                // keep the embed page below
             }
         }
     }
@@ -282,7 +254,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
 
     let finalUrl = extracted.url;
-    // Resolve KVS /get_file/ signed redirect if present (avoid downloading body)
     if (finalUrl.includes('/get_file/')) {
         try {
             const probe = await fetchWithTimeout(finalUrl, {
@@ -297,7 +268,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 finalUrl = new URL(loc, finalUrl).toString();
             }
         } catch {
-            // Keep original /get_file/ URL; mpv will follow with Referer
         }
     }
 

@@ -1,9 +1,3 @@
-/**
- * FypttTo resolver (fyptt.to). Port of JDownloader's hoster/FypttTo.java: the video page only links an embed
- * player (data-src-no-ap="...fileid=..."); the media URL (<source src> or player.setup file) is on that embed page.
- */
-// JD-SYNC: hoster/FypttTo.java:111-120
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

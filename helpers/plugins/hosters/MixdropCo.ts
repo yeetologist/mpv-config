@@ -1,11 +1,3 @@
-/**
- * MixdropCo resolver (37 domains: mixdrop.*, mxdrop.*, m1xdrop.*).
- * Port of JDownloader's hoster/MixdropCo.java:249-337:
- * 2025-08-14: `/e/` links no longer exist (replaced by `/emb/`), downloads use `/f/<id>`:
- * 1. GET `/f/<id>` (+ optional `?download` continue step) -> csrf meta
- * 2. POST `a=genticket&csrf=<token>` (invisible captcha token when available)
- * 3. `{"url": ...}` = direct link, captcha / not-found messages mapped to errors
- */
 import { extractMediaCandidates, extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -20,14 +12,12 @@ export function extractMixdropEmbedUrl(html: string, baseUrl: string): string | 
                 const raw = m[1].startsWith('//') ? `https:${m[1]}` : m[1];
                 return new URL(raw, baseUrl).toString();
             } catch {
-                // continue
             }
         }
     }
     return null;
 }
 
-/** JD-SYNC: hoster/MixdropCo.java:302-320 - genticket JSON result. */
 export function parseMixdropTicket(json: {
     url?: string;
     msg?: string;
@@ -110,7 +100,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 return { success: false, error: 'MixdropCo: file deleted or not found' };
             }
         } catch {
-            // not JSON -> fall through to embedded media extraction
         }
     }
 

@@ -1,9 +1,3 @@
-/**
- * HentaiDudeCom resolver (hentaidude.com episode and OVA pages).
- * Port of JDownloader's hoster/HentaiDudeCom.java:
- * 1. GET the episode page; the `msv-get-sources` id and nonce sit in its inline script (Java lines 72-76).
- * 2. POST admin-ajax.php with action/id/nonce; the answer lists cdn<N>.hentaidude.com/index links (Java lines 80-96).
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -18,7 +12,6 @@ export function extractHentaiDudeNonce(html: string): { id: string; nonce: strin
     return m ? { id: m[1], nonce: m[2] } : undefined;
 }
 
-/** First cdn<N>.hentaidude.com/index link in the AJAX answer (JSON escapes \/ are undone first). */
 export function pickHentaiDudeCdnUrl(response: string): string | undefined {
     for (const m of response.replace(/\\\//g, '/').matchAll(/https?:\/\/[^\s"'<>\\]+/g)) {
         if (CDN_RE.test(m[0])) return m[0];
@@ -51,7 +44,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const cdn = pickHentaiDudeCdnUrl(await ajax.text());
     if (!cdn) return { success: false, error: 'HentaiDudeCom: no cdn source returned' };
 
-    // JD keeps the candidate only when it answers with file content rather than an HTML/error page.
     const head = await fetchWithTimeout(cdn, {
         jar: ctx.jar,
         method: 'HEAD',

@@ -1,9 +1,3 @@
-/**
- * WebmshareCom resolver (webmshare.com).
- * Port of JDownloader's hoster/WebmshareCom.java:95-167: the page may carry an
- * `id="is_adult"` confirmation form which has to be submitted; after that the direct
- * file URL is always https://<host>/download-webm/<fid>.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -16,7 +10,6 @@ export function extractWebmshareFid(url: string): string | null {
     return /\/([A-Za-z0-9]+)(?:[?#]|$)/.exec(url)?.[1] ?? null;
 }
 
-/** JD-SYNC: WebmshareCom.java:104-109 getFormbyProperty("id", "is_adult") + submitForm */
 export function extractMatureForm(html: string): MatureForm | null {
     const start = /<form[^>]*id=["']is_adult["'][^>]*>/i.exec(html);
     if (!start) return null;
@@ -33,7 +26,6 @@ export function extractMatureForm(html: string): MatureForm | null {
     return { action, fields };
 }
 
-/** JD-SYNC: WebmshareCom.java:165-167 getDirectURL */
 export function buildWebmshareDirectUrl(pageUrl: string, fid: string): string {
     return `${new URL(pageUrl).origin}/download-webm/${fid}`;
 }

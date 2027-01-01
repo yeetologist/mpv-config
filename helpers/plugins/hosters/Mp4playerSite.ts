@@ -1,9 +1,3 @@
-/**
- * Mp4playerSite resolver (mp4player.site, streamembed.com).
- * Port of JDownloader's hoster/Mp4playerSite.java:113-135: read the HLS base
- * `https?://host/m3u8/<id>/<key>` from the page and load `<base>/master.txt?s=1&cache=1`.
- */
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { decodeHexEscapes, decodeUnicodeEscapes } from '../../lib/unpack.ts';

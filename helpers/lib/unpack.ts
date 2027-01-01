@@ -1,10 +1,3 @@
-/**
- * Shared JS unpackers and stream URL decryptors:
- * - Dean Edwards p,a,c,k,e,d unpacker (radix 2..62)
- * - Hex / Unicode escape decoders
- * - KernelVideoSharing (kt_player) function/0/ license-code URL decryptor
- */
-
 const PACKER_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 function toBase(num: number, radix: number): string {
@@ -29,18 +22,11 @@ function unescapePackerPayload(raw: string, quote: string): string {
         .replaceAll('\u0000', '\\');
 }
 
-/**
- * Unpack a single Dean Edwards `eval(function(p,a,c,k,e,d){...}(...))` block.
- * Returns the unpacked string or '' if no packer signature is found.
- */
 export function unpackPacker(source: string): string {
     const blocks = unpackAllPackers(source);
     return blocks.length > 0 ? blocks[0] : '';
 }
 
-/**
- * Find and unpack every Dean Edwards packer block in an HTML/JS document.
- */
 export function unpackAllPackers(source: string): string[] {
     const results: string[] = [];
     const re =
@@ -109,10 +95,6 @@ function calcKvsSeed(licenseCode: string, hashRange: number): string {
     return out;
 }
 
-/**
- * Port of JDownloader's KernelVideoSharingComV2.getDllinkCrypted / decryptHash.
- * Decrypts `function/0/https://...` URLs using the page's `license_code`.
- */
 export function decryptKvsUrl(videoUrl: string, licenseCode: string, hashRange = 16): string {
     if (!videoUrl.startsWith('function/')) return videoUrl;
     if (!licenseCode) return videoUrl;

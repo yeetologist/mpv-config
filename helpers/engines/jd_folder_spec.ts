@@ -1,8 +1,3 @@
-/**
- * Declarative Java-spec folder/album/playlist/series decrypter engine (`jd_folder_spec`).
- * Uses per-plugin regexes, JSON keys, and HTTP-link flags extracted from jdownloader_mirror.
- * Hands items to chain.ts (>1 item ALWAYS emits .m3u8; 1 item chains in-process or hands off to yt-dlp).
- */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
@@ -30,30 +25,24 @@ export function extractFolderItemsFromHtml(
             seen.add(abs);
             items.push({ url: abs, name, referer: pageUrl });
         } catch {
-            // ignore
         }
     };
 
-    // 1. Java-extracted regexes & JSON keys
     for (const u of runSpecRegexes(html, spec.regexes, pageUrl)) add(u);
     for (const u of extractSpecJsonUrls(html, spec.jsonKeys, pageUrl)) add(u);
 
-    // 2. Embedded video iframes
     for (const iframeUrl of extractEmbedIframes(html, pageUrl)) add(iframeUrl);
 
-    // 3. External links if plugin uses HTMLParser.getHttpLinks
     if (spec.usesHttpLinks && items.length === 0) {
         for (const m of html.matchAll(/href=["'](https?:\/\/[^"'<>\s]+)["']/gi)) {
             try {
                 const h = new URL(m[1]).hostname.toLowerCase().replace(/^www\./, '');
                 if (h !== selfHost) add(m[1]);
             } catch {
-                // ignore
             }
         }
     }
 
-    // 4. Direct media candidates fallback
     if (items.length === 0) {
         for (const cand of extractMediaCandidates(html, pageUrl)) {
             add(cand.url);

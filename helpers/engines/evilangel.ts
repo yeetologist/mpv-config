@@ -1,8 +1,3 @@
-/**
- * EvilangelCore engine (~17 AdultTime / EvilAngel network sites).
- * Port of JDownloader's hoster/EvilangelCore.java:
- * Cookie/account-authenticated video extractor. Fails fast with auth_required when no cookies/creds exist.
- */
 import { getPluginAuth } from '../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';

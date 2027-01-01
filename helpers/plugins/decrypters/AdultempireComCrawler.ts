@@ -1,10 +1,3 @@
-/**
- * AdultempireComCrawler decrypter (adultempire.com). Port of JDownloader's decrypter/AdultempireComCrawler.java
- * (anonymous trailer path): item id -> gw/player trailer page (contentUrl) -> player.digiflix.video/verify JSON
- * (playlist_url) -> HLS master variants. Scene screenshots and scene previews are not ported.
- */
-// JD-SYNC: decrypter/AdultempireComCrawler.java:101-141, 225-285
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { parseHlsMaster } from '../hls_master.ts';

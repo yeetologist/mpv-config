@@ -1,9 +1,3 @@
-/**
- * OneFichierCom resolver (12 domains: 1fichier.com, alterupload.com, megadl.fr, etc.).
- * Free fallback alongside AllDebrid (which runs first via Wave 1 when configured).
- * Port of JDownloader's hoster/OneFichierCom.java:
- * Submits `adz` hidden token form -> extracts direct download link (fails fast on cooldown/wait >15s).
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';

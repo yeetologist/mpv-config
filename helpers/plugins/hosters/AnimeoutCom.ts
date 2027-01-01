@@ -1,8 +1,3 @@
-/**
- * AnimeoutCom resolver (animeout.xyz / animeout.com).
- * Port of JDownloader's hoster/AnimeoutCom.java: the series page links to a
- * `public.php` continue page which carries the final `var url = "..."`.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

@@ -1,9 +1,3 @@
-/**
- * DefineBabeCom resolver. Port of JDownloader's hoster/DefineBabeCom.java: the first /player/get_video.php?q=<n>p link
- * on the page is the highest quality; otherwise the video id is read and /player/config.php?id= returns JSON with
- * video_alt_url or video_url.
- */
-// JD-SYNC: hoster/DefineBabeCom.java:166-205
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

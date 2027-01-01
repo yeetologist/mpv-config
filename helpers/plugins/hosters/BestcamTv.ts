@@ -1,10 +1,3 @@
-/**
- * BestcamTv resolver. JD's hoster/BestcamTv.java decodes the HLS URL by running the page's obfuscated JS in a script
- * engine (BestcamTv.java:117-143). Running remote page JS in-process is not a sandbox, so that step is not reproduced:
- * the page is fetched for the offline check and title, then the stream is sniffed in a browser, as the spec engine does.
- */
-// JD-SYNC: hoster/BestcamTv.java:117-143
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import { sniffMediaUrl } from '../../lib/playwright.ts';

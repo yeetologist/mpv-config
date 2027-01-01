@@ -1,22 +1,13 @@
-/**
- * HulkShareCom resolver (hulkshare.com, hu.lk, old.hulkshare.com).
- * Port of JDownloader's hoster/HulkShareCom.java free path:
- * 1. GET `/api.php?q={...fileCode...}` (clientRevision 1.3 desktop client), read the 302 Location.
- * 2. Fallback: load the file page and run JD's getDllink regexes.
- */
-// JD-SYNC: hoster/HulkShareCom.java:469-476 (apiDownload), 594-634 (getDllink)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 const API_USER_AGENT = 'Java/1.6.0_37';
 
-/** 12-char file code from hulkshare.com/<id>, /dl/<id>, hu.lk/<id> (HulkShareCom.java:74-79). */
 export function extractHulkShareFid(rawUrl: string): string | null {
     const m = /(?:hulkshare\.com|hu\.lk|hulksharedecrypted\.com)\/(?:dl\/)?([a-z0-9]{12})(?:$|[?#])/i.exec(rawUrl);
     return m ? m[1] : null;
 }
 
-/** JD's desktop-client download endpoint (HulkShareCom.java:469-476). */
 export function buildHulkShareApiUrl(fid: string): string {
     const payload = {
         header: { clientRevision: 1.3, system: 'windows 7', userId: '' },
@@ -36,7 +27,6 @@ const DIRECT_URL_PATTERNS: RegExp[] = [
     /(\/dl\/[a-z0-9]{12}\/[^<>"]+\?d=1)"/i,
 ];
 
-/** First final download URL found by JD's getDllink regexes (HulkShareCom.java:594-634). */
 export function extractHulkShareDirectUrl(html: string, baseUrl: string): string | null {
     for (const re of DIRECT_URL_PATTERNS) {
         const m = re.exec(html);
@@ -44,7 +34,6 @@ export function extractHulkShareDirectUrl(html: string, baseUrl: string): string
         try {
             return new URL(m[1], baseUrl).toString();
         } catch {
-            // try the next pattern
         }
     }
     return null;
@@ -60,7 +49,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     };
 
-    // 1. Desktop-client API: the endpoint answers with a redirect to the file.
     const apiResp = await fetchWithTimeout(buildHulkShareApiUrl(fid), {
         jar: ctx.jar,
         redirect: 'manual',
@@ -75,7 +63,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: true, url: new URL(apiLoc, ctx.url).toString(), referer: ctx.url };
     }
 
-    // 2. Fallback: file page + JD's direct-link regexes.
     const pageResp = await fetchWithTimeout(`https://www.hulkshare.com/${fid}`, {
         jar: ctx.jar,
         headers,

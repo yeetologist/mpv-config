@@ -1,9 +1,3 @@
-/**
- * File4GoCom resolver (file4go.net / file4go.com).
- * Port of JDownloader's hoster/File4GoCom.java: the free page exposes a
- * "CRIAR DOWNLOAD" (or `/getdownload`) form; JD submits it and reads the final
- * download anchor from the response.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

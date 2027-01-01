@@ -1,9 +1,3 @@
-/**
- * KinkCom resolver (kink.com/shoot/<id>), anonymous trailer path.
- * Port of JDownloader's hoster/KinkCom.java (handleDownload without an account): the page's `data-setup` JSON holds
- * `trailer.sources[]` with {resolution, url}; the highest resolution wins, first entry on ties (Java lines 138-186).
- * The full video needs a premium account and is not reproduced.
- */
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

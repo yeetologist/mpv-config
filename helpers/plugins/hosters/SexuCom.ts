@@ -1,10 +1,3 @@
-/**
- * SexuCom resolver (sexu.com, sexu.site). Port of JDownloader's hoster/SexuCom.java: the stream comes from the page's
- * `playerSettings` (clip.downloadUrl, else og:video:url, else the best `sources` entry); when none of that is present
- * it is fetched from the site's POST `/api/video-info` endpoint.
- */
-// JD-SYNC: hoster/SexuCom.java:70, 125-175
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -20,7 +13,6 @@ export function sexuDirectUrl(html: string): string | undefined {
     try {
         clip = ((JSON.parse(settings) as JsonObject).clip as JsonObject | undefined) ?? {};
     } catch {
-        // JS object literal, not JSON: continue with the meta tag
     }
     if (typeof clip.downloadUrl === 'string' && clip.downloadUrl) return clip.downloadUrl;
     const meta = /<meta property="og:video:url" content="([^<>"]+)" \/>/.exec(html)?.[1];

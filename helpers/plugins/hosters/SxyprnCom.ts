@@ -1,17 +1,9 @@
-/**
- * SxyprnCom resolver (sxyprn.com/post/<13 hex>). Port of JDownloader's hoster/SxyprnCom.java: the post's `data-vnfo`
- * JSON holds a path whose segments are rewritten with digit sums and a base64 token (JD: getDllink, boo, ssut51). The
- * rewritten path is HEAD-checked and its final URL is used.
- */
-// JD-SYNC: hoster/SxyprnCom.java:103-135, 154-203
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 const VIDEO_ACCEPT = 'video/webm,video/ogg,video/*;q=0.9,application/ogg;q=0.7,audio/*;q=0.6,*/*;q=0.5';
 
-/** JD boo(): URL-safe base64 of "<ss>-sxyprn.com-<es>". */
 export function sxyprnToken(ss: number, es: number): string {
     return Buffer.from(`${ss}-sxyprn.com-${es}`, 'utf8')
         .toString('base64')
@@ -20,14 +12,12 @@ export function sxyprnToken(ss: number, es: number): string {
         .replace(/=/g, '.');
 }
 
-/** JD ssut51(): sum of the decimal digits of a string. */
 export function sxyprnDigitSum(value: string): number {
     let sum = 0;
     for (const ch of value.replace(/[^0-9]/g, '')) sum += Number(ch);
     return sum;
 }
 
-/** JD getDllink(): segment 1 gets the page counter and token, segment 5 is reduced by both digit sums. */
 export function sxyprnPath(vnfo: string, counter: number): string {
     const tmp = vnfo.split('/');
     const ss = sxyprnDigitSum(tmp[6] ?? '');
@@ -37,13 +27,11 @@ export function sxyprnPath(vnfo: string, counter: number): string {
     return `/${tmp.join('/')}`;
 }
 
-/** Counter from the site's main JS (`tmp[1] += "<n>" + "/"`), default 8. */
 export function sxyprnCounter(js: string): number {
     const n = /tmp\[1\]\s*\+\s*=\s*"(\d+)"\s*\+\s*"\/"/.exec(js)?.[1];
     return n ? Number(n) : 8;
 }
 
-/** JD cleanupTitle() for the og:title meta. */
 export function sxyprnTitle(html: string): string | undefined {
     const raw = /<meta property='og:title' content='(.*?)'\/>/.exec(html)?.[1];
     if (raw === undefined) return undefined;

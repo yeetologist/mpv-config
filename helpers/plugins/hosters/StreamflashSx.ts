@@ -1,10 +1,3 @@
-/**
- * StreamflashSx resolver (streamflash.sx, turbostream.tv).
- * Port of JDownloader's hoster/StreamflashSx.java:168-252: the playable free
- * stream is `/stream.php?id=<videoId>&type=video`, where the numeric videoId
- * comes from `const videoId = <id>` on the watch page.
- * JD-SYNC: hoster/StreamflashSx.java:132-166,202-252
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

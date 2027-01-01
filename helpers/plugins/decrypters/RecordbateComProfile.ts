@@ -1,22 +1,14 @@
-/**
- * RecordbateComProfile decrypter (recordbate.com).
- * Port of JDownloader's decrypter/RecordbateComProfile.java: walks a performer profile
- * page by page, emitting `/videos/<slug>` links for every clip.
- */
-// JD-SYNC: decrypter/RecordbateComProfile.java:67-113 (slug regex, next-page pagination)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 const SLUG_RE = /\/videos\/([^<>"/]+)/g;
 const MAX_PAGES = 50;
 
-/** Pagination link JD follows: `data-ci-pagination-page` equals the next page number. */
 export function findRecordbateNextPage(html: string, page: number): string | null {
     const re = new RegExp(`(/performer/[^/]+/\\d+)" class="page-link" data-ci-pagination-page="${page + 1}">`);
     return re.exec(html)?.[1] ?? null;
 }
 
-/** `/videos/<slug>` URLs on one profile page, deduped by slug. */
 export function parseRecordbateProfilePage(html: string, pageUrl: string, seen: Set<string>): CrawlItem[] {
     const items: CrawlItem[] = [];
     for (const m of html.matchAll(SLUG_RE)) {
@@ -26,7 +18,6 @@ export function parseRecordbateProfilePage(html: string, pageUrl: string, seen: 
         try {
             items.push({ url: new URL(`/videos/${slug}`, pageUrl).toString(), name: `${slug}.mp4` });
         } catch {
-            // ignore malformed entry
         }
     }
     return items;

@@ -1,10 +1,3 @@
-/**
- * PervcityCom resolver (analoverdose.com, bangingbeauties.com, chocolatebjs.com, oraloverdose.com, pervcity.com,
- * upherasshole.com). Port of JDownloader's hoster/PervcityCom.java: a /trailers/<id>.html page links its free
- * trailer .mp4 (no account). /scenes/ needs an account; without cookies only the generic page scan is tried.
- */
-// JD-SYNC: hoster/PervcityCom.java:119-135, 157-163, 224-227
-
 import { resolveGenericMedia } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

@@ -1,10 +1,3 @@
-/**
- * VideoLaxdCom resolver (`video.laxd.com`, LAXD white-label of FC2 Video).
- * Port of JDownloader's hoster/VideoLaxdCom.java + hoster/VideoFCTwoCore.java:136-242:
- * 1. GET content page, extract 32-hex API token from `'ae' , '<token>'` (FC2:154)
- * 2. GET `/api/v3/videoplayer/<fid>?<token>=1&tk=&fs=0` with `X-LAXD-Video-Access-Token` (FC2:158-165)
- * 3. GET `/api/v3/videoplaylist/<fid>?sh=1&fs=0`; pick hq -> nq -> lq -> HLS master (FC2:173-190)
- */
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -17,17 +10,14 @@ export interface VideoFc2Playlist {
     sample?: string;
 }
 
-/** JD-SYNC: hoster/VideoFCTwoCore.java:110 - fid from `/a/content/<id>` or `i=<id>`. */
 export function extractVideoFc2Id(rawUrl: string): string | null {
     return /(?:i=|content\/)([A-Za-z0-9]+)/.exec(rawUrl)?.[1] ?? null;
 }
 
-/** JD-SYNC: hoster/VideoFCTwoCore.java:154 - `'ae' , '<32 hex>'`. */
 export function extractVideoFc2Token(html: string): string | null {
     return /['"]ae['"]\s*,\s*['"]([a-f0-9]{32})['"]/.exec(html)?.[1] ?? null;
 }
 
-/** JD-SYNC: hoster/VideoFCTwoCore.java:176-192 - HTTP hq/nq/lq first, then HLS master. */
 export function pickVideoFc2Stream(playlist: VideoFc2Playlist): string | null {
     for (const quality of [playlist.hq, playlist.nq, playlist.lq]) {
         if (quality) return quality;
@@ -35,7 +25,6 @@ export function pickVideoFc2Stream(playlist: VideoFc2Playlist): string | null {
     return playlist.master || null;
 }
 
-/** JD-SYNC: hoster/VideoFCTwoCore.java:199-215 - uploader_title, sanitized, `.mp4`. */
 export function buildVideoFc2Name(title: string | undefined, uploader: string | undefined): string | null {
     if (!title) return null;
     const combined = uploader ? `${uploader}_${title}` : title;
@@ -93,7 +82,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             title = player.title;
             uploader = player.owner?.name;
         } catch {
-            // API returned non-JSON; playlist call may still work.
         }
     }
 
@@ -118,7 +106,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             };
         }
     } catch {
-        // invalid JSON
     }
     return {
         success: false,

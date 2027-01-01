@@ -1,9 +1,3 @@
-/**
- * K2SApi engine (Keep2Share, FileBoom, TezFiles).
- * Port of JDownloader's hoster/K2SApi.java:
- * Uses K2S public JSON API (`/api/v2/getFilesInfo` + `/api/v2/getUrl`).
- * Fails fast on captcha or premium-only responses (AllDebrid handles these first when available).
- */
 import { getPluginAuth } from '../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';

@@ -1,9 +1,3 @@
-/**
- * UpskirtTv resolver (upskirt.tv/play/<id>[/<slug>]). Port of JDownloader's hoster/UpskirtTv.java: the stream list is
- * POSTed to api.upskirt.tv/hls and the highest labelled quality is used.
- */
-// JD-SYNC: hoster/UpskirtTv.java:123-188
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -24,7 +18,7 @@ export function pickUpskirtSource(json: string): string | undefined {
         const title = typeof entry.title === 'string' ? entry.title : '';
         const q = /(\d+)p/.exec(title)?.[1] ?? /\/(\d+)p\.mp4/.exec(url)?.[1];
         if (q === undefined) {
-            bestUrl ??= url; // JD: first unlabelled entry is the fallback
+            bestUrl ??= url;
             continue;
         }
         if (Number(q) > bestQuality) {

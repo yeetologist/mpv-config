@@ -1,8 +1,3 @@
-/**
- * FilesFm resolver (files.fm).
- * Port of JDownloader's hoster/FilesFm.java:
- * Extracts direct download/stream URL from `/f/<id>` or `/u/<id>` page.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';

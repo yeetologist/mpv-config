@@ -1,8 +1,3 @@
-/**
- * KoofrNetFolder decrypter (koofr.net, k00.fr, koofr.eu folders).
- * Port of JDownloader's decrypter/KoofrNetFolder.java:
- * Queries `/api/v2/public/links/<uuid>/bundle` -> emits direct content URLs for all files.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 

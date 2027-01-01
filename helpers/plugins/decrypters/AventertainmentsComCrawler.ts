@@ -1,10 +1,3 @@
-/**
- * AventertainmentsComCrawler decrypter (aventertainments.com). Port of JDownloader's
- * decrypter/AventertainmentsComCrawler.java: exactly one stream is taken (first JS src:"...m3u8", else first
- * <source src=".../*.m3u8">), otherwise the official newdlsample .mp4 samples. DRM streams are reported offline.
- */
-// JD-SYNC: decrypter/AventertainmentsComCrawler.java:59-101, 117-118, 130-131, 200-225
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';

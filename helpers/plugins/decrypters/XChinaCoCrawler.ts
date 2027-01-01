@@ -1,11 +1,3 @@
-/**
- * XChinaCoCrawler decrypter (xchina.co /photo/id-<hex>.html and /video/id-<hex>.html). Port of JDownloader's
- * decrypter/XChinaCoCrawler.java with the HLS lookup of hoster/XChinaCo.java. Photo pages yield the full-size images
- * (_600x0 thumbnails become .jpg). A video page yields its HLS URL directly: emitting the page URL would loop back into
- * this decrypter via chain.ts. Torrent and external download links are not reproduced.
- */
-// JD-SYNC: decrypter/XChinaCoCrawler.java:78-148, hoster/XChinaCo.java:110-136
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';

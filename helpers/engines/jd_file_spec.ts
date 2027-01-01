@@ -1,8 +1,3 @@
-/**
- * Declarative Java-spec file/API/form hoster engine (`jd_file_spec`).
- * Uses per-plugin regexes, JSON keys, form selectors, redirect & offline flags extracted
- * directly from each plugin's .java source in jdownloader_mirror.
- */
 import { getPluginAuth } from '../lib/cookies.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
@@ -61,7 +56,6 @@ export function extractDirectFileUrlFromHtml(html: string, pageUrl: string, spec
                 const abs = new URL(unescapeHtml(m[1]), pageUrl).toString();
                 if (abs !== pageUrl) return abs;
             } catch {
-                // continue
             }
         }
     }
@@ -86,7 +80,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     };
 
-    // 1. Direct redirect probe if plugin follows redirects
     if (spec.followsRedirect) {
         const probe = await fetchWithTimeout(ctx.url, {
             jar: ctx.jar,
@@ -104,7 +97,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         }
     }
 
-    // 2. Fetch page
     const resp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers, timeoutMs: 15000 });
     if (resp.status === 404) {
         return { success: false, error: `${ctx.entry.id}: file not found (HTTP 404)` };
@@ -131,7 +123,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: true, url: direct, name: title, referer: pageUrl, headers: outHeaders };
     }
 
-    // 3. Submit matching download form (cap wait <= 15s, fail fast on captcha)
     const form = findMatchingForm(html, spec.formMatch);
     if (form) {
         if (hasCaptchaChallenge(html)) {

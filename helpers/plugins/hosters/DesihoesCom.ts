@@ -1,16 +1,9 @@
-/**
- * DesihoesCom resolver. Port of JDownloader's hoster/DesihoesCom.java: the highest-resolution entry of the encrypted
- * "vid_files" blob is decrypted with AES-256-CBC, key and IV derived from the page's "vitem" seed (SHA-256 hex prefixes).
- * Pages without the blob use the plain mp4 regexes of the spec engine.
- */
-// JD-SYNC: hoster/DesihoesCom.java:173-296
 import { createDecipheriv, createHash } from 'node:crypto';
 import { extractVideoFromSpecHtml } from '../../engines/jd_video_spec.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { getPluginSpec } from '../../lib/spec_loader.ts';
 
-/** src = base64(base64(AES-256-CBC ciphertext)); key = sha256(part0) hex[0:32], iv = sha256(part1) hex[0:16]. */
 export function decryptDesihoesSrc(src: string, vitem: string): string | null {
     const parts = vitem.split('.');
     if (parts.length !== 2) return null;

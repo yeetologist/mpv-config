@@ -1,9 +1,3 @@
-/**
- * DepositFiles resolver (5 domains: depositfiles.com/org, dfiles.eu/ru/com).
- * Free fallback alongside AllDebrid (which runs first via Wave 1).
- * Port of JDownloader's hoster/DepositFiles.java:
- * Fails fast on 60s wait / captcha / free slot limit; unlocks directly when session cookies allow.
- */
 import { extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

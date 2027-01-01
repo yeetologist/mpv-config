@@ -1,8 +1,3 @@
-/**
- * PscpTv resolver (pscp.tv).
- * Port of JDownloader's hoster/PscpTv.java:66-111: accessVideoPublic API -> broadcast.replay_url
- * (HLS master).
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

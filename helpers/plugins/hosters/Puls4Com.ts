@@ -1,8 +1,3 @@
-/**
- * Puls4Com resolver (puls4.com).
- * Port of JDownloader's hoster/Puls4Com.java:106-150: json-fe page -> /video-grid/<id> ->
- * /api/video/single/<id>?version=v4 -> files.{h3,h1,h2,h4}.url.
- */
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

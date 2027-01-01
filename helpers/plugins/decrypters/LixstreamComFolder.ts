@@ -1,8 +1,3 @@
-/**
- * LixstreamComFolder decrypter (66 domains: lixstream, videy, poopmv, doodmv, teramv, twimg, etc.).
- * Port of JDownloader's decrypter/LixstreamComFolder.java:
- * POSTs `https://api.lixstreamingcaio.com/v2/s/home/resources/<shortId>` -> returns all files in folder.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 

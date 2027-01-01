@@ -1,10 +1,3 @@
-/**
- * PorntrexComCrawler decrypter (porntrex.com albums and playlists). Port of JDownloader's
- * decrypter/PorntrexComCrawler.java. Albums: image links on the page. Playlists: the video list comes from the
- * site's `get_block` AJAX block, paged with `from1=<n>`; the static jd_folder_spec engine only sees the first page.
- */
-// JD-SYNC: decrypter/PorntrexComCrawler.java:94-182
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 

@@ -1,9 +1,3 @@
-/**
- * AlphatvGr resolver (alphatv.gr).
- * Port of JDownloader's hoster/AlphatvGr.java: the page itself does not carry the
- * playable URL, so JD calls the PopUpVideo AJAX endpoint and reads the
- * `data-url` attribute (or the `data-plugin-player` JSON `url` key).
- */
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -21,7 +15,6 @@ export function parseAlphatvMedia(html: string): string | null {
             const parsed = JSON.parse(decoded) as { url?: unknown };
             if (typeof parsed.url === 'string' && /^https?:\/\//i.test(parsed.url)) return parsed.url;
         } catch {
-            // Fall through to the loose key match JD also tolerates.
         }
         const urlMatch = /"url"\s*:\s*"([^"]+)"/.exec(decoded);
         if (urlMatch) return urlMatch[1].replace(/\\\//g, '/');

@@ -1,11 +1,3 @@
-/**
- * HypnotubeCom resolver (hypnotube.com and shesfreaky.com, /video/<slug>-<id>.html or /embed/<id>).
- * Port of JDownloader's hoster/HypnotubeCom.java, anonymous path:
- * 1. Embed URLs are mapped to the /video/-<id>.html page (Java lines 192-202).
- * 2. Age gate: POST {timeZone, languages} JSON to the gate URL, then follow its redirect (Java lines 155-175).
- * 3. Among <source src type=video/mp4> tags take the largest sizes='N' (first wins ties) (Java lines 208-220).
- */
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

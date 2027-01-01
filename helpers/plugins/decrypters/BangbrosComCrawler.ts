@@ -1,10 +1,3 @@
-/**
- * BangbrosComCrawler decrypter (bangbros.com trailer pages, no account). Port of JDownloader's
- * decrypter/BangbrosComCrawler.java + the trailer branch of hoster/BangbrosCom.java: the trailer JSON on the page
- * must exist, then the page's videoLink (or trailerx source) is the playable media. Member URLs need an account.
- */
-// JD-SYNC: decrypter/BangbrosComCrawler.java:83-103, 135-144, 256-276, 317-328; hoster/BangbrosCom.java:118-133
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';

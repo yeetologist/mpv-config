@@ -1,10 +1,3 @@
-/**
- * SexComCrawler decrypter (sex.com shorts, profiles, pins, gifs). Port of JDownloader's decrypter/SexComCrawler.java
- * decryptIt(): shorts go through the shorts.sex.com JSON API (non-blurred sources first), profiles are paged, pin and
- * gif pages yield their external link or image. Other page types are not handled, as in JD.
- * JD-SYNC decrypter/SexComCrawler.java:94-275 (decryptIt), decrypter/SexComCrawler.java:278-285 (isOffline)
- */
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import {
@@ -30,7 +23,6 @@ export interface ShortsResponse {
     };
 }
 
-/** JD shorts branch: the non-blurred sources, or the blurred ones when nothing else exists. */
 export function shortsResult(data: ShortsResponse, contenturl: string, shortstitle: string): DecrypterResult {
     const media = data.media;
     if (media?.subscriptionRequired === true || media?.mediaPurchaseRequired === true) {

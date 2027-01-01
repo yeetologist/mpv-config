@@ -1,13 +1,3 @@
-/**
- * HighpornNetCrawler decrypter (highporn.net, tanix.net, japanhub.net, thatav.net, javhub.net).
- * Port of JDownloader's decrypter/HighpornNetCrawler.java with the play API from hoster/HighpornNet.java:
- * - "file": "<mp4>" on the page is a single direct item (Java lines 126-134).
- * - Each data-src video id is turned into its direct URL through play.openhub.tv (requestPlayUrl, HighpornNet.java
- *   147-155). JD defers these to highporndecrypted:// links; here they are resolved now, so no item points back at
- *   a page this decrypter would crawl again.
- * - javhub.net play buttons go through the site's /playapi with base58 payloads (HighpornNet.java 161-172, 197-228).
- * - Not reproduced: JD's single-video layout (no data-src ids), which JD itself only finishes via /play.php.
- */
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -129,7 +119,6 @@ async function crawlJavhub(
             const url = await requestPlayApiUrl(contenturl, b.id);
             items.push({ url, name: `${title}${b.label ? `_${b.label}` : ''}.mp4`, referer: pageUrl });
         } catch {
-            // one broken button should not drop the rest of the set
         }
     }
     if (items.length === 0) return { success: false, error: 'HighpornNetCrawler: no playable stream found' };
@@ -172,7 +161,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
             const url = await requestPlayUrl(pageUrl, id);
             items.push({ url, name: `${title}_${String(i + 1).padStart(pad, '0')}.mp4`, referer: pageUrl });
         } catch {
-            // skip ids the play API refuses
         }
     }
     if (items.length === 0) return { success: false, error: 'HighpornNetCrawler: no playable stream found' };

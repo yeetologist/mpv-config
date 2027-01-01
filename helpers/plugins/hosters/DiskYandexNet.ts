@@ -1,12 +1,6 @@
-/**
- * DiskYandexNet resolver (disk.yandex.com, disk.yandex.ru, disk.yandex.net, yadi.sk).
- * Port of JDownloader's hoster/DiskYandexNet.java:
- * Calls Yandex Disk public API `/v1/disk/public/resources/download?public_key=<url>` -> direct `href`.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD-SYNC: hoster/DiskYandexNet.java:193 - APIV1_BASE = https://cloud-api.yandex.com/v1. */
 export function buildYandexDownloadUrl(publicUrl: string): string {
     return `https://cloud-api.yandex.com/v1/disk/public/resources/download?public_key=${encodeURIComponent(publicUrl)}`;
 }

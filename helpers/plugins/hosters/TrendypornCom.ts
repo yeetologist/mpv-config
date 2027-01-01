@@ -1,22 +1,14 @@
-/**
- * TrendypornCom resolver (trendyporn.com/video/<slug>-<id>.html, /embed/<id>). Port of JDownloader's
- * hoster/TrendypornCom.java: the page's JS `sources` list is scanned for the highest-quality non-HLS entry, and only
- * when that fails does the spec's `<source type=video/mp4>` regex apply.
- */
-// JD-SYNC: hoster/TrendypornCom.java:155-204
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { getPluginSpec, runSpecRegexes } from '../../lib/spec_loader.ts';
 import { parseLooseJson } from '../loose_json.ts';
 
-/** JD quality rules: numeric label, or "<n>p" string; a lone unlabelled entry counts as quality 1; .m3u8 is skipped. */
 function pickBestJsonSource(jssource: string, pageUrl: string): string | undefined {
     const list = parseLooseJson(jssource);
     if (!Array.isArray(list)) return undefined;
     let best: string | undefined;
     let bestQuality = 0;
-    let quality = 0; // JD keeps the previous entry's value when a label is absent
+    let quality = 0;
     for (const entry of list as Record<string, unknown>[]) {
         const label = entry?.label;
         if (typeof label === 'number') {

@@ -1,8 +1,3 @@
-/**
- * FastShareCz resolver (6 domains: fastshare.cloud, fastshare.live, fastshare.cz, fastshare.pl, netshare.cz, dinoshare.cz).
- * Port of JDownloader's hoster/FastShareCz.java:
- * Extracts direct link or `top.location.href = '...'` (fails fast on captcha/free limit).
- */
 import { extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

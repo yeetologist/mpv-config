@@ -1,8 +1,3 @@
-/**
- * PCloudCom resolver (u.pcloud.link, e.pcloud.link, my.pcloud.com, pcloud.com).
- * Port of JDownloader's hoster/PCloudCom.java:
- * Extracts `code` -> calls `getpublinkdownload?code=<code>` JSON API -> `https://<host><path>`.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

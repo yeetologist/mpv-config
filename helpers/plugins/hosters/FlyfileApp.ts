@@ -1,9 +1,3 @@
-/**
- * FlyfileApp resolver (flyfile.app).
- * Port of JDownloader's hoster/FlyfileApp.java: GET `/api/public/file/<id>`,
- * take the returned `token`, request `/api/streaming/assign/<token>`, and build
- * `<streamHost>/hls/<streamToken>/master.m3u8` (captcha-free stream branch).
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -74,8 +68,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `FlyfileApp: unexpected file status: ${meta.status}` };
     }
     if (!meta.disableDownload) {
-        // JD's only captcha-free branch is the streaming one (videoSettings.disableDownload);
-        // the regular download branch needs a Cloudflare Turnstile token.
         return {
             success: false,
             error: 'FlyfileApp: download needs Cloudflare Turnstile captcha and streaming is disabled for this file',

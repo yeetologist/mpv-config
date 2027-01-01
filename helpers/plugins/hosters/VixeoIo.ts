@@ -1,9 +1,3 @@
-/**
- * VixeoIo resolver (vixeo.io).
- * Port of JDownloader's hoster/VixeoIo.java:157-221: the `data-config` attribute of the
- * streamsonic player root is a base64 JSON; its `source` field is a hex string split by
- * "|" that decodes (and reverses) to the stream URL.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -19,7 +13,6 @@ export function extractVixeoFid(url: string): string | null {
     return /\/(?:e|v)\/([A-Za-z0-9]{12})/.exec(url)?.[1] ?? null;
 }
 
-/** JD-SYNC: VixeoIo.java:156-170 parsePlayerConfig */
 export function parseVixeoConfig(html: string): VixeoConfig | null {
     const b64 = /id="streamsonic-player-root"[^>]*data-config="([A-Za-z0-9+/=]+)"/.exec(html)?.[1];
     if (!b64) return null;
@@ -39,7 +32,6 @@ export function parseVixeoConfig(html: string): VixeoConfig | null {
     }
 }
 
-/** JD-SYNC: VixeoIo.java:176-189 decodeSource */
 export function decodeVixeoSource(source: string): string | null {
     const hex = source.replace(/\|/g, '');
     if (hex.length === 0 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) return null;

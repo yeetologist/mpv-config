@@ -1,10 +1,3 @@
-/**
- * BadoinkvrCom resolver (badoinkvr.com, kinkvr.com, babevr.com, vrcosplayx.com, 18vr.com, povr.com).
- * Port of JDownloader's hoster/BadoinkvrCom.java website path (no account): when the page links a trailer
- * (<id>/trailer/) the last <source type="video/mp4"> of the trailer page wins, otherwise the first .mp4 link of the page.
- */
-// JD-SYNC: hoster/BadoinkvrCom.java:133-142, 208-233, 259-264
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

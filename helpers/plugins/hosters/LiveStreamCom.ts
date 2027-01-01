@@ -1,9 +1,3 @@
-/**
- * LiveStreamCom resolver (livestream.com).
- * Port of JDownloader's hoster/LiveStreamCom.java:124-167: parse `window.config`,
- * find the feed entry whose data.id matches the video id and read
- * secure_progressive_url (falling back to secure_m3u8_url).
- */
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

@@ -1,8 +1,3 @@
-/**
- * PornportalCom resolver (64 domains: Brazzers, RealityKings, BangBros, Mofos, DigitalPlayground, etc.).
- * Port of JDownloader's hoster/PornportalCom.java:
- * Cookie/account-authenticated video extractor using cookies.txt / .env auth.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { getPluginAuth } from '../../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';

@@ -1,8 +1,3 @@
-/**
- * HanimeTv resolver (hanime.tv).
- * Port of JDownloader's HanimeTv plugin:
- * Extracts highest non-premium HLS stream from `/api/v8/video?id=<slug>` or SSR `__NUXT__` JSON.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -53,7 +48,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 }
             }
         } catch {
-            // Fall through to HTML
         }
     }
 

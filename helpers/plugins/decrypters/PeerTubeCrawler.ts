@@ -1,10 +1,3 @@
-/**
- * PeerTubeCrawler decrypter (joinpeertube.org and every instance domain).
- * Port of JDownloader's decrypter/PeerTubeCrawler.java: reads the channel total from a
- * `count=0` API call, then pages `/api/v1/video-channels/<channel>/videos` and emits
- * `url` (or `embedPath`) for each video.
- */
-// JD-SYNC: decrypter/PeerTubeCrawler.java:88-171 (channel API + total + paginated videos)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -17,7 +10,6 @@ export interface PeerTubeVideosPayload {
     data?: Array<{ url?: string; embedPath?: string }>;
 }
 
-/** Emits every supported video URL from one API page (`PeerTubeCrawler.java:128-152`). */
 export function parsePeerTubeVideos(payload: PeerTubeVideosPayload, origin: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     for (const video of payload.data ?? []) {
@@ -33,7 +25,6 @@ export function parsePeerTubeVideos(payload: PeerTubeVideosPayload, origin: stri
         try {
             items.push({ url: new URL(raw, origin).toString() });
         } catch {
-            // ignore malformed entry
         }
     }
     return items;
@@ -60,7 +51,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     };
     const apiBase = `${origin}/api/v1/video-channels/${channelNameEncoded}`;
 
-    // JD first fetches channel metadata (404 check), then a count=0 request for the total.
     const channelResp = await fetchWithTimeout(apiBase, { jar: ctx.jar, headers, timeoutMs: 15000 });
     if (channelResp.status === 404) {
         return { success: false, error: 'PeerTubeCrawler: channel not found (HTTP 404)' };
@@ -105,7 +95,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         let duplicated = false;
         for (const item of pageItems) {
             if (seen.has(item.url)) {
-                // JD stops the whole channel loop on the first duplicate URL.
                 duplicated = true;
                 break;
             }

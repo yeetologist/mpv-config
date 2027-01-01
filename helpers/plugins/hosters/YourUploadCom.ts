@@ -1,8 +1,3 @@
-/**
- * YourUploadCom resolver (yourupload.com / yucache.net).
- * Port of JDownloader's hoster/YourUploadCom.java:152-168: /watch/<id> and /embed/<id>
- * lead to a /download?file=<id> page whose `data-url` is the final (token) URL.
- */
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -12,12 +7,10 @@ export function extractYourUploadFid(url: string): string | null {
     return m?.[1] ?? null;
 }
 
-/** JD-SYNC: YourUploadCom.java:158 */
 export function extractYourUploadNext(html: string): string | null {
     return /(\/download\?file=\d+)/.exec(html)?.[1] ?? null;
 }
 
-/** JD-SYNC: YourUploadCom.java:164-168 */
 export function extractYourUploadDataUrl(html: string): string | null {
     const raw = /data-url="([^"]+)"/i.exec(html)?.[1];
     if (!raw) return null;
@@ -33,7 +26,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     try {
         host = new URL(ctx.url).host;
     } catch {
-        // keep default
     }
 
     const headers = { 'User-Agent': DEFAULT_USER_AGENT };

@@ -1,8 +1,3 @@
-/**
- * VxxxCom resolver (vxxx.com). Port of JDownloader's useAPI() flow (JD-SYNC hoster/VxxxCom.java:69-87 and
- * KernelVideoSharingComV2.java:1037-1140 status request, 1948-2019 renditions): the status comes from the JSON API
- * keyed by the cropped video id, the stream from /api/videofile.php. Missing API data falls back to the KVS page flow.
- */
 import { resolve as kvsResolve } from '../../engines/kvs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -13,7 +8,6 @@ interface VxxxVideo {
     is_private?: unknown;
 }
 
-/** JD getAPICroppedVideoID(): the last three digits become 000. */
 export function vxxxCroppedVideoId(videoId: string): string | undefined {
     return videoId.length > 3 ? `${videoId.slice(0, -3)}000` : undefined;
 }

@@ -1,11 +1,3 @@
-/**
- * OtakuAttitudeNetCrawler decrypter (otaku-attitude.net).
- * Port of JDownloader's decrypter/OtakuAttitudeNetCrawler.java: the download rows only
- * expose numeric ids, so the plugin builds `/launch-download-1-<contentID>-ddl-<downloadID>.html`
- * URLs for every video entry. Bonus rows (subtitles packed as archives) are emitted first,
- * mirroring JD's order.
- */
-// JD-SYNC: decrypter/OtakuAttitudeNetCrawler.java:99-174, 184-186 (contentID/downloadID -> launch-download url)
 import { extractPageTitle, looksOffline } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -19,7 +11,6 @@ const BONUS_ID_RE = /id="(\d+)"/;
 const BONUS_NAME_RE = /class="cell cell_bonus"[^>]*>([^<]+)<\/td>/;
 const RESOLUTION_RE = /class="cell">(\d+×\d+)px<\/td>/g;
 
-/** Direct download URL builder (`OtakuAttitudeNetCrawler.java:184-186`). */
 export function buildOtakuDownloadUrl(contentId: string, downloadId: string): string {
     return `/launch-download-1-${contentId}-ddl-${downloadId}.html`;
 }
@@ -32,7 +23,6 @@ function absolute(raw: string, pageUrl: string): string | null {
     }
 }
 
-/** All download links of a series page, in JD order (bonus rows first, then videos). */
 export function parseOtakuDownloadUrls(html: string, pageUrl: string): CrawlItem[] {
     const contentId = CONTENT_ID_RE.exec(html)?.[1];
     if (!contentId) return [];
@@ -45,7 +35,6 @@ export function parseOtakuDownloadUrls(html: string, pageUrl: string): CrawlItem
         items.push({ url: abs, name, referer: pageUrl });
     };
 
-    // Subtitles packed as .rar/.zip archives (`OtakuAttitudeNetCrawler.java:136-156`).
     let filenameBase: string | null = null;
     for (const row of html.matchAll(BONUS_ROW_RE)) {
         const downloadId = BONUS_ID_RE.exec(row[0])?.[1];
@@ -58,7 +47,6 @@ export function parseOtakuDownloadUrls(html: string, pageUrl: string): CrawlItem
         push(downloadId, name);
     }
 
-    // Video clips (`OtakuAttitudeNetCrawler.java:157-174`).
     const downloadIds = Array.from(html.matchAll(DOWNLOAD_ID_RE), (m) => m[1]);
     const resolutions = Array.from(html.matchAll(RESOLUTION_RE), (m) => m[1]);
     const title = TITLE_RE.exec(html)?.[1];

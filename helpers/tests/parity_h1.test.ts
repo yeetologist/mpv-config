@@ -339,7 +339,6 @@ describe('JD parity (batch 3): KVS getDllink overrides, dead domains, embeds and
     });
 });
 
-/** Test-side encoder for the JD base164 alphabet (ASCII input only). */
 function base164Encode(text: string): string {
     const bytes = Buffer.from(text, 'utf8');
     let out = '';
@@ -360,7 +359,6 @@ function base164Encode(text: string): string {
     return out;
 }
 
-/** Page JSON is ASCII: the Cyrillic alphabet letters of an inner base164 string travel as escapes. */
 function asciiJson(value: unknown): string {
     const bs = String.fromCharCode(92);
     return JSON.stringify(value).replace(/[^ -~]/g, (c) => `${bs}u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);

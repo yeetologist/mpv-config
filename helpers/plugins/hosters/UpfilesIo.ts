@@ -1,8 +1,3 @@
-/**
- * UpfilesIo resolver (8 domains: upfiles.io, upfiles.com, upfiles.app, etc.).
- * Port of JDownloader's hoster/UpfilesIo.java:
- * Extracts direct download link or `/file/go` CSRF form token (fails fast on captcha).
- */
 import { extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';

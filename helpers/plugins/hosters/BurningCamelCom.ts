@@ -1,8 +1,3 @@
-/**
- * BurningCamelCom resolver. Port of JDownloader's hoster/BurningCamelCom.java findDirectUrl(): the createPlayer() call
- * gives the media URL plus a token, and JD appends the player query string with that token (lines 133-149).
- */
-// JD-SYNC: hoster/BurningCamelCom.java:95-149
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

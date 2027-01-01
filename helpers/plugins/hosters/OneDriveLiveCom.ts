@@ -1,8 +1,3 @@
-/**
- * OneDriveLiveCom resolver (onedrive.live.com, 1drv.ms).
- * Port of JDownloader's hoster/OneDriveLiveCom.java:
- * Uses OneDrive Shares API (`api.onedrive.com/v1.0/shares/u!<base64url>/root`) to fetch `@content.downloadUrl`.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -41,7 +36,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         }
     }
 
-    // Fallback: transform /redir? to /download?
     if (ctx.url.includes('onedrive.live.com/redir?')) {
         return {
             success: true,

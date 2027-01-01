@@ -1,16 +1,9 @@
-/**
- * PornhexCom resolver (pornhex.com). Port of JDownloader's hoster/PornhexCom.java: the page's `videoSources`
- * array lists quality objects ({file|src, label|res, key}); the highest quality wins and its key is appended as ?h=.
- */
-// JD-SYNC: hoster/PornhexCom.java:85-86, 124-133, 152-263
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 type SourceObject = Record<string, unknown>;
 
 function parseSourceArray(raw: string): unknown[] | undefined {
-    // JD accepts JS object literals: quote bare keys and single-quoted strings before parsing
     const relaxed = raw.replace(/'/g, '"').replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":');
     try {
         const v: unknown = JSON.parse(relaxed);

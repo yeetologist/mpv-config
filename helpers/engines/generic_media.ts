@@ -1,7 +1,3 @@
-/**
- * Shared media extractor helper for HTML5, JWPlayer, Video.js, Plyr, packed JS,
- * iframe embeds, and optional Playwright network sniffing (<=15s).
- */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import { sniffMediaUrl } from '../lib/playwright.ts';
@@ -68,9 +64,6 @@ function normalizeMediaUrl(raw: string, baseUrl: string): string | null {
     }
 }
 
-/**
- * Extract all playable video URLs from raw HTML + any Dean Edwards packed JS blocks.
- */
 export function extractMediaCandidates(html: string, baseUrl: string): MediaCandidate[] {
     const corpus = [html, ...unpackAllPackers(html)].join('\n');
     const seen = new Map<string, MediaCandidate>();
@@ -90,7 +83,6 @@ export function extractMediaCandidates(html: string, baseUrl: string): MediaCand
         }
     };
 
-    // 1. JWPlayer / Video.js / Plyr object entries: {file:"...", label:"720p"} or {src:"...", res:1080}
     for (const m of corpus.matchAll(
         /\{\s*[^}]{0,200}?(?:file|src|url)\s*[:=]\s*["']([^"'<>]+\.(?:m3u8|mp4|webm|mpd)[^"'<>]*)["']([^}]{0,120})\}/gi,
     )) {
@@ -98,25 +90,21 @@ export function extractMediaCandidates(html: string, baseUrl: string): MediaCand
         add(m[1], lbl);
     }
 
-    // 2. HTML5 <source src="..."> / <video src="...">
     for (const m of corpus.matchAll(/<(?:source|video)[^>]+src=["']([^"']+)["']([^>]*)>/gi)) {
         const lbl = /(?:label|title|res|size)=["']([^"']+)["']/i.exec(m[2])?.[1];
         add(m[1], lbl);
     }
 
-    // 3. JSON-LD contentUrl / embedUrl
     for (const m of corpus.matchAll(/"contentUrl"\s*:\s*"([^"]+)"/gi)) {
         add(m[1]);
     }
 
-    // 4. Generic quoted HLS/MP4 URLs in JS
     for (const m of corpus.matchAll(/["']((?:https?:)?\/\/[^"'<>\s]+\.(?:m3u8|mp4)(?:\?[^"'<>\s]*)?)["']/gi)) {
         add(m[1]);
     }
 
     return Array.from(seen.values()).sort((a, b) => {
         if (b.quality !== a.quality) return b.quality - a.quality;
-        // Prefer HLS master or MP4 over unknown
         const rank = (k: MediaCandidate['kind']) => (k === 'mp4' ? 2 : k === 'hls' ? 1 : 0);
         return rank(b.kind) - rank(a.kind);
     });
@@ -136,7 +124,6 @@ export function extractEmbedIframes(html: string, baseUrl: string): string[] {
                 out.push(abs);
             }
         } catch {
-            // ignore invalid iframe src
         }
     }
     return out;
@@ -175,7 +162,6 @@ export async function resolveGenericMedia(
         };
     }
 
-    // Try first iframe one hop deep
     const iframes = extractEmbedIframes(html, pageUrl);
     for (const iframeUrl of iframes.slice(0, 2)) {
         try {
@@ -196,7 +182,6 @@ export async function resolveGenericMedia(
                 };
             }
         } catch {
-            // try next iframe
         }
     }
 

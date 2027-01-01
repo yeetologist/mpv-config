@@ -1,10 +1,3 @@
-/**
- * DiskYandexNetFolder decrypter (disk.yandex.com/ru/net, yadi.sk folders).
- * Port of JDownloader's decrypter/DiskYandexNetFolder.java:118-168 (public API mode):
- * `https://cloud-api.yandex.net/v1/disk/public/resources?public_key=<url>&limit=100&offset=<n>`
- * -> paginate `_embedded.items`, emit direct `file` URLs. Password-protected folders are not
- * API-resolvable (JD falls back to the website crawler) and are reported as needing a password.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 

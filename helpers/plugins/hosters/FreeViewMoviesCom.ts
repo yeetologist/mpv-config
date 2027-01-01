@@ -1,10 +1,3 @@
-/**
- * FreeViewMoviesCom resolver (freeviewmovies.com). Port of JDownloader's hoster/FreeViewMoviesCom.java: an
- * /embed/<id> page only links the real /videos/<id>/<slug> page, which holds the mp4 (<source> tag, else JSON-LD
- * contentUrl). The /videos/ path needs no hop, so it is handled the same way.
- */
-// JD-SYNC: hoster/FreeViewMoviesCom.java:131-193
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

@@ -1,8 +1,3 @@
-/**
- * YounowCom resolver (younow.com / younowdecrypted.com).
- * Port of JDownloader's hoster/YounowCom.java:60-136: the broadcast page is resolved via
- * cdn2.younow.com's videoPath API; `hls` is the stream, errorCode 247 = private broadcast.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -16,7 +11,6 @@ export interface YounowApi {
     name?: string;
 }
 
-/** JD-SYNC: YounowCom.java:69-96 */
 export function parseYounowApi(json: string, fid = ''): YounowApi {
     try {
         const parsed = JSON.parse(json) as {

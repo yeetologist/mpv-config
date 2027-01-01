@@ -1,9 +1,3 @@
-/**
- * PorndoeCom resolver (porndoe.com). Port of JDownloader's hoster/PorndoeCom.java: the page's JSON "id" feeds
- * /service/index, whose payload.player.sources.mp4 list yields the tallest .mp4 link (BEST is the default quality).
- */
-// JD-SYNC: hoster/PorndoeCom.java:99-141
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

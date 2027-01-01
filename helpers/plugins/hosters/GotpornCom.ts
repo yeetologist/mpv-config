@@ -1,10 +1,3 @@
-/**
- * GotpornCom resolver (gotporn.com). Port of JDownloader's hoster/GotpornCom.java website path (no account):
- * JD always requests http://www.gotporn.com/video/video-<id>, and the mp4 is the first `"<url>" type="video/mp4"`
- * source on that page. JD's embed/mobile fallbacks are disabled and not ported.
- */
-// JD-SYNC: hoster/GotpornCom.java:66-69, 103-104, 123-127
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

@@ -1,19 +1,10 @@
-/**
- * XtremestreamCo resolver (xtremestream.co|xyz/player/index.php?data=<32 hex>). Port of JDownloader's
- * hoster/XtremestreamCo.java for the no-referrer case mpv always hits. Auto mode: first the pervm1 page tokens and the
- * download.xtremestream.xyz `link` (official download), then the player's XSFTK token drives the castsign/castmaster
- * HLS flow (2160 preferred, else highest bandwidth). The legacy xs1.php playlist fallback (AES key behind an X-XS-P
- * header) is not reproduced.
- */
-// JD-SYNC: hoster/XtremestreamCo.java:109-272, 274-286
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { type CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';
 
 const TUBE_REFERER = 'https://tube.perverzija.com/';
-const PREFERRED_HEIGHT = 2160; // JD default quality "BEST"
+const PREFERRED_HEIGHT = 2160;
 const TIMEOUT_MS = 15000;
 
 interface Stream {
@@ -101,7 +92,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     try {
         stream = await officialLink(fid, ctx.jar);
     } catch {
-        stream = null; // JD auto mode falls back to the stream download
+        stream = null;
     }
     stream ??= await streamLink(fid, origin, playerHtml, ctx.jar).catch(() => null);
     if (!stream) return { success: false, error: 'XtremestreamCo: no playable stream found' };

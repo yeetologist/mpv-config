@@ -1,9 +1,3 @@
-/**
- * AvThXyz resolver (av-th.xyz, loadx.ws). Port of JDownloader's hoster/AvThXyz.java: POST player/index.php
- * returns JSON with "videoSource" (HLS master), then the best variant by bandwidth is downloaded.
- */
-// JD-SYNC: hoster/AvThXyz.java:95-150
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';

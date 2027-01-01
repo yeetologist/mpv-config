@@ -1,10 +1,3 @@
-/**
- * XXXAPornCom resolver (xxxaporn.com/<id>/<slug>.html and media.xxxaporn.com/video/<id>). Port of JDownloader's
- * hoster/XXXAPornCom.java: embed URLs read media.xxxaporn.com/media/player/config_embed.php (the <src> tag); page URLs
- * run the shared spec engine (flashvars file=, then <source type='video/...'>).
- */
-// JD-SYNC: hoster/XXXAPornCom.java:62-104
-
 import { resolve as resolveVideoSpec } from '../../engines/jd_video_spec.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -18,7 +11,6 @@ export function extractXxxAPornEmbedSrc(xml: string): string | null {
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
-    // JD correctDownloadLink(): xxxaporndecrypted.com is the same site
     const url = ctx.url.replace('xxxaporndecrypted.com/', 'xxxaporn.com/');
     const embed = EMBED_RE.exec(url);
     if (!embed) return resolveVideoSpec({ ...ctx, url });

@@ -1,7 +1,3 @@
-/**
- * StileProjectComDecrypter (pornrabbit.com, stileproject.com). Port of PornEmbedParser with the allowResult() override:
- * the own /embed/<id> player and the own video pages are never results (JD-SYNC decrypter/StileProjectComDecrypter.java:88-100).
- */
 import { crawl as pornEmbedCrawl } from '../../engines/porn_embed.ts';
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 

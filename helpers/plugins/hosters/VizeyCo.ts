@@ -1,8 +1,3 @@
-/**
- * VizeyCo resolver (vizey.co).
- * Port of JDownloader's hoster/VizeyCo.java:115-135: the embed page is not parsed; the
- * plugin calls /api/videos/public?id=<fid>&noCount=true and uses video.url.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -18,7 +13,6 @@ export interface VizeyApi {
     name?: string;
 }
 
-/** JD-SYNC: VizeyCo.java:126-133 */
 export function parseVizeyApi(json: string): VizeyApi {
     try {
         const parsed = JSON.parse(json) as {

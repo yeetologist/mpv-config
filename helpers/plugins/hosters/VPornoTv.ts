@@ -1,9 +1,3 @@
-/**
- * VPornoTv resolver (vporno.tv/<id>/...). Port of JDownloader's hoster/VPornoTv.java: the page is loaded for session
- * cookies, then api.vporno.tv/playerConfig gives the MP4 (`<mp4>`, or a vmedia.tv flv fallback) and the title.
- */
-// JD-SYNC: hoster/VPornoTv.java:61-111
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

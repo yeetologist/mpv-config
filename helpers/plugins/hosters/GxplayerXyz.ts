@@ -1,8 +1,3 @@
-/**
- * GxplayerXyz resolver (watch.gxplayer.xyz).
- * Port of JDownloader's hoster/GxplayerXyz.java:139-155: scrape md5/uid/id from the watch
- * page, then request /m3u8/<uid>/<md5>/master.txt?s=1&id=<id>&cache=1.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

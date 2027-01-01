@@ -1,10 +1,3 @@
-/**
- * Sextube6Com resolver (sextube-6.com). Port of JDownloader's hoster/Sextube6Com.java: the video page embeds
- * `/flplayer.php?id=N`; that player page holds a double-base64 `atob("...")` blob listing HLS variants by
- * `title="<h>p"`. The tallest variant is returned.
- */
-// JD-SYNC: hoster/Sextube6Com.java:119-166
-
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

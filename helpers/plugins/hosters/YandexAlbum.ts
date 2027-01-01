@@ -1,24 +1,14 @@
-/**
- * YandexAlbum resolver (yadi.sk/a/<album>/<item> public album items).
- * Port of JDownloader's hoster/YandexAlbum.java: the album item page leads to the
- * "album-models" XHR (`_m=do-get-resource-url`) which returns the direct `file` URL.
- * That call needs an anonymous `sk` session token from `/auth/status`; the page JSON
- * pre-pass JD does first only covers the simple case, the XHR is JD's video path.
- */
-// JD-SYNC: hoster/YandexAlbum.java:74-84 (page + public_key), 204-228 (sk + album-models + file)
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 const ALBUM_MODELS_URL = 'https://disk.yandex.ru/album-models/?_m=do-get-resource-url';
-/** Browser version JD sends (YandexAlbum.VERSION_YANDEX_PHOTO_ALBUMS). */
 const CLIENT_VERSION = '77.3';
 
 function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** PluginJSonUtils.getJsonValue equivalent: reads one string value without a full JSON parse. */
 export function extractYandexJsonString(text: string, key: string): string | null {
     const re = new RegExp(`"${escapeRegExp(key)}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`);
     const m = re.exec(text);
@@ -30,7 +20,6 @@ export function extractYandexJsonString(text: string, key: string): string | nul
     }
 }
 
-/** Trailing item id of the album URL (YandexAlbum.albumGetID). */
 export function buildYandexAlbumItemId(rawUrl: string): string | null {
     let path: string;
     try {
@@ -42,12 +31,10 @@ export function buildYandexAlbumItemId(rawUrl: string): string | null {
     return m ? m[1] : null;
 }
 
-/** Resource id posted to album-models (YandexAlbum.albumGetID0). */
 export function buildYandexAlbumResourceId(publicKey: string, itemId: string): string {
     return `/album/${publicKey}:${itemId}`;
 }
 
-/** `file` values are protocol-relative; JD prepends `http:` (YandexAlbum.java:222-228). */
 export function normalizeYandexAlbumFileUrl(file: string): string | null {
     const cleaned = file.replace(/\\\//g, '/').trim();
     if (cleaned.startsWith('//')) return `http:${cleaned}`;

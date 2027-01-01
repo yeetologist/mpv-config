@@ -1,11 +1,3 @@
-/**
- * YourporntubeCom resolver (yourporntube.com/video/<id>/<slug> and /embed/<20 hex>). Port of JDownloader's
- * hoster/YourporntubeCom.java. Normal pages use the spec engine's <source type=video/mp4> regex. For an embed, JD reads
- * the embed page first; if its source lacks the md5=/expires= signature (or is missing), the original /video/ page
- * linked from the embed is loaded and its source is used instead.
- */
-// JD-SYNC: hoster/YourporntubeCom.java:124-205
-
 import { resolve as resolveVideoSpec } from '../../engines/jd_video_spec.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

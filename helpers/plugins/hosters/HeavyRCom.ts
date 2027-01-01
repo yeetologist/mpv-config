@@ -1,8 +1,3 @@
-/**
- * HeavyRCom resolver (heavy-r.com).
- * Port of JDownloader's hoster/HeavyRCom.java:63-95: append /x/ when the link has no
- * slug, retry once on the 404 template, then use the `file:` / <source> URLs.
- */
 import { extractVideoFromSpecHtml } from '../../engines/jd_video_spec.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

@@ -1,8 +1,3 @@
-/**
- * PeestreamCom resolver (peestream.com, peeplayer.com).
- * Port of JDownloader's hoster/PeestreamCom.java:149-168: read MSG_ID / STOK / STRIM_BASE
- * from the embed page and build <base>/m/<msgID>/master.m3u8?t=<token> (HLS master).
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

@@ -1,9 +1,3 @@
-/**
- * VidsonicNet resolver (vidsonic.net).
- * Port of JDownloader's hoster/VidsonicNet.java:112-163: the /e/<id> page carries
- * `const _0x1 = '<hex>'`; strip "|", hex-decode and reverse the result to get the
- * HLS master playlist URL.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -17,7 +11,6 @@ export function extractVidsonicEncoded(html: string): string | null {
     return /const _0x1\s*=\s*'([^']+)'/.exec(html)?.[1] ?? null;
 }
 
-/** JD-SYNC: VidsonicNet.java:153-164 decodeVideoUrl */
 export function decodeVidsonicUrl(encoded: string): string | null {
     const hex = encoded.replace(/\|/g, '');
     if (hex.length === 0 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) return null;

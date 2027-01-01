@@ -1,9 +1,3 @@
-/**
- * CtDiskCom resolver (15 domains: ctfile.com, ctdisk.com, 400gb.com, pipipan.com, etc.).
- * Port of JDownloader's hoster/CtDiskCom.java:
- * 1. GET https://webapi.ctfile.com/getfile.php?path=f&f=<fid>&passcode=<pass>
- * 2. GET https://webapi.ctfile.com/get_file_url.php?uid=<userid>&fid=<file_id>&file_chk=<file_chk>
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

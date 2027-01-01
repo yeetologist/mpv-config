@@ -1,8 +1,3 @@
-/**
- * OneDriveLiveComCrawler decrypter (onedrive.live.com / 1drv.ms shared folders).
- * Port of JDownloader's decrypter/OneDriveLiveComCrawler.java:
- * Queries OneDrive Shares API `/root?expand=children` -> direct `@content.downloadUrl` items.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { encodeOneDriveShareToken } from '../hosters/OneDriveLiveCom.ts';

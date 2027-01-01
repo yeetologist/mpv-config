@@ -1,15 +1,7 @@
-/**
- * GooglePhotosCrawler decrypter (photos.google.com/share/...).
- * Port of JDownloader's decrypter/GooglePhotosCrawler.java:52-90:
- * Extracts the 22+ char photo/video IDs (`["<id>",["https...`) from a shared album and emits
- * `https://photos.google.com/share/<albumId>/photo/<itemId>?key=<key>` links (resolved by the
- * GooglePhotos hoster), falling back to direct googleusercontent media URLs when present.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD-SYNC: decrypter/GooglePhotosCrawler.java:62 - `["<id>",["https` item IDs. */
 export function parseGooglePhotosShareIds(html: string): string[] {
     const ids: string[] = [];
     for (const m of html.matchAll(/\["([A-Za-z0-9_-]{22,})",\["https/g)) {

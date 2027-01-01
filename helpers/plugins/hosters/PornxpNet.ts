@@ -1,14 +1,7 @@
-/**
- * PornxpNet resolver (pornxp.net, pornxp.org and mirrors). Port of JDownloader's hoster/PornxpNet.java: each
- * `<source src=".." type="video/mp4">` is a quality rung named `<height>.mp4`; the tallest rung wins.
- */
-// JD-SYNC: hoster/PornxpNet.java:111-126, 159-197
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** shortcut: JD's per-user quality preference (PornxpNetConfig) is not available, so the tallest rung always wins. */
 export function pickPornxpSource(html: string, pageUrl: string): string | undefined {
     let best: { url: string; height: number } | undefined;
     for (const m of html.matchAll(/<source src="([^"]+)"[^>]*type="video\/mp4"/gi)) {
@@ -18,7 +11,6 @@ export function pickPornxpSource(html: string, pageUrl: string): string | undefi
             const url = new URL(m[1], pageUrl).toString();
             if (!best || height > best.height) best = { url, height };
         } catch {
-            // skip malformed src
         }
     }
     return best?.url;

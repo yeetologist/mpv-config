@@ -1,10 +1,3 @@
-/**
- * GirlfriendvideosCom resolver (girlfriendvideos.com). Port of JDownloader's hoster/GirlfriendvideosCom.java:
- * an old-style page (file=x/.../<id>.flv) gets its URL rebuilt from the members/ path under /videos/; otherwise the
- * first /videos/<x>/<slug>/<id>.mp4 link on the page is used.
- */
-// JD-SYNC: hoster/GirlfriendvideosCom.java:85-108, 134-142
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

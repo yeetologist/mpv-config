@@ -1,10 +1,3 @@
-/**
- * VinovoTo resolver (vinovo.to, vinovo.si).
- * Port of JDownloader's hoster/VinovoTo.java:138-217 (`doFree` anonymous stream path).
- * The file page exposes a `token` meta tag and a `data-base` CDN origin; JD POSTs
- * `/api/file/url/<fuid>` with that token to obtain a streaming token and plays
- * `<cdn>/stream/<streaming token>`. Falls back to the shared XFS engine otherwise.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { resolve as resolveXfs } from '../../engines/xfs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -17,7 +10,6 @@ export interface VinovoConfig {
     cdn?: string;
 }
 
-/** JD-SYNC hoster/VinovoTo.java:148-152,217-219 - page token + `data-base` CDN origin. */
 export function extractVinovoConfig(html: string): VinovoConfig {
     return {
         token: /name="token"\s+content="([a-f0-9]{32})"/i.exec(html)?.[1],
@@ -25,7 +17,6 @@ export function extractVinovoConfig(html: string): VinovoConfig {
     };
 }
 
-/** JD-SYNC hoster/VinovoTo.java:224-235 - fuid of /d/ or /e/ links (12+ alphanumeric). */
 export function extractVinovoFuid(url: string): string | null {
     try {
         return /\/(?:d|e)\/([a-z0-9]{12,})/i.exec(new URL(url).pathname)?.[1] ?? null;
@@ -34,7 +25,6 @@ export function extractVinovoFuid(url: string): string | null {
     }
 }
 
-/** JD-SYNC hoster/VinovoTo.java:212 - `<cdn>/stream/<streaming token>`. */
 export function buildVinovoStreamUrl(cdn: string, streamingToken: string): string {
     return `${cdn.replace(/\/$/, '')}/stream/${streamingToken}`;
 }

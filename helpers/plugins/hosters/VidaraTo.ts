@@ -1,9 +1,3 @@
-/**
- * VidaraTo resolver (vidara.to, vidara.so, vidaraa.cc).
- * Port of JDownloader's hoster/VidaraTo.java:129-157:
- * POST {"device":"web","filecode":<fid>} to /api/stream and use `streaming_url`.
- * JD-SYNC: hoster/VidaraTo.java:129-157
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

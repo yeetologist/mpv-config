@@ -1,8 +1,3 @@
-/**
- * GoogleDriveDirectoryIndex resolver (Cloudflare Workers / GDrive Index mirrors).
- * Port of JDownloader's hoster/GoogleDriveDirectoryIndex.java:
- * Passes direct index file URLs through (with optional cookies/basic auth from .env).
- */
 import { getPluginAuth } from '../../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

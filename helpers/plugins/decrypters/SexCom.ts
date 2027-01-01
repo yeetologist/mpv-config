@@ -1,11 +1,3 @@
-/**
- * SexCom decrypter (sex.com). Port of JDownloader's decrypter/SexCom.java decryptIt(), for the free/anonymous paths:
- * - /link/out?id=: the redirect target (JD's intended behaviour; see sexLinkOut),
- * - /user/<name>/<board>/: every handled link of the profile, paged (sexUserItems),
- * - /video/<id>: the PornEmbedParser embeds, else the /video/embed page's stream URL, else the /link/out source,
- * - pin/picture pages: the external "From" link, else the image.
- * JD-SYNC decrypter/SexCom.java:85-196 (decryptIt), decrypter/SexCom.java:199-206 (isOffline)
- */
 import { parsePornEmbedHtml } from '../../engines/porn_embed.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import {
@@ -23,7 +15,6 @@ import {
 const LINK_OUT = /^\/link\/out\?id=\d+$/i;
 const VIDEO_PATH = /^\/video\/\d+/i;
 
-/** JD findLink(): embeds first (never back into sex.com itself), then the embed page's stream, then the link/out. */
 async function videoItems(page: SexPage, ctx: PluginContext): Promise<CrawlItem[]> {
     const embeds = parsePornEmbedHtml(page.html, page.url, ctx.host, {}).items.filter(
         (item) => !/^(?:www\.)?sex\.com$/i.test(new URL(item.url).hostname),

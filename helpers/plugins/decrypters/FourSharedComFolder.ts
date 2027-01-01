@@ -1,11 +1,3 @@
-/**
- * FourSharedComFolder decrypter (4shared.com).
- * Port of JDownloader's decrypter/FourSharedComFolder.java:
- * the folder page is crawled via the JSON API `POST /web/accountActions/changeDir` with `dirId`.
- * Response shape: `{curdirName, info:{files:[{id,name,size}], dirs:[{id,name}]}}`.
- * Files -> /file/<id>/<encoded name>.html, subfolders -> /folder/<id>/<encoded name>.html.
- */
-// JD-SYNC: decrypter/FourSharedComFolder.java:254-336 (crawlFolderNew API)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -24,7 +16,6 @@ interface FourSharedPayload {
     };
 }
 
-/** Folder id from /folder|minifolder|dir/<id> (FourSharedComFolder.java:260-268). */
 export function extractFourSharedDirId(rawUrl: string): string | null {
     try {
         const m = /\/(?:folder|minifolder|dir)\/([^/]+)/.exec(new URL(rawUrl).pathname);
@@ -34,7 +25,6 @@ export function extractFourSharedDirId(rawUrl: string): string | null {
     }
 }
 
-/** Files + subfolders from the changeDir payload (FourSharedComFolder.java:291-335). */
 export function parseFourSharedChangeDir(payload: unknown, origin = FOURSHARED_ORIGIN): CrawlItem[] {
     if (!payload || typeof payload !== 'object') return [];
     const data = payload as FourSharedPayload;
@@ -68,7 +58,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     };
 
-    // JD always loads the folder page first (offline / password / empty checks).
     let pageResp: Response;
     try {
         pageResp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers, timeoutMs: 15000 });

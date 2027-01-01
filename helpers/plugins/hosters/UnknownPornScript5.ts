@@ -1,18 +1,9 @@
-/**
- * UnknownPornScript5 resolver (boyfriendtv, ashemaletube, pornoxo, worldsex, bigcamtube). Port of JDownloader's
- * hoster/UnknownPornScript5.java free path (no account): JW Player scripts are searched for a file / videoFile /
- * hlsAuto / sources entry, best quality wins, .mpd and .vtt are skipped; then <source>/<video> tags. An HLS master
- * is reduced to its best-bandwidth variant.
- */
-// JD-SYNC: hoster/UnknownPornScript5.java:187-436
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';
 import { parseLooseJson } from '../loose_json.ts';
 
-/** JD inValidateDllink() plus the backslash strip JD applies to file: values. */
 function usable(url: string | undefined): string | undefined {
     return url && !url.endsWith('.vtt') ? url.replace(/\\/g, '') : undefined;
 }
@@ -45,7 +36,6 @@ function pickBestJsonSource(list: string): string | undefined {
     return usable(best);
 }
 
-/** JD searchDllinkInsideJWPLAYERSource(): first usable hit in JD's source order. */
 export function pickJwPlayerSource(script: string): string | undefined {
     const direct = [
         /('|")file\1:\s*('|")(http.*?)\2/.exec(script)?.[3],
@@ -66,7 +56,6 @@ export function pickJwPlayerSource(script: string): string | undefined {
     return list ? pickBestJsonSource(list) : undefined;
 }
 
-/** JD getDllink(): first script with a JW Player source, then every <source>/<video> src. */
 export function pickUnknownPornScript5Sources(html: string, pageUrl: string): string[] {
     const out: string[] = [];
     const add = (raw: string | undefined) => {
@@ -75,7 +64,6 @@ export function pickUnknownPornScript5Sources(html: string, pageUrl: string): st
             const abs = new URL(unescapeHtml(raw), pageUrl).toString();
             if (!out.includes(abs)) out.push(abs);
         } catch {
-            // ignore malformed URL
         }
     };
     for (const m of html.matchAll(/<script[^>]*?>([\s\S]*?)<\/script>/gi)) {

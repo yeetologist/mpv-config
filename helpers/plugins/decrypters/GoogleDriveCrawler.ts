@@ -1,8 +1,3 @@
-/**
- * GoogleDriveCrawler decrypter (drive.google.com/drive/folders/<id>).
- * Port of JDownloader's decrypter/GoogleDriveCrawler.java:
- * Extracts public folder file IDs & names -> GoogleDrive file URLs (resolved lazily by Priority 10).
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -11,7 +6,6 @@ export function parseGDriveFolderHtml(html: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
 
-    // Embedded folder view HTML has data-id="<fileId>" + title / aria-label
     for (const m of html.matchAll(/data-id=["']([A-Za-z0-9_-]{20,})["'][^>]*>([\s\S]{0,600}?)<\/div>/gi)) {
         const id = m[1];
         if (seen.has(id)) continue;
@@ -21,7 +15,6 @@ export function parseGDriveFolderHtml(html: string): CrawlItem[] {
         items.push({ url: `https://drive.google.com/file/d/${id}/view`, name });
     }
 
-    // Fallback: embedded /file/d/<id> links
     if (items.length === 0) {
         for (const m of html.matchAll(/\/file\/d\/([A-Za-z0-9_-]{20,})/g)) {
             if (seen.has(m[1])) continue;

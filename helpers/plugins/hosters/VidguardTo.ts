@@ -1,9 +1,3 @@
-/**
- * VidguardTo resolver (9 domains: vidguard.*, vgfplay.*, listeamed.*, vembed.*).
- * Port of JDownloader's hoster/VidguardTo.java + embed stream extraction:
- * 1. Tries /e/<fuid> embed page (generic HTML5/packed-JS/Playwright sniffer <=12s)
- * 2. Fails fast on /d/ interactive image click-captcha
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import { sniffMediaUrl } from '../../lib/playwright.ts';
@@ -35,7 +29,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 headers: { Referer: resp.url || embedUrl },
             };
         }
-        // Vidguard embed uses obfuscated JS (AAEncode/SVG) to initialize player -> Playwright network sniff
         const sniffed = await sniffMediaUrl(resp.url || embedUrl, { timeoutMs: 12000, referer: `${origin}/` });
         if (sniffed.url) {
             return {

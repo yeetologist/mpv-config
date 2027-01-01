@@ -1,8 +1,3 @@
-/**
- * Declarative Java-spec video/audio streaming hoster engine (`jd_video_spec`).
- * Uses per-plugin regexes, JSON keys, offline patterns, and auth flags extracted
- * directly from each plugin's .java source in jdownloader_mirror.
- */
 import { getPluginAuth } from '../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import { sniffMediaUrl } from '../lib/playwright.ts';
@@ -27,33 +22,27 @@ export function extractVideoFromSpecHtml(
     const title = extractPageTitle(html);
     const corpus = [html, ...unpackAllPackers(html)].join('\n');
 
-    // 1. Java-extracted regexes (prioritize direct playable media URLs)
     const specUrls = runSpecRegexes(corpus, spec.regexes, pageUrl);
     const directSpec = specUrls.find((u) => PLAYABLE_MEDIA_RE.test(u));
     if (directSpec) return { url: directSpec, title };
 
-    // 2. Java-extracted JSON keys
     const jsonUrls = extractSpecJsonUrls(corpus, spec.jsonKeys, pageUrl);
     const directJson = jsonUrls.find((u) => PLAYABLE_MEDIA_RE.test(u));
     if (directJson) return { url: directJson, title };
 
-    // 3. Generic HTML5 / JWPlayer / Video.js / packed JS candidates
     const generic = extractMediaCandidates(html, pageUrl);
     if (generic.length > 0) return { url: generic[0].url, title };
 
-    // 4. Audio-specific <audio><source> tags when isAudio
     if (spec.isAudio) {
         const audioM = /<(?:audio|source)[^>]+src=["']([^"']+\.(?:mp3|flac|m4a|ogg|opus|wav)[^"']*)["']/i.exec(corpus);
         if (audioM) {
             try {
                 return { url: new URL(audioM[1], pageUrl).toString(), title };
             } catch {
-                // ignore
             }
         }
     }
 
-    // 5. Fallback to first non-page spec/json URL if distinct from pageUrl
     const fallback = [...specUrls, ...jsonUrls].find((u) => u !== pageUrl);
     if (fallback) return { url: fallback, title };
 
@@ -104,7 +93,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         };
     }
 
-    // Try up to 2 embedded iframes
     for (const iframeUrl of extractEmbedIframes(html, pageUrl).slice(0, 2)) {
         try {
             const iResp = await fetchWithTimeout(iframeUrl, {
@@ -125,7 +113,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 };
             }
         } catch {
-            // continue
         }
     }
 
@@ -136,7 +123,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `${ctx.entry.id}: video offline or removed` };
     }
 
-    // Playwright fallback for JS-rendered players (<=12s)
     const sniffed = await sniffMediaUrl(pageUrl, { timeoutMs: 12000, referer: ctx.url });
     if (sniffed.url) {
         return {

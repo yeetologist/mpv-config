@@ -1,6 +1,3 @@
-/**
- * Shared temporary .m3u8 playlist writer for multi-file/multi-mirror decrypters.
- */
 import { createHash } from 'node:crypto';
 import { readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,7 +20,6 @@ function pruneOldPlaylists(): void {
                 const st = statSync(full);
                 entries.push({ path: full, mtime: st.mtimeMs });
             } catch {
-                // ignore vanished temp files
             }
         }
         entries.sort((a, b) => b.mtime - a.mtime);
@@ -33,12 +29,10 @@ function pruneOldPlaylists(): void {
                 try {
                     unlinkSync(e.path);
                 } catch {
-                    // ignore busy files
                 }
             }
         }
     } catch {
-        // ignore tmpdir errors
     }
 }
 

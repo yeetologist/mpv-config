@@ -1,9 +1,3 @@
-/**
- * OncamMe resolver (oncam.me). Port of JDownloader's hoster/OncamMe.java: the page's `var f = [...]` array
- * (id, file_id, server, hash, expire, file) becomes the /filev.php URL; /embed/<id> is mapped to /<id>/.
- */
-// JD-SYNC: hoster/OncamMe.java:124-142, 169-172
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

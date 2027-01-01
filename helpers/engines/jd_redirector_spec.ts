@@ -1,7 +1,3 @@
-/**
- * Declarative Java-spec shortener/redirector/embed-wrapper decrypter engine (`jd_redirector_spec`).
- * Uses per-plugin regexes, redirect flags, and form selectors extracted from jdownloader_mirror.
- */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
@@ -26,44 +22,35 @@ export function extractRedirectTargetsFromHtml(
             seen.add(abs);
             items.push({ url: abs, referer: pageUrl });
         } catch {
-            // ignore
         }
     };
 
-    // 1. Meta refresh redirect
     const metaM = /<meta[^>]+http-equiv=["']refresh["'][^>]*content=["']\d+\s*;\s*url=([^"']+)["']/i.exec(html);
     if (metaM) add(metaM[1]);
 
-    // 2. JS window.location redirect
     const jsM = /(?:window\.)?location(?:\.href)?\s*=\s*["'](https?:\/\/[^"']+)["']/i.exec(html);
     if (jsM) add(jsM[1]);
 
-    // 3. Base64 atob("aHR0...") URL
     const atobM = /atob\(\s*["'](aHR0[^"']+)["']\s*\)/.exec(html);
     if (atobM) {
         try {
             const dec = Buffer.from(atobM[1], 'base64').toString('utf8');
             if (/^https?:\/\//i.test(dec)) add(dec);
         } catch {
-            // ignore
         }
     }
 
-    // 4. Java-extracted regexes & JSON keys
     for (const u of runSpecRegexes(html, spec.regexes, pageUrl)) {
         try {
             const h = new URL(u).hostname.toLowerCase().replace(/^www\./, '');
             if (h !== selfHost || /\.(?:mp4|m3u8)(?:[?#]|$)/i.test(u)) add(u);
         } catch {
-            // ignore
         }
     }
     for (const u of extractSpecJsonUrls(html, spec.jsonKeys, pageUrl)) add(u);
 
-    // 5. Embedded iframes
     for (const iframeUrl of extractEmbedIframes(html, pageUrl)) add(iframeUrl);
 
-    // 6. Direct media candidates fallback
     if (items.length === 0) {
         for (const cand of extractMediaCandidates(html, pageUrl)) add(cand.url);
     }
@@ -78,7 +65,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     };
 
-    // 1. Fast manual redirect check (external 301/302 shorteners)
     const probe = await fetchWithTimeout(ctx.url, {
         jar: ctx.jar,
         headers,
@@ -94,7 +80,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         }
     }
 
-    // 2. Fetch full page
     const resp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers, timeoutMs: 15000 });
     if (resp.status === 404) {
         return { success: false, error: `${ctx.entry.id}: link not found (HTTP 404)` };
@@ -120,7 +105,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         return { success: true, title, items };
     }
 
-    // 3. Optional form POST (short timer <= 15s, fail fast on captcha)
     const form = findMatchingForm(html, spec.formMatch);
     if (form) {
         if (hasCaptchaChallenge(html)) {

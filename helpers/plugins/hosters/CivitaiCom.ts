@@ -1,10 +1,3 @@
-/**
- * CivitaiCom resolver (civitai.com / civitai.red).
- * Port of JDownloader's hoster/CivitaiCom.java: anonymous pages embed the
- * tRPC `["image","get"]` payload inside `application/json`; JD uses its
- * `url`/`type`/`name` to build the image or video CDN URL, preferring the
- * `mantine-it6rft` original image when present.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -48,7 +41,6 @@ export function parseCivitaiEmbedded(html: string): CivitaiPageData {
             }
         }
     } catch {
-        // Embedded JSON changed or was truncated.
     }
     return { originalUrl, image: null };
 }

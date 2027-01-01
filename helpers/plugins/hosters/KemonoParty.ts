@@ -1,8 +1,3 @@
-/**
- * KemonoParty resolver (8 domains: coomer.st/su/party, kemono.cr/su/party, pawchive.pw/st).
- * Port of JDownloader's hoster/KemonoParty.java:
- * Calls `/api/v1/<service>/user/<userId>/post/<postId>` -> extracts direct video/media attachment URL.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -22,7 +17,6 @@ export function parseKemonoPostUrl(
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
-    // Direct /data/... CDN attachment URL
     if (/\/data\/[a-f0-9]{2}\/[a-f0-9]{2}\//i.test(ctx.url)) {
         return {
             success: true,

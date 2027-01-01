@@ -1,11 +1,3 @@
-/**
- * YetiShareCore engine (~80 file hosters).
- * Port of JDownloader's YetiShareCore.java:
- * - Handles direct ?d=1 / download_token URLs
- * - Handles /account/ajax/file_details and password-protected files (`password_required: true`)
- * - Respects short wait timers (<=15s) and resolves final redirect
- * - Also exports `crawlYetiShareFolder` for /folder/<hash> listings
- */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, HosterResult, PluginContext } from '../lib/plugin_types.ts';
@@ -23,7 +15,6 @@ export function extractYetiDownloadUrl(html: string, baseUrl: string): string | 
             try {
                 return new URL(unescapeHtml(m[1]), baseUrl).toString();
             } catch {
-                // next
             }
         }
     }
@@ -45,7 +36,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     };
 
-    // 1. Probe with manual redirect first in case ?d=1 or direct link redirects straight to file
     const firstResp = await fetchWithTimeout(ctx.url, {
         jar: ctx.jar,
         headers,
@@ -96,7 +86,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         };
     }
 
-    // 2. Try YetiShare ?d=1 step
     const sep = pageUrl.includes('?') ? '&' : '?';
     const d1Url = `${pageUrl}${sep}d=1`;
     try {
@@ -124,10 +113,8 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             }
         }
     } catch {
-        // continue
     }
 
-    // 3. Fallback to embedded HTML5 video if YetiShare video preview player exists
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
         return { success: true, url: cands[0].url, name: title, referer: pageUrl };
@@ -170,7 +157,6 @@ export async function crawlYetiShareFolder(ctx: PluginContext): Promise<Decrypte
                 items.push({ url: abs });
             }
         } catch {
-            // ignore
         }
     }
 

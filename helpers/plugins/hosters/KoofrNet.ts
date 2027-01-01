@@ -1,8 +1,3 @@
-/**
- * KoofrNet resolver (koofr.net, k00.fr, koofr.eu).
- * Port of JDownloader's hoster/KoofrNet.java:
- * Follows k00.fr redirect to `/links/<uuid>` -> fetches `/api/v2/public/links/<uuid>/bundle` -> direct content URL.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

@@ -1,8 +1,3 @@
-/**
- * OtakuAttitudeNet resolver (otaku-attitude.net).
- * Port of JDownloader's hoster/OtakuAttitudeNet.java:100-123: the launch URL itself is the
- * downloadable MP4; JD only adds a Referer, so return the link unchanged with that header.
- */
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 export function extractOtakuAttitudeFid(url: string): string | null {

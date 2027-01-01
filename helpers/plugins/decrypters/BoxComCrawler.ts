@@ -1,8 +1,3 @@
-/**
- * BoxComCrawler decrypter (box.com shared folders).
- * Port of JDownloader's decrypter/BoxComCrawler.java:
- * Extracts file IDs from shared folder page -> Box direct download links.
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';

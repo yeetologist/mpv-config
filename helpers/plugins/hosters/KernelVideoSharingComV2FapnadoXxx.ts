@@ -1,10 +1,3 @@
-/**
- * KernelVideoSharingComV2FapnadoXxx resolver (fapnado.xxx, fapnado.com).
- * Port of JDownloader's decryptDirectURLIfRequired(): a URL the page passes to `unfurl("...")` is scrambled; JD unshuffles
- * the path segment after `/<digits>/` with a magic number before the KVS parse. Also the isOfflineWebsite() check:
- * the page must still contain `/embed/<id>` for the requested video.
- * JD-SYNC hoster/KernelVideoSharingComV2FapnadoXxx.java:57-65, 67-102, 118-127
- */
 import { resolve as kvsResolve, parseKvsHtml } from '../../engines/kvs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -13,7 +6,6 @@ import { playResult } from '../kvs_shared.ts';
 const MAGIC_FAPNADO_XXX = '59230349905716806800799377149365';
 const MAGIC_FAPNADO_COM = '57498501723701598260159359313752';
 
-/** JD decrypt_url: unshuffle the segment after `/<digits>/` (Character.getNumericValue on the magic digits). */
 export function unfashFapnadoUrl(url: string, magic: string): string {
     const encoded = /\/[0-9]+\/([^/]+)\//.exec(url)?.[1];
     if (!encoded) return url;
@@ -27,7 +19,6 @@ export function unfashFapnadoUrl(url: string, magic: string): string {
     return url.split(encoded).join(chars.join(''));
 }
 
-/** Replace every `unfurl("<url>` value in the page by its unshuffled form, then the page can be parsed as KVS. */
 export function unfurlFapnadoHtml(html: string, host: string): string {
     const magic = /var a = '(\d+)'/.exec(html)?.[1] ?? (host === 'fapnado.xxx' ? MAGIC_FAPNADO_XXX : MAGIC_FAPNADO_COM);
     let out = html;

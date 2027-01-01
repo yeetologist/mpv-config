@@ -1,11 +1,3 @@
-/**
- * AniStreamCom resolver (ani-stream.com).
- * Port of JDownloader's hoster/AniStreamCom.java:146-193 (`getDllink` fallback):
- * the embed page hides an HLS/MP4 JSON playlist inside a
- * `<script src="data:text/javascript;base64,...">` payload. JD decodes it,
- * walks `playlist[0].sources[]` and prefers the highest-res MP4, else the HLS master.
- * Base class XFileSharingProBasic logic still runs first via the XFS engine fallback.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { extractXfsFuid, resolve as resolveXfs } from '../../engines/xfs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -22,7 +14,6 @@ interface AniStreamPlaylist {
     playlist?: Array<{ sources?: Array<{ src?: string; res?: number | string }> }>;
 }
 
-/** JD-SYNC hoster/AniStreamCom.java:150-178 - decode `data:text/javascript;base64` playlist. */
 export function extractAniStreamSources(html: string, baseUrl: string): AniStreamSource[] {
     const b64 = /src\s*=\s*"data:text\/javascript;base64,([^"]+)"/i.exec(html)?.[1];
     if (!b64) return [];
@@ -42,13 +33,11 @@ export function extractAniStreamSources(html: string, baseUrl: string): AniStrea
             if (!/^https?:\/\//i.test(url)) continue;
             out.push({ url, res: Number(source.res) || 0, isHls: /\.m3u8(?:[?#]|$)/i.test(url) });
         } catch {
-            // skip malformed source
         }
     }
     return out;
 }
 
-/** JD-SYNC hoster/AniStreamCom.java:160-184 - best MP4 quality wins, HLS only as fallback. */
 export function pickAniStreamUrl(sources: AniStreamSource[]): string | null {
     let best: AniStreamSource | null = null;
     let hls: string | null = null;
@@ -97,7 +86,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             }
         }
     } catch {
-        // fall through to generic XFS flow
     }
 
     return resolveXfs(ctx);

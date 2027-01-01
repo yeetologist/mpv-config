@@ -1,8 +1,3 @@
-/**
- * CloudbateCom resolver. Port of JDownloader's hoster/CloudbateCom.java: the page exposes data-xv/data-mo values that
- * are POSTed to /wp-admin/admin-ajax.php (action=my_xv_mo); the JSON `video` field is an HTML snippet with the <source>.
- */
-// JD-SYNC: hoster/CloudbateCom.java:74-127
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

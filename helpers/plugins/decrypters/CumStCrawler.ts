@@ -1,11 +1,3 @@
-/**
- * CumStCrawler decrypter (cum.st - onlyfans/fansly mirror).
- * Port of JDownloader's decrypter/CumStCrawler.java:
- *   post/dm: /api/v1/<service>/user/<creatorId>/<post|dm>/<id>
- *   profile: /api/v1/<service>/user/<creatorId>/posts?n=50&o=<offset>
- * Media URL is content-addressed: https://cdn.cum.st/media/<storageKey>/<originalVariant>
- */
-// JD-SYNC: decrypter/CumStCrawler.java:356-397 (content API), 491-538 (media url), 541-560 (variant pick)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -30,7 +22,6 @@ export interface CumStContentPayload {
     dms?: Array<{ id?: string | number }>;
 }
 
-/** JD uses the variant named "original*", else the first one (CumStCrawler.java:541-560). */
 export function pickCumStVariant(attachment: CumStAttachment): string | null {
     let fallback: string | null = null;
     for (const variant of attachment.variants ?? []) {
@@ -41,7 +32,6 @@ export function pickCumStVariant(attachment: CumStAttachment): string | null {
     return fallback;
 }
 
-/** Unlocked attachments -> cdn.cum.st media URLs (CumStCrawler.java:382-397 + 491-538). */
 export function parseCumStContent(payload: CumStContentPayload, referer: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
@@ -54,7 +44,6 @@ export function parseCumStContent(payload: CumStContentPayload, referer: string)
         const url = `${CUMST_MEDIA_ORIGIN}/media/${storageKey}/${variant}`;
         if (seen.has(url)) continue;
         seen.add(url);
-        // JD: originalFilename, else storageKey + variant extension (CumStCrawler.java:511-516).
         const dot = variant.lastIndexOf('.');
         const ext = dot >= 0 ? variant.slice(dot + 1) : null;
         items.push({
@@ -122,7 +111,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const [, service, creatorId] = profile;
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
-    // JD pages the profile API with n=50&o=<offset> until an empty page (CumStCrawler.java:181-270).
     let offset = 0;
     for (;;) {
         const list = await getJson<CumStContentPayload>(

@@ -1,9 +1,3 @@
-/**
- * UflashTv resolver (uflash.tv/video/<id>). Port of JDownloader's hoster/UflashTv.java: the stream is either a
- * base64 `var x = "a..."` blob that must contain the video id, or the JSON `video_src` returned by POST /ajax/getvideo.
- */
-// JD-SYNC: hoster/UflashTv.java:77-117
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

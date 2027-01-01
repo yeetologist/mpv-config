@@ -1,17 +1,6 @@
-/**
- * TwitterCom resolver (x.com / twitter.com status + video.twimg.com vmap).
- * Port of JDownloader's hoster/TwitterCom.java:273-443:
- * 1. `.vmap` URLs are parsed directly (highest <MediaFile> first)
- * 2. tweet videos use api.x.com/1.1/videos/tweet/config/<id>.json with the
- *    static bearer token and an anonymous guest token -> track.playbackUrl,
- *    else track.vmapUrl
- * 3. fallback: the tweet page `twitter:amplify:vmap` meta tag
- * JD-SYNC: hoster/TwitterCom.java:273-443,609-617
- */
 import { type CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** Static web bearer token hardcoded in JD (hoster/TwitterCom.java:354). */
 const TWITTER_BEARER =
     'AAAAAAAAAAAAAAAAAAAAAIK1zgAAAAAA2tUWuhGZ2JceoId5GwYWU5GspY4%3DUq7gzFoCZs1QfwGoVdvSac3IniczZEYXIcDyumCauIXpcAPorE';
 
@@ -45,7 +34,6 @@ export function parseTwitterTrack(
     };
 }
 
-/** JD regexVideoVmapHighestQualityURL: first mp4 MediaFile, else the HLS one. */
 export function parseTwitterVmap(xml: string): string | null {
     const mp4 = /<MediaFile>\s*<!\[CDATA\[\s*(http[^<>"]*?\.mp4)/.exec(xml)?.[1];
     if (mp4) return mp4;
@@ -135,10 +123,8 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             }
         }
     } catch {
-        // fall through to the page fallback
     }
 
-    // Fallback: tweet page exposes the amplify vmap meta tag (JD TwitterCom.java:286,610-617).
     try {
         const pageResp = await fetchWithTimeout(`https://x.com/i/videos/tweet/${tweetId}`, {
             jar: ctx.jar,
@@ -155,7 +141,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             }
         }
     } catch {
-        // ignore
     }
 
     return { success: false, error: 'TwitterCom: no playbackUrl/vmap found for tweet' };

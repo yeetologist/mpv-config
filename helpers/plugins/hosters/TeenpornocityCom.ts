@@ -1,10 +1,3 @@
-/**
- * TeenpornocityCom resolver (teenpornocity.com/video/<id>/). Port of JDownloader's hoster/TeenpornocityCom.java: the
- * playable link is the page's `/video/<id>/stream` path, where <id> comes from the URL being resolved, so a static
- * spec regex cannot express it.
- */
-// JD-SYNC: hoster/TeenpornocityCom.java:99-141
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

@@ -1,8 +1,3 @@
-/**
- * GivemegayCom resolver (givemegay.com).
- * Port of JDownloader's hoster/GivemegayCom.java:56-88: set the vplv/lv gallery cookies,
- * then call ?action=show_download_link&gallery_id=<vid> and read data.download_url.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -27,7 +22,6 @@ export function parseGivemegayDownloadUrl(json: string): string | null {
         const url = parsed.data?.download_url;
         if (typeof url === 'string' && /^https?:\/\//i.test(url)) return url;
     } catch {
-        // Not JSON.
     }
     return null;
 }

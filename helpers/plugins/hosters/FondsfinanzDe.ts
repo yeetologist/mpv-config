@@ -1,12 +1,6 @@
-/**
- * FondsfinanzDe resolver (fondsfinanz.de).
- * Port of JDownloader's hoster/FondsfinanzDe.java:84-108: load the film page, then
- * follow /film/redirect/index?popup=1 to the amazonaws host and swap /index.php for /video.mp4.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/** JD only accepts redirects whose URL contains an amazonaws date directory. */
 export function buildFondsfinanzVideoUrl(redirectUrl: string): string | null {
     const date = /amazonaws\.com\/(\d{4}-\d{2}-\d{2})/.exec(redirectUrl)?.[1];
     if (!date) return null;

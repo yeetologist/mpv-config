@@ -1,9 +1,3 @@
-/**
- * JizzbunkerCom resolver (jizzbunker.com/<id>/<slug>.html).
- * Port of JDownloader's hoster/JizzbunkerCom.java:
- * 1. Best non-HLS entry of the inline `sources` list (Java lines 93-130).
- * 2. Else <source src type video/mp4|flv>, og:video, then sources.push({type:'video/mp4',src}) (Java lines 131-137).
- */
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

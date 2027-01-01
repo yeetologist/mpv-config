@@ -1,16 +1,9 @@
-/**
- * RecurbateComProfile decrypter (recu.me and mirrors).
- * Port of JDownloader's decrypter/RecurbateComProfile.java: walks a performer profile
- * page by page, emitting `/video/<id>/play` links for every recording.
- */
-// JD-SYNC: decrypter/RecurbateComProfile.java:74-143 (dead-domain rewrite, play links, pagination)
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 const VIDEO_RE = /(\/video\/\d+\/play)/g;
 const MAX_PAGES = 50;
 
-/** Replaces a known-dead mirror host with the plugin's main domain (`RecurbateComProfile.java:81-86`). */
 export function rewriteRecurbateHost(rawUrl: string, deadDomains: string[], mainDomain: string): string {
     try {
         const url = new URL(rawUrl);
@@ -23,7 +16,6 @@ export function rewriteRecurbateHost(rawUrl: string, deadDomains: string[], main
     }
 }
 
-/** `(/performer/<slug>/page/<n>)` pagination link for the next page. */
 export function findRecurbateNextPage(html: string, usernameSlug: string, page: number): string | null {
     return (
         new RegExp(`(/performer/${usernameSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/page/${page + 1})`).exec(
@@ -32,7 +24,6 @@ export function findRecurbateNextPage(html: string, usernameSlug: string, page: 
     );
 }
 
-/** `/video/<id>/play` URLs on one profile page, deduped. */
 export function parseRecurbateProfilePage(html: string, pageUrl: string, seen: Set<string>): CrawlItem[] {
     const items: CrawlItem[] = [];
     for (const m of html.matchAll(VIDEO_RE)) {
@@ -42,7 +33,6 @@ export function parseRecurbateProfilePage(html: string, pageUrl: string, seen: S
         try {
             items.push({ url: new URL(path, pageUrl).toString() });
         } catch {
-            // ignore malformed entry
         }
     }
     return items;

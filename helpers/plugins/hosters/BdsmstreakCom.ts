@@ -1,9 +1,3 @@
-/**
- * BdsmstreakCom resolver (bdsmstreak.com). Port of JDownloader's hoster/BdsmstreakCom.java: embed URLs are
- * rebuilt as /video/<id> pages (JD notes their embed URLs are broken), then the shared spec engine runs.
- */
-// JD-SYNC: hoster/BdsmstreakCom.java:91-96, 117-135
-
 import { resolve as resolveVideoSpec } from '../../engines/jd_video_spec.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

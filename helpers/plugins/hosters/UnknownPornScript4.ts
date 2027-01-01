@@ -1,10 +1,3 @@
-/**
- * UnknownPornScript4 resolver (luxuretv.com, homemoviestube.com). Port of JDownloader's hoster/UnknownPornScript4.java:
- * when the page's flashvars name a playerConfig.php, the stream is the `flvMask` in that config (a second request);
- * otherwise it is the page's <source src>.
- */
-// JD-SYNC: hoster/UnknownPornScript4.java:120-143
-
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';

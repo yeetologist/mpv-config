@@ -1,10 +1,3 @@
-/**
- * SaintToFolder decrypter (saint2.su and mirrors).
- * Port of JDownloader's decrypter/SaintToFolder.java: three page layouts are supported
- * (old `<tr class="file-list__file">` rows, `data-id` attributes, and the modern
- * `const FILES = [...]` JSON), all producing `/d/<file_id>` links for the SaintTo hoster.
- */
-// JD-SYNC: decrypter/SaintToFolder.java:81-208 (parseVeryOld / parseOld / parseJSON)
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
@@ -25,16 +18,13 @@ function absolute(raw: string, pageUrl: string): string | null {
 
 function dataIdUrl(id: string, pageUrl: string): string | null {
     try {
-        // JD always rebuilds `https://<host>/d/<file_id>` (SaintToFolder.java:161,187).
         return `https://${new URL(pageUrl).host}/d/${id}`;
     } catch {
         return null;
     }
 }
 
-/** Returns null when none of the three known layouts matched. */
 export function parseSaintFolderHtml(html: string, pageUrl: string): CrawlItem[] | null {
-    // 1. Very old layout: direct file links inside <tr class="file-list__file"> rows.
     const rows = Array.from(html.matchAll(OLD_ROW_RE));
     if (rows.length > 0) {
         const items: CrawlItem[] = [];
@@ -49,7 +39,6 @@ export function parseSaintFolderHtml(html: string, pageUrl: string): CrawlItem[]
         return items;
     }
 
-    // 2. Old layout: data-id attributes -> /d/<file_id>.
     const ids = Array.from(html.matchAll(DATA_ID_RE), (m) => m[1]);
     if (ids.length > 0) {
         const names = Array.from(html.matchAll(/data-name="([^"]+)"/g), (m) => unescapeHtml(m[1]));
@@ -62,7 +51,6 @@ export function parseSaintFolderHtml(html: string, pageUrl: string): CrawlItem[]
         return items;
     }
 
-    // 3. Modern layout: `const FILES = [{id, name, size}, ...];`
     const json = FILES_JSON_RE.exec(html)?.[1];
     if (json) {
         try {

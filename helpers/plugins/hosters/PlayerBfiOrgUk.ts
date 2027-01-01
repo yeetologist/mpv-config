@@ -1,8 +1,3 @@
-/**
- * PlayerBfiOrgUk resolver (player.bfi.org.uk).
- * Port of JDownloader's hoster/PlayerBfiOrgUk.java:69-106: data-video id -> Ooyala player.js ->
- * mobile_player_url -> `var streams` JSON -> ipad_url HLS master.
- */
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 

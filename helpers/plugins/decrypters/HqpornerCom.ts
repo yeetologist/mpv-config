@@ -1,9 +1,3 @@
-/**
- * HqpornerCom decrypter (hqporner.com, hqpornerpro.com).
- * Port of JDownloader's decrypter/HqpornerCom.java: prepareBrowser() sends Referer https://hqporner.com/ because some
- * URLs return 404 without it. The rest is the PornEmbedParser flow (porn_embed engine) with that header added.
- * JD-SYNC decrypter/HqpornerCom.java:44-48
- */
 import { crawl as pornEmbedCrawl } from '../../engines/porn_embed.ts';
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 

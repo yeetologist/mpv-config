@@ -1,16 +1,7 @@
-/**
- * MotherLessCom resolver (motherless.com, motherless.xxx).
- * Port of JDownloader's hoster/MotherLessCom.java:
- * Extracts `__fileurl = 'https://...'` or HTML5 <video><source> URL.
- */
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-/**
- * JD-SYNC: hoster/MotherLessCom.java:515-532 - try `addVariable('file', ...mp4)`, then
- * `motherlessmedia.com/...-720p.mp4`, then `__fileurl`, then JSON `file`.
- */
 export function parseMotherlessHtml(html: string): string | null {
     const addVarM = /addVariable\(\s*'file'\s*,\s*'(https?:\/\/[^']*?\.(?:flv|mp4))'/i.exec(html);
     if (addVarM) return addVarM[1];

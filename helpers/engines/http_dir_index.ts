@@ -1,8 +1,3 @@
-/**
- * GenericHTTPDirectoryIndexCrawler engine (Apache/Nginx/Cloudflare Workers directory indexes).
- * Port of JDownloader's decrypter/GenericHTTPDirectoryIndexCrawler.java:
- * Extracts playable media file links from HTML directory listings -> .m3u8 playlist.
- */
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../lib/plugin_types.ts';
@@ -29,7 +24,6 @@ export function parseHttpDirectoryHtml(html: string, baseUrl: string): CrawlItem
             const fallbackName = decodeURIComponent(abs.split('/').pop()?.split('?')[0] || 'Media');
             items.push({ url: abs, name: rawText && rawText !== abs ? rawText : fallbackName, referer: baseUrl });
         } catch {
-            // ignore
         }
     }
     return items;

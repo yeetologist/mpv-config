@@ -1,11 +1,3 @@
-/**
- * StaSh resolver (sta.sh / DeviantArt stash).
- * Port of JDownloader's hoster/StaSh.java. The page determines the branch:
- * - download-file branch: `_api/download/file` (fallback `sta.sh/download`)
- * - media branch: `<script>"src":"…mp4"`, then `sta.sh/download`, then
- *   (mature content) the rendered preview image, else `og:image`.
- */
-// JD-SYNC: hoster/StaSh.java:81-170, 213-238 (branch order, getDllink fallbacks)
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -19,21 +11,15 @@ function absolute(raw: string, pageUrl: string): string {
     return new URL(unescapeHtml(decodeUnicodeEscapes(raw.trim())), pageUrl).toString();
 }
 
-/**
- * JD `getDllink()` (StaSh.java:213-238) plus the download-file branch at 113-126.
- * Returns null when the page is HTML-only or has no downloadable media.
- */
 export function extractStashMediaUrl(html: string, pageUrl: string): string | null {
     const downloadBranch = /"label">\s*Download\s*</.test(html);
     if (downloadBranch) {
         const api = /"(https?:\/\/[^/]+\/_api\/download\/file[^"]+)"/.exec(html)?.[1];
         const direct = api ?? /"(https?:\/\/(?:www\.)?sta\.sh\/download\/[^<>"]*?)"/.exec(html)?.[1];
         if (direct) return absolute(direct, pageUrl);
-        // JD falls through to getDllink() when the download branch has no direct URL.
     }
 
     if (/class="text">HTML download<\/span>/.test(html)) {
-        // JD returns the HTML page itself; not playable media for mpv.
         return null;
     }
 
@@ -58,7 +44,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'StaSh: unsupported link (muro/writer/login)' };
     }
     if (/^https?:\/\/(?:www\.)?sta\.sh\/zip\//i.test(ctx.url)) {
-        // JD uses a `directlink` property set by the Sta.sh crawler; a bare /zip/ URL has none.
         return { success: false, error: 'StaSh: zip download requires the crawler direct link' };
     }
 
@@ -76,7 +61,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'StaSh: page not found or unsupported content' };
     }
     if (MATURE_RE.test(html)) {
-        // JD cannot download mature content anonymously (StaSh.java:140-147, 258-260).
         return { success: false, error: 'StaSh: mature content requires an account', auth_required: true };
     }
 
