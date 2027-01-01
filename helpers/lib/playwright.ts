@@ -1,7 +1,3 @@
-/**
- * Shared Playwright loader & local Chromium/Edge executable discovery.
- * Resolves global Bun/npm installs dynamically from the user's home/APPDATA dirs.
- */
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -74,25 +70,57 @@ function playwrightCandidates(): string[] {
 
 function browserCandidates(): string[] {
     const home = homedir();
-    const localAppData = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
-    const list = [
-        'C:/Program Files/Google/Chrome/Application/chrome.exe',
-        'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-        'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-        'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-    ];
-    const msPwDir = join(localAppData, 'ms-playwright');
-    if (existsSync(msPwDir)) {
-        try {
-            for (const entry of readdirSync(msPwDir)) {
-                if (entry.startsWith('chromium-')) {
-                    list.push(join(msPwDir, entry, 'chrome-win64', 'chrome.exe'));
+    const list: string[] = [];
+
+    if (process.platform === 'win32') {
+        const localAppData = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
+        list.push(
+            'C:/Program Files/Google/Chrome/Application/chrome.exe',
+            'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+            'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+            'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+        );
+        const msPwDir = join(localAppData, 'ms-playwright');
+        if (existsSync(msPwDir)) {
+            try {
+                for (const entry of readdirSync(msPwDir)) {
+                    if (entry.startsWith('chromium-')) {
+                        list.push(join(msPwDir, entry, 'chrome-win64', 'chrome.exe'));
+                    }
                 }
+            } catch {
             }
-        } catch {
-            // ignore
+        }
+    } else {
+        for (const dir of (process.env.PATH || '').split(':')) {
+            if (!dir) continue;
+            list.push(
+                join(dir, 'google-chrome-stable'),
+                join(dir, 'google-chrome'),
+                join(dir, 'chromium'),
+                join(dir, 'chromium-browser'),
+            );
+        }
+        list.push('/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium');
+        const pwDirs = [process.env.PLAYWRIGHT_BROWSERS_PATH, join(home, '.cache', 'ms-playwright')].filter(
+            (d): d is string => Boolean(d),
+        );
+        for (const pwDir of pwDirs) {
+            if (!existsSync(pwDir)) continue;
+            try {
+                for (const entry of readdirSync(pwDir)) {
+                    if (entry.startsWith('chromium-')) {
+                        list.push(
+                            join(pwDir, entry, 'chrome-linux64', 'chrome'),
+                            join(pwDir, entry, 'chrome-linux', 'chrome'),
+                        );
+                    }
+                }
+            } catch {
+            }
         }
     }
+
     if (process.env.MPV_BROWSER_PATH) list.unshift(process.env.MPV_BROWSER_PATH);
     return list;
 }
@@ -103,7 +131,6 @@ export function loadPlaywright(): Playwright | null {
             const mod = require(candidate) as Partial<Playwright>;
             if (mod?.chromium) return mod as Playwright;
         } catch {
-            // Try next candidate
         }
     }
     return null;
@@ -131,9 +158,6 @@ const MEDIA_URL_RE = /\.(?:m3u8|mp4|mpd|webm)(?:[?#]|$)|\/(?:hls|playlist|master
 const SKIP_SNIFF_RE =
     /(?:\.js|\.css|\.png|\.jpg|\.jpeg|\.webp|\.gif|\.svg|\.woff|doubleclick|googlesyndication|analytics)/i;
 
-/**
- * Headless Chromium/Edge network sniffer for JS-rendered players & short timers (<=15s).
- */
 export async function sniffMediaUrl(targetUrl: string, opts: SniffMediaOptions = {}): Promise<SniffMediaResult> {
     const pw = loadPlaywright();
     if (!pw) {
