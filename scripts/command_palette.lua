@@ -1,29 +1,21 @@
-
--- https://github.com/stax76/mpv-scripts
-
------ options
-
 local o = {
     font_size = 16,
     scale_by_window = false,
     lines_to_show = 12,
-    pause_on_open = false, -- does not work on my system when enabled, menu won't show
+    pause_on_open = false,
     resume_on_exit = "only-if-was-paused",
 
-    -- styles
     line_bottom_margin = 1,
     menu_x_padding = 5,
     menu_y_padding = 2,
 
-    use_mediainfo = false, -- # true requires the MediaInfo CLI app being installed
+    use_mediainfo = false,
     stream_quality_options = "2160,1440,1080,720,480",
     aspect_ratios = "4:3,16:9,2.35:1,1.36,1.82,0,-1",
 }
 
 local opt = require "mp.options"
 opt.read_options(o)
-
------ string
 
 function is_empty(input)
     if input == nil or input == "" then
@@ -42,7 +34,7 @@ function starts_with(str, start)
 end
 
 function split(input, sep)
-    assert(#sep == 1) -- supports only single character separator
+    assert(#sep == 1)
     local tbl = {}
 
     if input ~= nil then
@@ -64,8 +56,6 @@ function first_to_upper(str)
     return (str:gsub("^%l", string.upper))
 end
 
------ list
-
 function list_contains(list, value)
     for _, v in pairs(list) do
         if v == value then
@@ -73,8 +63,6 @@ function list_contains(list, value)
         end
     end
 end
-
------ path
 
 function get_temp_dir()
     local is_windows = package.config:sub(1,1) == "\\"
@@ -85,8 +73,6 @@ function get_temp_dir()
         return "/tmp/"
     end
 end
-
----- file
 
 function file_exists(path)
     if is_empty(path) then return false end
@@ -104,20 +90,14 @@ function file_write(path, content)
     file:close()
 end
 
------ mpv
-
 local utils = require "mp.utils"
 local assdraw = require 'mp.assdraw'
 local msg = require "mp.msg"
-
------ path mpv
 
 function file_name(value)
     local _, filename = utils.split_path(value)
     return filename
 end
-
------ main
 
 local command_palette_version = 2
 local BluRayTitles = {}
@@ -717,7 +697,7 @@ mp.register_script_message("show-command-palette", function (name)
         local ytdl_format = mp.get_property_native('ytdl-format')
 
         for k, v in ipairs(split(o.stream_quality_options, ",")) do
-            local format = 'bestvideo[height<=?' .. v .. ']+bestaudio/best[height<=?' .. v .. ']'
+            local format = 'bestvideo[height<=?' .. v .. ']+bestaudio/best[height<=?' .. v .. ']/best'
             table.insert(menu_content.list, { index = k, content = v .. 'p', value = format })
 
             if format == ytdl_format then
@@ -905,9 +885,7 @@ mp.register_script_message("show-command-palette", function (name)
         local time_pos = mp.get_property_native("time-pos") - delay
         local duration = mp.get_property_native("duration", math.huge)
 
-        -- Strip HTML and ASS tags.
         for line in r.stdout:gsub("<.->", ""):gsub("{\\.-}", ""):gmatch("[^\n]+") do
-            -- ffmpeg outputs LRCs with minutes > 60 instead of adding hours.
             sub_times[#sub_times + 1] = line:match("%d+") * 60 + line:match(":([%d%.]*)")
             sub_lines[#sub_lines + 1] = format_time(sub_times[#sub_times], duration) ..
                                         " " .. line:gsub(".*]", "", 1)
@@ -921,7 +899,6 @@ mp.register_script_message("show-command-palette", function (name)
             items = sub_lines,
             default_item = default_item,
             submit = function (tbl)
-                -- Add an offset to seek to the correct line while paused without a video track.
                 if mp.get_property_native("current-tracks/video/image") ~= false then
                     delay = delay + 0.1
                 end

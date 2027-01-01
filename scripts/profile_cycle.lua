@@ -1,11 +1,3 @@
--- profile_cycle.lua — persistent profile cycling.
--- ALT+p cycles: high-quality -> low-power -> high-quality ...
--- The chosen profile is saved to ~~state/profile_cycle.txt and re-applied
--- on every mpv launch (persistence). Works for video; audio-only files keep
--- their zero-GPU profile regardless.
---
--- State file holds one profile name. Delete it to reset to config default.
-
 local mp = require("mp")
 
 local PROFILES = { "high-quality", "low-power" }
@@ -57,10 +49,8 @@ local function cycle()
     write_state(next_p)
 end
 
--- Restore persisted choice once the file (and its profiles) are loaded.
--- Skipped for audio-only files (vo=null) — no renderer to tune.
 mp.register_event("file-loaded", function()
-    if current then return end -- already applied this session
+    if current then return end
     if mp.get_property("current-vo") == "null" then return end
     local saved = read_state()
     if saved and saved ~= PROFILES[1] then

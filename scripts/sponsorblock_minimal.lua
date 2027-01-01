@@ -1,8 +1,3 @@
--- sponsorblock_minimal.lua
---
--- This script skips sponsored segments of YouTube videos
--- using data from https://github.com/ajayyy/SponsorBlock
-
 local opt = require 'mp.options'
 local utils = require 'mp.utils'
 
@@ -25,10 +20,8 @@ local category_names = {
 local options = {
 	server = "https://sponsor.ajay.app/api/skipSegments",
 
-	-- Categories to fetch and skip
 	categories = "sponsor",
 
-	-- Set this to "true" to use sha256HashPrefix instead of videoID
 	hash = ""
 }
 
@@ -44,11 +37,7 @@ function skip_ads(name,pos)
 		for _, i in pairs(ranges) do
 			v = i.segment[2]
 			if i.segment[1] <= pos and v > pos then
-				--this message may sometimes be wrong
-				--it only seems to be a visual thing though
 				mp.osd_message(("[sponsorblock] skipping forward %ds"):format(math.floor(v-mp.get_property("time-pos"))))
-				--need to do the +0.01 otherwise mpv will start spamming skip sometimes
-				--example: https://www.youtube.com/watch?v=4ypMJzeNooo
 				mp.commandv("seek", v + 0.02, "absolute", "exact")
 				return
 			end

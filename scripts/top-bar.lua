@@ -1,38 +1,31 @@
--- top-bar.lua - Custom top progress bar with cache indicator for mpv
--- Renders an ASS overlay matching the styling of the bottom OSC seekbar.
-
 local assdraw = require 'mp.assdraw'
 local opt = require 'mp.options'
 local msg = require 'mp.msg'
 
 local user_opts = {
-    enable = true,              -- Enable or disable the top progress bar
+    enable = true,
 
-    -- Geometry
-    bar_height = 2.0,           -- Height as % of window height (matches osd-bar-h=2)
-    bar_width = 99.0,           -- Width as % of window width (matches osd-bar-w=99)
-    top_margin = 0.5,           -- Distance from top edge in %
+    bar_height = 2.0,
+    bar_width = 99.0,
+    top_margin = 0.5,
 
-    -- Cache Indicator
-    cache_style = "inverted",   -- "inverted" (cutout slit like OSC), "bar" (translucent fill), or "line"
-    cache_alpha = 160,          -- Opacity for "bar" style (0=opaque, 255=invisible)
-    show_cache_text = true,     -- Show "Cache: Xs" on the top right
-    cache_text_color = "27EAEA",-- BGR yellow matching osc.lua and sub-color (#eaea27)
+    cache_style = "inverted",
+    cache_alpha = 160,
+    show_cache_text = true,
+    cache_text_color = "27EAEA",
 
-    -- Behavior & Timing
-    duration = 2.0,             -- Seconds to stay visible after seek/pause (matches osd-duration=2000)
-    persistent = false,         -- If true, the bar stays permanently visible
-    show_on_pause = true,       -- Show bar briefly when playback is paused/unpaused
+    duration = 2.0,
+    persistent = false,
+    show_on_pause = true,
 
-    -- Typography & Colors (ASS hex format: BGR)
     font = "JetBrainsMono Nerd Font Mono",
     font_size = 28,
     bg_color = "1A1A1A",
-    border_color = "402632",    -- BGR for #DD322640
+    border_color = "402632",
     pos_color = "FFFFFF",
     cache_color = "FFFFFF",
     text_color = "FFFFFF",
-    show_status_text = true,    -- Show timecodes and percent below the bar
+    show_status_text = true,
 }
 
 opt.read_options(user_opts, "top_bar")
@@ -89,7 +82,6 @@ local function render()
 
     local progress_x = x1 + math.min(1, math.max(0, pos / duration)) * bar_w
 
-    -- 1. Outer background box & border
     ass:new_event()
     ass:pos(0, 0)
     ass:append(string.format("{\\blur0\\bord2\\3c&H%s&\\1c&H%s&\\1a&H40&}", user_opts.border_color, user_opts.bg_color))
@@ -97,7 +89,6 @@ local function render()
     ass:rect_cw(x1, y1, x2, y2)
     ass:draw_stop()
 
-    -- 2. Cache ranges
     if user_opts.cache_style == "bar" then
         for _, range in ipairs(seek_ranges) do
             local rx1 = math.max(x1, x1 + (range.start / duration) * bar_w)
@@ -127,7 +118,6 @@ local function render()
         end
     end
 
-    -- 3. Position progress fill (solid white)
     if progress_x > x1 then
         ass:new_event()
         ass:pos(0, 0)
@@ -135,7 +125,6 @@ local function render()
         ass:draw_start()
         ass:rect_cw(x1, y1 + 1, progress_x, y2 - 1)
 
-        -- Inverted style inside position fill
         if user_opts.cache_style == "inverted" then
             local mid_y = (y1 + y2) / 2
             for _, range in ipairs(seek_ranges) do
@@ -149,7 +138,6 @@ local function render()
         ass:draw_stop()
     end
 
-    -- Inverted style forward part (unfilled area)
     if user_opts.cache_style == "inverted" then
         local mid_y = (y1 + y2) / 2
         for _, range in ipairs(seek_ranges) do
@@ -166,7 +154,6 @@ local function render()
         end
     end
 
-    -- 4. Chapter marks
     local chapters = mp.get_property_native("chapter-list", {})
     if chapters and #chapters > 0 then
         for _, ch in ipairs(chapters) do
@@ -182,13 +169,12 @@ local function render()
         end
     end
 
-    -- 5. Text below the bar
     if user_opts.show_status_text then
         local text_y = y2 + 8
         local status_str = string.format("%s %s / %s (%.0f%%)", play_icon, format_time(pos), format_time(duration), percent)
         ass:new_event()
         ass:pos(x1, text_y)
-        ass:an(7) -- top-left
+        ass:an(7)
         ass:append(string.format("{\\fn%s\\fs%d\\blur1\\bord2\\3c&H%s&\\1c&H%s&}%s",
             user_opts.font, user_opts.font_size, user_opts.border_color, user_opts.text_color, status_str))
 
@@ -196,7 +182,7 @@ local function render()
             local cache_str = string.format("Cache: %.0fs", cache_duration)
             ass:new_event()
             ass:pos(x2, text_y)
-            ass:an(9) -- top-right
+            ass:an(9)
             ass:append(string.format("{\\fn%s\\fs%d\\blur1\\bord2\\3c&H%s&\\1c&H%s&}%s",
                 user_opts.font, math.floor(user_opts.font_size * 0.9), user_opts.border_color, user_opts.cache_text_color, cache_str))
         end
@@ -224,7 +210,6 @@ local function show_bar()
     end
 end
 
--- Event observers
 mp.register_event("seek", function()
     show_bar()
 end)
@@ -247,7 +232,6 @@ mp.observe_property("pause", "bool", function()
     end
 end)
 
--- Script bindings / commands
 local function toggle_topbar()
     user_opts.enable = not user_opts.enable
     if not user_opts.enable then

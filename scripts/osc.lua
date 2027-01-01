@@ -1,6 +1,5 @@
 mp.set_property("osc", "no")
 if mp.get_script_name() ~= "osc" then
-    -- reclaim osc script name after the builtin osc unloads
     local script_path = debug.getinfo(1, "S").source:match("^@?(.*[\\/]osc%.lua)$")
     if script_path then
         mp.add_timeout(0.05, function()
@@ -14,77 +13,63 @@ local msg = require 'mp.msg'
 local opt = require 'mp.options'
 local utils = require 'mp.utils'
 
---
--- Parameters
---
--- default user option values
--- do not touch, change them in osc.conf
 local user_opts = {
-    showwindowed = true,        -- show OSC when windowed?
-    showfullscreen = true,      -- show OSC when fullscreen?
-    idlescreen = true,          -- show mpv logo on idle
-    scalewindowed = 1,          -- scaling of the controller when windowed
-    scalefullscreen = 1,        -- scaling of the controller when fullscreen
-    scaleforcedwindow = 2,      -- scaling when rendered on a forced window
-    vidscale = true,            -- scale the controller with the video?
-    valign = 0.8,               -- vertical alignment, -1 (top) to 1 (bottom)
-    halign = 0,                 -- horizontal alignment, -1 (left) to 1 (right)
-    barmargin = 0,              -- vertical margin of top/bottombar
-    boxalpha = 200,              -- alpha of the background box,
-                                -- 0 (opaque) to 255 (fully transparent)
-    hidetimeout = 500,          -- duration in ms until the OSC hides if no
-                                -- mouse movement. enforced non-negative for the
-                                -- user, but internally negative is "always-on".
-    fadeduration = 0,         -- duration of fade out in ms, 0 = no fade
-    deadzonesize = 0.5,         -- size of deadzone
-    minmousemove = 0,           -- minimum amount of pixels the mouse has to
-                                -- move between ticks to make the OSC show up
-    iamaprogrammer = false,     -- use native mpv values and disable OSC
-                                -- internal track list management (and some
-                                -- functions that depend on it)
+    showwindowed = true,
+    showfullscreen = true,
+    idlescreen = true,
+    scalewindowed = 1,
+    scalefullscreen = 1,
+    scaleforcedwindow = 2,
+    vidscale = true,
+    valign = 0.8,
+    halign = 0,
+    barmargin = 0,
+    boxalpha = 200,
+    hidetimeout = 500,
+    fadeduration = 0,
+    deadzonesize = 0.5,
+    minmousemove = 0,
+    iamaprogrammer = false,
     layout = "bottombar",
-    seekbarstyle = "bar",       -- bar, diamond or knob
-    seekbarhandlesize = 0.6,    -- size ratio of the diamond and knob handle
-    seekrangestyle = "inverted",-- bar, line, slider, inverted or none
-    seekrangeseparate = true,   -- whether the seekranges overlay on the bar-style seekbar
-    seekrangealpha = 200,       -- transparency of seekranges
-    seekbarkeyframes = true,    -- use keyframes when dragging the seekbar
-    scrollcontrols = true,      -- allow scrolling when hovering certain OSC elements
-    title = "${media-title}",   -- string compatible with property-expansion
-                                -- to be shown as OSC title
-    tooltipborder = 1,          -- border of tooltip in bottom/topbar
-    timetotal = true,          -- display total time instead of remaining time?
-    remaining_playtime = true,  -- display the remaining time in playtime or video-time mode
-                                -- playtime takes speed into account, whereas video-time doesn't
-    timems = false,             -- display timecodes with milliseconds?
-    tcspace = 100,              -- timecode spacing (compensate font size estimation)
-    visibility = "auto",        -- only used at init to set visibility_mode(...)
-    visibility_on_pause = true, -- automatically set visibility=always when paused
-    show_on_seek = true,        -- show OSC when seeking or fast forwarding
-    seek_hidetimeout = 2000,    -- duration in ms for OSC to stay visible on seek
-    boxmaxchars = 80,           -- title crop threshold for box layout
-    boxvideo = false,           -- apply osc_param.video_margins to video
-    windowcontrols = "auto",    -- whether to show window controls
-    windowcontrols_alignment = "right", -- which side to show window controls on
-    greenandgrumpy = false,     -- disable santa hat
-    livemarkers = true,         -- update seekbar chapter markers on duration change
-    chapters_osd = true,        -- whether to show chapters OSD on next/prev
-    playlist_osd = true,        -- whether to show playlist OSD on next/prev
-    chapter_fmt = "Chapter: %s", -- chapter print format for seekbar-hover. "no" to disable
-    unicodeminus = false,       -- whether to use the Unicode minus sign character
+    seekbarstyle = "bar",
+    seekbarhandlesize = 0.6,
+    seekrangestyle = "inverted",
+    seekrangeseparate = true,
+    seekrangealpha = 200,
+    seekbarkeyframes = true,
+    scrollcontrols = true,
+    title = "${media-title}",
+    tooltipborder = 1,
+    timetotal = true,
+    remaining_playtime = true,
+    timems = false,
+    tcspace = 100,
+    visibility = "auto",
+    visibility_on_pause = true,
+    show_on_seek = true,
+    seek_hidetimeout = 2000,
+    boxmaxchars = 80,
+    boxvideo = false,
+    windowcontrols = "auto",
+    windowcontrols_alignment = "right",
+    greenandgrumpy = false,
+    livemarkers = true,
+    chapters_osd = true,
+    playlist_osd = true,
+    chapter_fmt = "Chapter: %s",
+    unicodeminus = false,
 }
 
--- read options from config and command-line
 opt.read_options(user_opts, "osc", function(list) update_options(list) end)
 
-local osc_param = { -- calculated by osc_init()
-    playresy = 0,                           -- canvas size Y
-    playresx = 0,                           -- canvas size X
+local osc_param = {
+    playresy = 0,
+    playresx = 0,
     display_aspect = 1,
     unscaled_y = 0,
     areas = {},
     video_margins = {
-        l = 0, r = 0, t = 0, b = 0,         -- left/right/top/bottom
+        l = 0, r = 0, t = 0, b = 0,
     },
 }
 
@@ -116,29 +101,28 @@ local function create_osd_overlay(...)
     return mp.create_osd_overlay(...)
 end
 
--- internal states, do not touch
 local state = {
-    showtime,                               -- time of last invocation (last mouse move)
-    pre_pause_visibility = nil,             -- stores visibility before pause
+    showtime,
+    pre_pause_visibility = nil,
     osc_visible = false,
-    anistart,                               -- time when the animation started
-    anitype,                                -- current type of animation
-    animation,                              -- current animation alpha
-    mouse_down_counter = 0,                 -- used for softrepeat
-    active_element = nil,                   -- nil = none, 0 = background, 1+ = see elements[]
-    active_event_source = nil,              -- the "button" that issued the current event
-    rightTC_trem = not user_opts.timetotal, -- if the right timecode should display total or remaining time
-    tc_ms = user_opts.timems,               -- Should the timecodes display their time with milliseconds
-    mp_screen_sizeX, mp_screen_sizeY,       -- last screen-resolution, to detect resolution changes to issue reINITs
-    initREQ = false,                        -- is a re-init request pending?
-    marginsREQ = false,                     -- is a margins update pending?
-    last_mouseX, last_mouseY,               -- last mouse position, to detect significant mouse movement
+    anistart,
+    anitype,
+    animation,
+    mouse_down_counter = 0,
+    active_element = nil,
+    active_event_source = nil,
+    rightTC_trem = not user_opts.timetotal,
+    tc_ms = user_opts.timems,
+    mp_screen_sizeX, mp_screen_sizeY,
+    initREQ = false,
+    marginsREQ = false,
+    last_mouseX, last_mouseY,
     mouse_in_window = false,
     message_text,
     message_hide_timer,
     fullscreen = false,
     tick_timer = nil,
-    tick_last_time = 0,                     -- when the last tick() was run
+    tick_last_time = 0,
     hide_timer = nil,
     cache_state = nil,
     idle = false,
@@ -151,7 +135,7 @@ local state = {
     border = true,
     maximized = false,
     osd = create_osd_overlay("ass-events"),
-    chapter_list = {},                      -- sorted by time
+    chapter_list = {},
 }
 
 local thumbfast = {
@@ -164,10 +148,6 @@ local window_control_box_width = 80
 local tick_delay = 0.03
 
 local is_december = os.date("*t").month == 12
-
---
--- Helperfunctions
---
 
 function kill_animation()
     state.anistart = nil
@@ -197,7 +177,6 @@ local margins_opts = {
     {"b", "video-margin-ratio-bottom"},
 }
 
--- scale factor for translating between real and virtual ASS coordinates
 function get_virt_scale_factor()
     local w, h = mp.get_osd_size()
     if w <= 0 or h <= 0 then
@@ -206,7 +185,6 @@ function get_virt_scale_factor()
     return osc_param.playresx / w, osc_param.playresy / h
 end
 
--- return mouse position in virtual ASS coordinates (playresx/y)
 function get_virt_mouse_pos()
     if state.mouse_in_window then
         local sx, sy = get_virt_scale_factor()
@@ -228,8 +206,6 @@ function scale_value(x0, x1, y0, y1, val)
     return (m * val) + b
 end
 
--- returns hitbox spanning coordinates (top left, bottom right corner)
--- according to alignment
 function get_hitbox_coords(x, y, an, w, h)
 
     local alignments = {
@@ -277,7 +253,6 @@ function limit_range(min, max, val)
     return val
 end
 
--- translate value into element coordinates
 function get_slider_ele_pos_for(element, val)
 
     local ele_pos = scale_value(
@@ -290,7 +265,6 @@ function get_slider_ele_pos_for(element, val)
         ele_pos)
 end
 
--- translates global (mouse) coordinates to value
 function get_slider_value_at(element, glob_pos)
 
     local val = scale_value(
@@ -303,7 +277,6 @@ function get_slider_value_at(element, glob_pos)
         val)
 end
 
--- get value at current mouse position
 function get_slider_value(element)
     return get_slider_value_at(element, get_virt_mouse_pos())
 end
@@ -315,21 +288,15 @@ function countone(val)
     return val
 end
 
--- align:  -1 .. +1
--- frame:  size of the containing area
--- obj:    size of the object that should be positioned inside the area
--- margin: min. distance from object to frame (as long as -1 <= align <= +1)
 function get_align(align, frame, obj, margin)
     return (frame / 2) + (((frame / 2) - margin - (obj / 2)) * align)
 end
 
--- multiplies two alpha values, formular can probably be improved
 function mult_alpha(alphaA, alphaB)
     return 255 - (((1-(alphaA/255)) * (1-(alphaB/255))) * 255)
 end
 
 function add_area(name, x1, y1, x2, y2)
-    -- create area if needed
     if (osc_param.areas[name] == nil) then
         osc_param.areas[name] = {}
     end
@@ -351,7 +318,7 @@ function ass_append_alpha(ass, alpha, modifier)
                ar[1], ar[2], ar[3], ar[4]))
 end
 
-local c = 0.551915024494 -- circle approximation
+local c = 0.551915024494
 
 function hexagon_cw(ass, x0, y0, x1, y1, r1, r2)
     if r2 == nil then
@@ -389,24 +356,24 @@ function round_rect_cw(ass, x0, y0, x1, y1, r1, r2)
     if r2 == nil then
         r2 = r1
     end
-    local c1 = c * r1 -- circle approximation
-    local c2 = c * r2 -- circle approximation
+    local c1 = c * r1
+    local c2 = c * r2
     ass:move_to(x0 + r1, y0)
-    ass:line_to(x1 - r2, y0) -- top line
+    ass:line_to(x1 - r2, y0)
     if r2 > 0 then
-        ass:bezier_curve(x1 - r2 + c2, y0, x1, y0 + r2 - c2, x1, y0 + r2) -- top right corner
+        ass:bezier_curve(x1 - r2 + c2, y0, x1, y0 + r2 - c2, x1, y0 + r2)
     end
-    ass:line_to(x1, y1 - r2) -- right line
+    ass:line_to(x1, y1 - r2)
     if r2 > 0 then
-        ass:bezier_curve(x1, y1 - r2 + c2, x1 - r2 + c2, y1, x1 - r2, y1) -- bottom right corner
+        ass:bezier_curve(x1, y1 - r2 + c2, x1 - r2 + c2, y1, x1 - r2, y1)
     end
-    ass:line_to(x0 + r1, y1) -- bottom line
+    ass:line_to(x0 + r1, y1)
     if r1 > 0 then
-        ass:bezier_curve(x0 + r1 - c1, y1, x0, y1 - r1 + c1, x0, y1 - r1) -- bottom left corner
+        ass:bezier_curve(x0 + r1 - c1, y1, x0, y1 - r1 + c1, x0, y1 - r1)
     end
-    ass:line_to(x0, y0 + r1) -- left line
+    ass:line_to(x0, y0 + r1)
     if r1 > 0 then
-        ass:bezier_curve(x0, y0 + r1 - c1, x0 + r1 - c1, y0, x0 + r1, y0) -- top left corner
+        ass:bezier_curve(x0, y0 + r1 - c1, x0 + r1 - c1, y0, x0 + r1, y0)
     end
 end
 
@@ -414,23 +381,23 @@ function round_rect_ccw(ass, x0, y0, x1, y1, r1, r2)
     if r2 == nil then
         r2 = r1
     end
-    local c1 = c * r1 -- circle approximation
-    local c2 = c * r2 -- circle approximation
+    local c1 = c * r1
+    local c2 = c * r2
     ass:move_to(x0 + r1, y0)
     if r1 > 0 then
-        ass:bezier_curve(x0 + r1 - c1, y0, x0, y0 + r1 - c1, x0, y0 + r1) -- top left corner
+        ass:bezier_curve(x0 + r1 - c1, y0, x0, y0 + r1 - c1, x0, y0 + r1)
     end
-    ass:line_to(x0, y1 - r1) -- left line
+    ass:line_to(x0, y1 - r1)
     if r1 > 0 then
-        ass:bezier_curve(x0, y1 - r1 + c1, x0 + r1 - c1, y1, x0 + r1, y1) -- bottom left corner
+        ass:bezier_curve(x0, y1 - r1 + c1, x0 + r1 - c1, y1, x0 + r1, y1)
     end
-    ass:line_to(x1 - r2, y1) -- bottom line
+    ass:line_to(x1 - r2, y1)
     if r2 > 0 then
-        ass:bezier_curve(x1 - r2 + c2, y1, x1, y1 - r2 + c2, x1, y1 - r2) -- bottom right corner
+        ass:bezier_curve(x1 - r2 + c2, y1, x1, y1 - r2 + c2, x1, y1 - r2)
     end
-    ass:line_to(x1, y0 + r2) -- right line
+    ass:line_to(x1, y0 + r2)
     if r2 > 0 then
-        ass:bezier_curve(x1, y0 + r2 - c2, x1 - r2 + c2, y0, x1 - r2, y0) -- top right corner
+        ass:bezier_curve(x1, y0 + r2 - c2, x1 - r2 + c2, y0, x1 - r2, y0)
     end
 end
 
@@ -450,21 +417,13 @@ function ass_draw_rr_h_ccw(ass, x0, y0, x1, y1, r1, hexagon, r2)
     end
 end
 
-
---
--- Tracklist Management
---
-
 local nicetypes = {video = "Video", audio = "Audio", sub = "Subtitle"}
 
--- updates the OSC internal playlists, should be run each time the track-layout changes
 function update_tracklist()
     local tracktable = mp.get_property_native("track-list", {})
 
-    -- by osc_id
     tracks_osc = {}
     tracks_osc.video, tracks_osc.audio, tracks_osc.sub = {}, {}, {}
-    -- by mpv_id
     tracks_mpv = {}
     tracks_mpv.video, tracks_mpv.audio, tracks_mpv.sub = {}, {}, {}
     for n = 1, #tracktable do
@@ -472,17 +431,14 @@ function update_tracklist()
             local type = tracktable[n].type
             local mpv_id = tonumber(tracktable[n].id)
 
-            -- by osc_id
             table.insert(tracks_osc[type], tracktable[n])
 
-            -- by mpv_id
             tracks_mpv[type][mpv_id] = tracktable[n]
             tracks_mpv[type][mpv_id].osc_id = #tracks_osc[type]
         end
     end
 end
 
--- return a nice list of tracks of the given type (video, audio, sub)
 function get_tracklist(type)
     local msg = "Available " .. nicetypes[type] .. " Tracks: "
     if not tracks_osc or #tracks_osc[type] == 0 then
@@ -502,8 +458,6 @@ function get_tracklist(type)
     return msg
 end
 
--- relatively change the track of given <type> by <next> tracks
-    --(+1 -> next, -1 -> previous)
 function set_track(type, next)
     local current_track_mpv, current_track_osc
     if (mp.get_property(type) == "no") then
@@ -532,7 +486,6 @@ function set_track(type, next)
     end
 end
 
--- get the currently selected track of <type>, OSC-style counted
 function get_track(type)
     local track = mp.get_property(type)
     if track ~= "no" and track ~= nil then
@@ -544,7 +497,6 @@ function get_track(type)
     return 0
 end
 
--- WindowControl helpers
 function window_controls_enabled()
     val = user_opts.windowcontrols
     if val == "auto" then
@@ -558,15 +510,10 @@ function window_controls_alignment()
     return user_opts.windowcontrols_alignment
 end
 
---
--- Element Management
---
-
 local elements = {}
 
 function prepare_elements()
 
-    -- remove elements without layout or invisible
     local elements2 = {}
     for n, element in pairs(elements) do
         if not (element.layout == nil) and (element.visible) then
@@ -581,19 +528,16 @@ function prepare_elements()
 
     table.sort(elements, elem_compare)
 
-
     for _,element in pairs(elements) do
 
         local elem_geo = element.layout.geometry
 
-        -- Calculate the hitbox
         local bX1, bY1, bX2, bY2 = get_hitbox_coords_geo(elem_geo)
         element.hitbox = {x1 = bX1, y1 = bY1, x2 = bX2, y2 = bY2}
 
         local style_ass = assdraw.ass_new()
 
-        -- prepare static elements
-        style_ass:append("{}") -- hack to troll new_event into inserting a \n
+        style_ass:append("{}")
         style_ass:new_event()
         style_ass:pos(elem_geo.x, elem_geo.y)
         style_ass:an(elem_geo.an)
@@ -603,24 +547,19 @@ function prepare_elements()
 
         local static_ass = assdraw.ass_new()
 
-
         if (element.type == "box") then
-            --draw box
             static_ass:draw_start()
             ass_draw_rr_h_cw(static_ass, 0, 0, elem_geo.w, elem_geo.h,
                              element.layout.box.radius, element.layout.box.hexagon)
             static_ass:draw_stop()
 
         elseif (element.type == "slider") then
-            --draw static slider parts
 
             local r1 = 0
             local r2 = 0
             local slider_lo = element.layout.slider
-            -- offset between element outline and drag-area
             local foV = slider_lo.border + slider_lo.gap
 
-            -- calculate positions of min and max points
             if (slider_lo.stype ~= "bar") then
                 r1 = elem_geo.h / 2
                 element.slider.min.ele_pos = elem_geo.h / 2
@@ -642,19 +581,14 @@ function prepare_elements()
             element.slider.max.glob_pos =
                 element.hitbox.x1 + element.slider.max.ele_pos
 
-            -- -- --
-
             static_ass:draw_start()
 
-            -- the box
             ass_draw_rr_h_cw(static_ass, 0, 0, elem_geo.w, elem_geo.h, r1, slider_lo.stype == "diamond")
 
-            -- the "hole"
             ass_draw_rr_h_ccw(static_ass, slider_lo.border, slider_lo.border,
                               elem_geo.w - slider_lo.border, elem_geo.h - slider_lo.border,
                               r2, slider_lo.stype == "diamond")
 
-            -- marker nibbles
             if not (element.slider.markerF == nil) and (slider_lo.gap > 0) then
                 local markers = element.slider.markerF()
                 for _,marker in pairs(markers) do
@@ -663,18 +597,16 @@ function prepare_elements()
 
                         local s = get_slider_ele_pos_for(element, marker)
 
-                        if (slider_lo.gap > 1) then -- draw triangles
+                        if (slider_lo.gap > 1) then
 
-                            local a = slider_lo.gap / 0.5 --0.866
+                            local a = slider_lo.gap / 0.5
 
-                            --top
                             if (slider_lo.nibbles_top) then
                                 static_ass:move_to(s - (a/2), slider_lo.border)
                                 static_ass:line_to(s + (a/2), slider_lo.border)
                                 static_ass:line_to(s, foV)
                             end
 
-                            --bottom
                             if (slider_lo.nibbles_bottom) then
                                 static_ass:move_to(s - (a/2),
                                     elem_geo.h - slider_lo.border)
@@ -684,15 +616,13 @@ function prepare_elements()
                                     elem_geo.h - slider_lo.border)
                             end
 
-                        else -- draw 2x1px nibbles
+                        else
 
-                            --top
                             if (slider_lo.nibbles_top) then
                                 static_ass:rect_cw(s - 1, slider_lo.border,
                                     s + 1, slider_lo.border + slider_lo.gap);
                             end
 
-                            --bottom
                             if (slider_lo.nibbles_bottom) then
                                 static_ass:rect_cw(s - 1,
                                     elem_geo.h -slider_lo.border -slider_lo.gap,
@@ -706,9 +636,6 @@ function prepare_elements()
 
         element.static_ass = static_ass
 
-
-        -- if the element is supposed to be disabled,
-        -- style it accordingly and kill the eventresponders
         if not (element.enabled) then
             element.layout.alpha[1] = 136
             element.eventresponder = nil
@@ -716,14 +643,8 @@ function prepare_elements()
     end
 end
 
-
---
--- Element Rendering
---
-
--- returns nil or a chapter element from the native property chapter-list
 function get_chapter(possec)
-    local cl = state.chapter_list  -- sorted, get latest before possec, if any
+    local cl = state.chapter_list
 
     for n=#cl,1,-1 do
         if possec >= cl[n].time then
@@ -734,15 +655,12 @@ end
 
 function render_elements(master_ass)
 
-    -- when the slider is dragged or hovered and we have a target chapter name
-    -- then we use it instead of the normal title. we calculate it before the
-    -- render iterations because the title may be rendered before the slider.
     state.forced_title = nil
     local se, ae = state.slider_element, elements[state.active_element]
     if user_opts.chapter_fmt ~= "no" and se and (ae == se or (not ae and mouse_hit(se))) then
         local dur = mp.get_property_number("duration", 0)
         if dur > 0 then
-            local possec = get_slider_value(se) * dur / 100 -- of mouse pos
+            local possec = get_slider_value(se) * dur / 100
             local ch = get_chapter(possec)
             if ch and ch.title and ch.title ~= "" then
                 state.forced_title = string.format(user_opts.chapter_fmt, ch.title)
@@ -759,13 +677,11 @@ function render_elements(master_ass)
 
         if element.eventresponder and (state.active_element == n) then
 
-            -- run render event functions
             if not (element.eventresponder.render == nil) then
                 element.eventresponder.render(element)
             end
 
             if mouse_hit(element) then
-                -- mouse down styling
                 if (element.styledown) then
                     style_ass:append(osc_styles.elementDown)
                 end
@@ -795,7 +711,6 @@ function render_elements(master_ass)
             local s_min = element.slider.min.value
             local s_max = element.slider.max.value
 
-            -- draw pos marker
             local foH, xp
             local pos = element.slider.posF()
             local foV = slider_lo.border + slider_lo.gap
@@ -825,7 +740,6 @@ function render_elements(master_ass)
                     elem_ass:rect_cw(foH, foV, xp, elem_geo.h - foV - h)
 
                     if seekRanges and not user_opts.seekrangeseparate and slider_lo.rtype ~= "inverted" then
-                        -- Punch holes for the seekRanges to be drawn later
                         for _,range in pairs(seekRanges) do
                             if range["start"] < pos then
                                 local pstart = get_slider_ele_pos_for(element, range["start"])
@@ -905,7 +819,6 @@ function render_elements(master_ass)
 
             elem_ass:draw_stop()
 
-            -- add tooltip
             if not (element.slider.tooltipF == nil) then
 
                 if mouse_hit(element) then
@@ -940,7 +853,6 @@ function render_elements(master_ass)
                         end
                     end
 
-                    -- tooltip label
                     elem_ass:new_event()
                     elem_ass:pos(tx, ty)
                     elem_ass:an(an)
@@ -948,7 +860,6 @@ function render_elements(master_ass)
                     ass_append_alpha(elem_ass, slider_lo.alpha, 0)
                     elem_ass:append(tooltiplabel)
 
-                    -- thumbnail
                     if not thumbfast.disabled and thumbfast.width ~= 0 and thumbfast.height ~= 0 then
                         local osd_w = mp.get_property_number("osd-width")
                         if osd_w then
@@ -993,14 +904,14 @@ function render_elements(master_ass)
 
             local buttontext
             if type(element.content) == "function" then
-                buttontext = element.content() -- function objects
+                buttontext = element.content()
             elseif not (element.content == nil) then
-                buttontext = element.content -- text objects
+                buttontext = element.content
             end
 
             local maxchars = element.layout.button.maxchars
             if not (maxchars == nil) and (#buttontext > maxchars) then
-                local max_ratio = 1.25  -- up to 25% more chars while shrinking
+                local max_ratio = 1.25
                 local limit = math.max(0, math.floor(maxchars * max_ratio) - 3)
                 if (#buttontext > limit) then
                     while (#buttontext > limit) do
@@ -1021,11 +932,6 @@ function render_elements(master_ass)
     end
 end
 
---
--- Message display
---
-
--- pos is 1 based
 function limited_list(prop, pos)
     local proplist = mp.get_property_native(prop, {})
     local count = #proplist
@@ -1093,18 +999,14 @@ end
 
 function show_message(text, duration)
 
-    --print("text: "..text.."   duration: " .. duration)
     if duration == nil then
         duration = tonumber(mp.get_property("options/osd-duration")) / 1000
     elseif not type(duration) == "number" then
         print("duration: " .. duration)
     end
 
-    -- cut the text short, otherwise the following functions
-    -- may slow down massively on huge input
     text = string.sub(text, 0, 4000)
 
-    -- replace actual linebreaks with ASS linebreaks
     text = string.gsub(text, "\n", "\\N")
 
     state.message_text = text
@@ -1134,7 +1036,6 @@ function render_message(ass)
 
         local style = "{\\bord" .. outline .. "\\fs" .. fontsize .. "}"
 
-
         ass:new_event()
         ass:append(style .. state.message_text)
     else
@@ -1142,15 +1043,10 @@ function render_message(ass)
     end
 end
 
---
--- Initialisation and Layout
---
-
 function new_element(name, type)
     elements[name] = {}
     elements[name].type = type
 
-    -- add default stuff
     elements[name].eventresponder = {}
     elements[name].visible = true
     elements[name].enabled = true
@@ -1162,16 +1058,13 @@ function new_element(name, type)
         elements[name].slider = {min = {value = 0}, max = {value = 100}}
     end
 
-
     return elements[name]
 end
 
 function add_layout(name)
     if not (elements[name] == nil) then
-        -- new layout
         elements[name].layout = {}
 
-        -- set layout defaults
         elements[name].layout.layer = 50
         elements[name].layout.alpha = {[1] = 0, [2] = 255, [3] = 255, [4] = 255}
 
@@ -1180,7 +1073,6 @@ function add_layout(name)
                 maxchars = nil,
             }
         elseif (elements[name].type == "slider") then
-            -- slider defaults
             elements[name].layout.slider = {
                 border = 1,
                 gap = 1,
@@ -1202,7 +1094,6 @@ function add_layout(name)
     end
 end
 
--- Window Controls
 function window_controls(topbar)
     local wc_geo = {
         x = 0,
@@ -1216,7 +1107,6 @@ function window_controls(topbar)
     local controlbox_w = window_control_box_width
     local titlebox_w = wc_geo.w - controlbox_w
 
-    -- Default alignment is "right"
     local controlbox_left = wc_geo.w - controlbox_w
     local titlebox_left = wc_geo.x
     local titlebox_right = wc_geo.w - controlbox_w
@@ -1233,7 +1123,6 @@ function window_controls(topbar)
 
     local lo
 
-    -- Background Bar
     new_element("wcbar", "box")
     lo = add_layout("wcbar")
     lo.geometry = wc_geo
@@ -1249,13 +1138,6 @@ function window_controls(topbar)
     local third_geo =
         {x = controlbox_left + 55, y = button_y, an = 4, w = 25, h = 25}
 
-    -- Window control buttons use symbols in the custom mpv osd font
-    -- because the official unicode codepoints are sufficiently
-    -- exotic that a system might lack an installed font with them,
-    -- and libass will complain that they are not present in the
-    -- default font, even if another font with them is available.
-
-    -- Close: 🗙
     ne = new_element("close", "button")
     ne.content = "\238\132\149"
     ne.eventresponder["mbtn_left_up"] =
@@ -1264,7 +1146,6 @@ function window_controls(topbar)
     lo.geometry = alignment == "left" and first_geo or third_geo
     lo.style = osc_styles.wcButtons
 
-    -- Minimize: 🗕
     ne = new_element("minimize", "button")
     ne.content = "\238\132\146"
     ne.eventresponder["mbtn_left_up"] =
@@ -1273,7 +1154,6 @@ function window_controls(topbar)
     lo.geometry = alignment == "left" and second_geo or first_geo
     lo.style = osc_styles.wcButtons
 
-    -- Maximize: 🗖 /🗗
     ne = new_element("maximize", "button")
     if state.maximized or state.fullscreen then
         ne.content = "\238\132\148"
@@ -1292,7 +1172,6 @@ function window_controls(topbar)
     lo.geometry = alignment == "left" and third_geo or second_geo
     lo.style = osc_styles.wcButtons
 
-    -- deadzone below window controls
     local sh_area_y0, sh_area_y1
     sh_area_y0 = user_opts.barmargin
     sh_area_y1 = wc_geo.y + get_align(1 - (2 * user_opts.deadzonesize),
@@ -1300,18 +1179,14 @@ function window_controls(topbar)
     add_area("showhide_wc", wc_geo.x, sh_area_y0, wc_geo.w, sh_area_y1)
 
     if topbar then
-        -- The title is already there as part of the top bar
         return
     else
-        -- Apply boxvideo margins to the control bar
         osc_param.video_margins.t = wc_geo.h / osc_param.playresy
     end
 
-    -- Window Title
     ne = new_element("wctitle", "button")
     ne.content = function ()
         local title = mp.command_native({"expand-text", user_opts.title})
-        -- escape ASS, and strip newlines and trailing slashes
         title = title:gsub("\\n", " "):gsub("\\$", ""):gsub("{","\\{")
         return not (title == "") and title or "mpv"
     end
@@ -1330,52 +1205,40 @@ function window_controls(topbar)
              titlebox_left, 0, titlebox_right, wc_geo.h)
 end
 
---
--- Layouts
---
-
 local layouts = {}
 
--- Classic box layout
 layouts["box"] = function ()
 
     local osc_geo = {
-        w = 550,    -- width
-        h = 138,    -- height
-        r = 10,     -- corner-radius
-        p = 15,     -- padding
+        w = 550,
+        h = 138,
+        r = 10,
+        p = 15,
     }
 
-    -- make sure the OSC actually fits into the video
     if (osc_param.playresx < (osc_geo.w + (2 * osc_geo.p))) then
         osc_param.playresy = (osc_geo.w+(2*osc_geo.p))/osc_param.display_aspect
         osc_param.playresx = osc_param.playresy * osc_param.display_aspect
     end
 
-    -- position of the controller according to video aspect and valignment
     local posX = math.floor(get_align(user_opts.halign, osc_param.playresx,
         osc_geo.w, 0))
     local posY = math.floor(get_align(user_opts.valign, osc_param.playresy,
         osc_geo.h, 0))
 
-    -- position offset for contents aligned at the borders of the box
     local pos_offsetX = (osc_geo.w - (2*osc_geo.p)) / 2
     local pos_offsetY = (osc_geo.h - (2*osc_geo.p)) / 2
 
-    osc_param.areas = {} -- delete areas
+    osc_param.areas = {}
 
-    -- area for active mouse input
     add_area("input", get_hitbox_coords(posX, posY, 5, osc_geo.w, osc_geo.h))
 
-    -- area for show/hide
     local sh_area_y0, sh_area_y1
     if user_opts.valign > 0 then
-        -- deadzone above OSC
         sh_area_y0 = get_align(-1 + (2*user_opts.deadzonesize),
             posY - (osc_geo.h / 2), 0, 0)
         sh_area_y1 = osc_param.playresy
     else
-        -- deadzone below OSC
         sh_area_y0 = 0
         sh_area_y1 = (posY + (osc_geo.h / 2)) +
             get_align(1 - (2*user_opts.deadzonesize),
@@ -1383,15 +1246,10 @@ layouts["box"] = function ()
     end
     add_area("showhide", 0, sh_area_y0, osc_param.playresx, sh_area_y1)
 
-    -- fetch values
     local osc_w, osc_h, osc_r, osc_p =
         osc_geo.w, osc_geo.h, osc_geo.r, osc_geo.p
 
     local lo
-
-    --
-    -- Background box
-    --
 
     new_element("bgbox", "box")
     lo = add_layout("bgbox")
@@ -1402,10 +1260,6 @@ layouts["box"] = function ()
     lo.alpha[1] = user_opts.boxalpha
     lo.alpha[3] = user_opts.boxalpha
     lo.box.radius = osc_r
-
-    --
-    -- Title row
-    --
 
     local titlerowY = posY - pos_offsetY - 10
 
@@ -1423,10 +1277,6 @@ layouts["box"] = function ()
     lo.geometry =
         {x = (posX + pos_offsetX), y = titlerowY, an = 9, w = 12, h = 12}
     lo.style = osc_styles.topButtons
-
-    --
-    -- Big buttons
-    --
 
     local bigbtnrowY = posY - pos_offsetY + 35
     local bigbtndist = 60
@@ -1477,10 +1327,6 @@ layouts["box"] = function ()
          y = bigbtnrowY, an = 4, w = 25, h = 25}
     lo.style = osc_styles.smallButtonsR
 
-    --
-    -- Seekbar
-    --
-
     lo = add_layout("seekbar")
     lo.geometry =
         {x = posX, y = posY+pos_offsetY-22, an = 2, w = pos_offsetX*2, h = 15}
@@ -1488,10 +1334,6 @@ layouts["box"] = function ()
     lo.slider.tooltip_style = osc_styles.vidtitle
     lo.slider.stype = user_opts["seekbarstyle"]
     lo.slider.rtype = user_opts["seekrangestyle"]
-
-    --
-    -- Timecodes + Cache
-    --
 
     local bottomrowY = posY + pos_offsetY - 5
 
@@ -1512,41 +1354,34 @@ layouts["box"] = function ()
 
 end
 
--- slim box layout
 layouts["slimbox"] = function ()
 
     local osc_geo = {
-        w = 660,    -- width
-        h = 70,     -- height
-        r = 10,     -- corner-radius
+        w = 660,
+        h = 70,
+        r = 10,
     }
 
-    -- make sure the OSC actually fits into the video
     if (osc_param.playresx < (osc_geo.w)) then
         osc_param.playresy = (osc_geo.w)/osc_param.display_aspect
         osc_param.playresx = osc_param.playresy * osc_param.display_aspect
     end
 
-    -- position of the controller according to video aspect and valignment
     local posX = math.floor(get_align(user_opts.halign, osc_param.playresx,
         osc_geo.w, 0))
     local posY = math.floor(get_align(user_opts.valign, osc_param.playresy,
         osc_geo.h, 0))
 
-    osc_param.areas = {} -- delete areas
+    osc_param.areas = {}
 
-    -- area for active mouse input
     add_area("input", get_hitbox_coords(posX, posY, 5, osc_geo.w, osc_geo.h))
 
-    -- area for show/hide
     local sh_area_y0, sh_area_y1
     if user_opts.valign > 0 then
-        -- deadzone above OSC
         sh_area_y0 = get_align(-1 + (2*user_opts.deadzonesize),
             posY - (osc_geo.h / 2), 0, 0)
         sh_area_y1 = osc_param.playresy
     else
-        -- deadzone below OSC
         sh_area_y0 = 0
         sh_area_y1 = (posY + (osc_geo.h / 2)) +
             get_align(1 - (2*user_opts.deadzonesize),
@@ -1558,13 +1393,11 @@ layouts["slimbox"] = function ()
 
     local tc_w, ele_h, inner_w = 100, 20, osc_geo.w - 100
 
-    -- styles
     local styles = {
         box = "{\\rDefault\\blur0\\bord1\\1c&H000000\\3c&HFFFFFF}",
         timecodes = "{\\1c&HFFFFFF\\3c&H000000\\fs20\\bord2\\blur1}",
         tooltip = "{\\1c&HFFFFFF\\3c&H000000\\fs12\\bord1\\blur0.5}",
     }
-
 
     new_element("bgbox", "box")
     lo = add_layout("bgbox")
@@ -1579,7 +1412,6 @@ layouts["slimbox"] = function ()
         lo.box.hexagon = user_opts["seekbarstyle"] == "diamond"
     end
 
-
     lo = add_layout("seekbar")
     lo.geometry =
         {x = posX, y = posY - 1, an = 2, w = inner_w, h = ele_h}
@@ -1590,10 +1422,6 @@ layouts["slimbox"] = function ()
     lo.slider.stype = user_opts["seekbarstyle"]
     lo.slider.rtype = user_opts["seekrangestyle"]
     lo.slider.adjust_tooltip = false
-
-    --
-    -- Timecodes
-    --
 
     lo = add_layout("tc_left")
     lo.geometry =
@@ -1609,15 +1437,12 @@ layouts["slimbox"] = function ()
     lo.style = styles.timecodes
     lo.alpha[3] = user_opts.boxalpha
 
-    -- Cache
-
     lo = add_layout("cache")
     lo.geometry =
         {x = posX, y = posY + 1,
         an = 8, w = tc_w, h = ele_h}
     lo.style = styles.timecodes
     lo.alpha[3] = user_opts.boxalpha
-
 
 end
 
@@ -1635,14 +1460,12 @@ function bar_layout(direction)
     local buttonW = 27
     local tcW = (state.tc_ms) and 170 or 110
     if user_opts.tcspace >= 50 and user_opts.tcspace <= 200 then
-        -- adjust our hardcoded font size estimation
         tcW = tcW * user_opts.tcspace / 100
     end
 
     local tsW = 90
     local minW = (buttonW + padX)*5 + (tcW + padX)*4 + (tsW + padX)*2
 
-    -- Special topbar handling when window controls are present
     local padwc_l
     local padwc_r
     if direction < 0 or not window_controls_enabled() then
@@ -1677,12 +1500,10 @@ function bar_layout(direction)
 
     local sh_area_y0, sh_area_y1
     if direction > 0 then
-        -- deadzone below OSC
         sh_area_y0 = user_opts.barmargin
         sh_area_y1 = osc_geo.y + get_align(1 - (2 * user_opts.deadzonesize),
                                            osc_param.playresy - osc_geo.y, 0, 0)
     else
-        -- deadzone above OSC
         sh_area_y0 = get_align(-1 + (2 * user_opts.deadzonesize), osc_geo.y, 0, 0)
         sh_area_y1 = osc_param.playresy - user_opts.barmargin
     end
@@ -1690,7 +1511,6 @@ function bar_layout(direction)
 
     local lo, geo
 
-    -- Background bar
     new_element("bgbox", "box")
     lo = add_layout("bgbox")
 
@@ -1699,8 +1519,6 @@ function bar_layout(direction)
     lo.style = osc_styles.box
     lo.alpha[1] = user_opts.boxalpha
 
-
-    -- Playlist prev/next
     geo = { x = osc_geo.x + padX, y = line1,
             an = 4, w = 18, h = 18 - padY }
     lo = add_layout("pl_prev")
@@ -1714,7 +1532,6 @@ function bar_layout(direction)
 
     local t_l = geo.x + geo.w + padX
 
-    -- Cache
     geo = { x = osc_geo.x + osc_geo.w - padX, y = geo.y,
             an = 6, w = 150, h = geo.h }
     lo = add_layout("cache")
@@ -1723,7 +1540,6 @@ function bar_layout(direction)
 
     local t_r = geo.x - geo.w - padX*2
 
-    -- Title
     geo = { x = t_l, y = geo.y, an = 4,
             w = t_r - t_l, h = geo.h }
     lo = add_layout("title")
@@ -1732,8 +1548,6 @@ function bar_layout(direction)
         osc_styles.vidtitleBar,
         geo.x, geo.y-geo.h, geo.w, geo.y+geo.h)
 
-
-    -- Playback control buttons
     geo = { x = osc_geo.x + padX + padwc_l, y = line2, an = 4,
             w = buttonW, h = 36 - padY*2}
     lo = add_layout("playpause")
@@ -1750,7 +1564,6 @@ function bar_layout(direction)
     lo.geometry = geo
     lo.style = osc_styles.smallButtonsBar
 
-    -- Left timecode
     geo = { x = geo.x + geo.w + padX + tcW, y = geo.y, an = 6,
             w = tcW, h = geo.h }
     lo = add_layout("tc_left")
@@ -1759,20 +1572,17 @@ function bar_layout(direction)
 
     local sb_l = geo.x + padX
 
-    -- Fullscreen button
     geo = { x = osc_geo.x + osc_geo.w - buttonW - padX - padwc_r, y = geo.y, an = 4,
             w = buttonW, h = geo.h }
     lo = add_layout("tog_fs")
     lo.geometry = geo
     lo.style = osc_styles.smallButtonsBar
 
-    -- Volume
     geo = { x = geo.x - geo.w - padX, y = geo.y, an = geo.an, w = geo.w, h = geo.h }
     lo = add_layout("volume")
     lo.geometry = geo
     lo.style = osc_styles.smallButtonsBar
 
-    -- Track selection buttons
     geo = { x = geo.x - tsW - padX, y = geo.y, an = geo.an, w = tsW, h = geo.h }
     lo = add_layout("cy_sub")
     lo.geometry = geo
@@ -1783,8 +1593,6 @@ function bar_layout(direction)
     lo.geometry = geo
     lo.style = osc_styles.smallButtonsBar
 
-
-    -- Right timecode
     geo = { x = geo.x - padX - tcW - 10, y = geo.y, an = geo.an,
             w = tcW, h = geo.h }
     lo = add_layout("tc_right")
@@ -1793,8 +1601,6 @@ function bar_layout(direction)
 
     local sb_r = geo.x - padX
 
-
-    -- Seekbar
     geo = { x = sb_l, y = geo.y, an = geo.an,
             w = math.max(0, sb_r - sb_l), h = geo.h }
     new_element("bgbar1", "box")
@@ -1835,7 +1641,6 @@ layouts["topbar"] = function()
     bar_layout(1)
 end
 
--- Validate string type user options
 function validate_user_opts()
     if layouts[user_opts.layout] == nil then
         msg.warn("Invalid setting \""..user_opts.layout.."\" for layout")
@@ -1889,18 +1694,16 @@ function update_options(list)
     request_init()
 end
 
-local UNICODE_MINUS = string.char(0xe2, 0x88, 0x92)  -- UTF-8 for U+2212 MINUS SIGN
+local UNICODE_MINUS = string.char(0xe2, 0x88, 0x92)
 
--- OSC INIT
 function osc_init()
     msg.debug("osc_init")
 
-    -- set canvas resolution according to display aspect and scaling setting
     local baseResY = 720
     local display_w, display_h, display_aspect = mp.get_osd_size()
     local scale = 1
 
-    if (mp.get_property("video") == "no") then -- dummy/forced window
+    if (mp.get_property("video") == "no") then
         scale = user_opts.scaleforcedwindow
     elseif state.fullscreen then
         scale = user_opts.scalefullscreen
@@ -1919,14 +1722,12 @@ function osc_init()
     end
     osc_param.playresx = osc_param.playresy * osc_param.display_aspect
 
-    -- stop seeking with the slider to prevent skipping files
     state.active_element = nil
 
     osc_param.video_margins = {l = 0, r = 0, t = 0, b = 0}
 
     elements = {}
 
-    -- some often needed stuff
     local pl_count = mp.get_property_number("playlist-count", 0)
     local have_pl = (pl_count > 1)
     local pl_pos = mp.get_property_number("playlist-pos", 0) + 1
@@ -1935,13 +1736,11 @@ function osc_init()
 
     local ne
 
-    -- title
     ne = new_element("title", "button")
 
     ne.content = function ()
         local title = state.forced_title or
                       mp.command_native({"expand-text", user_opts.title})
-        -- escape ASS, and strip newlines and trailing slashes
         title = title:gsub("\\n", " "):gsub("\\$", ""):gsub("{","\\{")
         return not (title == "") and title or "mpv"
     end
@@ -1958,9 +1757,6 @@ function osc_init()
     ne.eventresponder["mbtn_right_up"] =
         function () show_message(mp.get_property_osd("filename")) end
 
-    -- playlist buttons
-
-    -- prev
     ne = new_element("pl_prev", "button")
 
     ne.content = "\238\132\144"
@@ -1977,7 +1773,6 @@ function osc_init()
     ne.eventresponder["mbtn_right_up"] =
         function () show_message(get_playlist(), 3) end
 
-    --next
     ne = new_element("pl_next", "button")
 
     ne.content = "\238\132\129"
@@ -1994,10 +1789,6 @@ function osc_init()
     ne.eventresponder["mbtn_right_up"] =
         function () show_message(get_playlist(), 3) end
 
-
-    -- big buttons
-
-    --playpause
     ne = new_element("playpause", "button")
 
     ne.content = function ()
@@ -2010,7 +1801,6 @@ function osc_init()
     ne.eventresponder["mbtn_left_up"] =
         function () mp.commandv("cycle", "pause") end
 
-    --skipback
     ne = new_element("skipback", "button")
 
     ne.softrepeat = true
@@ -2022,7 +1812,6 @@ function osc_init()
     ne.eventresponder["mbtn_right_down"] =
         function () mp.commandv("seek", -30, "relative", "keyframes") end
 
-    --skipfrwd
     ne = new_element("skipfrwd", "button")
 
     ne.softrepeat = true
@@ -2034,7 +1823,6 @@ function osc_init()
     ne.eventresponder["mbtn_right_down"] =
         function () mp.commandv("seek", 60, "relative", "keyframes") end
 
-    --ch_prev
     ne = new_element("ch_prev", "button")
 
     ne.enabled = have_ch
@@ -2051,7 +1839,6 @@ function osc_init()
     ne.eventresponder["mbtn_right_up"] =
         function () show_message(get_chapterlist(), 3) end
 
-    --ch_next
     ne = new_element("ch_next", "button")
 
     ne.enabled = have_ch
@@ -2068,10 +1855,8 @@ function osc_init()
     ne.eventresponder["mbtn_right_up"] =
         function () show_message(get_chapterlist(), 3) end
 
-    --
     update_tracklist()
 
-    --cy_audio
     ne = new_element("cy_audio", "button")
 
     ne.enabled = (#tracks_osc.audio > 0)
@@ -2097,7 +1882,6 @@ function osc_init()
             function () set_track("audio", -1) end
     end
 
-    --cy_sub
     ne = new_element("cy_sub", "button")
 
     ne.enabled = (#tracks_osc.sub > 0)
@@ -2123,7 +1907,6 @@ function osc_init()
             function () set_track("sub", -1) end
     end
 
-    --tog_fs
     ne = new_element("tog_fs", "button")
     ne.content = function ()
         if (state.fullscreen) then
@@ -2135,11 +1918,10 @@ function osc_init()
     ne.eventresponder["mbtn_left_up"] =
         function () mp.commandv("cycle", "fullscreen") end
 
-    --seekbar
     ne = new_element("seekbar", "slider")
 
     ne.enabled = not (mp.get_property("percent-pos") == nil)
-    state.slider_element = ne.enabled and ne or nil  -- used for forced_title
+    state.slider_element = ne.enabled and ne or nil
     ne.slider.markerF = function ()
         local duration = mp.get_property_number("duration", nil)
         if not (duration == nil) then
@@ -2189,11 +1971,8 @@ function osc_init()
         end
         return nranges
     end
-    ne.eventresponder["mouse_move"] = --keyframe seeking when mouse is dragged
+    ne.eventresponder["mouse_move"] =
         function (element)
-            -- mouse move events may pile up during seeking and may still get
-            -- sent when the user is done seeking, so we need to throw away
-            -- identical seeks
             local seekto = get_slider_value(element)
             if (element.state.lastseek == nil) or
                 (not (element.state.lastseek == seekto)) then
@@ -2206,7 +1985,7 @@ function osc_init()
             end
 
         end
-    ne.eventresponder["mbtn_left_down"] = --exact seeks on single clicks
+    ne.eventresponder["mbtn_left_down"] =
         function (element) mp.commandv("seek", get_slider_value(element),
             "absolute-percent", "exact") end
     ne.eventresponder["reset"] =
@@ -2219,8 +1998,6 @@ function osc_init()
             function () mp.commandv("osd-auto", "seek", -10) end
     end
 
-
-    -- tc_left (current pos)
     ne = new_element("tc_left", "button")
 
     ne.content = function ()
@@ -2235,7 +2012,6 @@ function osc_init()
         request_init()
     end
 
-    -- tc_right (total/remaining time)
     ne = new_element("tc_right", "button")
 
     ne.visible = (mp.get_property_number("duration", 0) > 0)
@@ -2260,31 +2036,28 @@ function osc_init()
     ne.eventresponder["mbtn_left_up"] =
         function () state.rightTC_trem = not state.rightTC_trem end
 
-    -- cache
     ne = new_element("cache", "button")
 
     ne.content = function ()
         local cache_state = state.cache_state
         if not (cache_state and cache_state["seekable-ranges"] and
             #cache_state["seekable-ranges"] > 0) then
-            -- probably not a network stream
             return ""
         end
         local dmx_cache = cache_state and cache_state["cache-duration"]
-        local thresh = math.min(state.dmx_cache * 0.05, 5)  -- 5% or 5s
+        local thresh = math.min(state.dmx_cache * 0.05, 5)
         if dmx_cache and math.abs(dmx_cache - state.dmx_cache) >= thresh then
             state.dmx_cache = dmx_cache
         else
             dmx_cache = state.dmx_cache
         end
         local min = math.floor(dmx_cache / 60)
-        local sec = math.floor(dmx_cache % 60) -- don't round e.g. 59.9 to 60
+        local sec = math.floor(dmx_cache % 60)
         return "Cache: " .. (min > 0 and
             string.format("%sm%02.0fs", min, sec) or
             string.format("%3.0fs", sec))
     end
 
-    -- volume
     ne = new_element("volume", "button")
 
     ne.content = function()
@@ -2308,16 +2081,12 @@ function osc_init()
             function () mp.commandv("osd-auto", "add", "volume", -5) end
     end
 
-
-    -- load layout
     layouts[user_opts.layout]()
 
-    -- load window controls
     if window_controls_enabled() then
         window_controls(user_opts.layout == "topbar")
     end
 
-    --do something with the elements
     prepare_elements()
 
     update_margins()
@@ -2335,7 +2104,6 @@ end
 function update_margins()
     local margins = osc_param.video_margins
 
-    -- Don't use margins if it's visible only temporarily.
     if (not state.osc_visible) or (get_hidetimeout() >= 0) or
        (state.fullscreen and not user_opts.showfullscreen) or
        (not state.fullscreen and not user_opts.showwindowed)
@@ -2344,7 +2112,6 @@ function update_margins()
     end
 
     if user_opts.boxvideo then
-        -- check whether any margin option has a non-default value
         local margins_used = false
 
         if not state.using_video_margins then
@@ -2385,17 +2152,10 @@ function shutdown()
     end
 end
 
---
--- Other important stuff
---
-
-
 function show_osc()
-    -- show when disabled can happen (e.g. mouse_move) due to async/delayed unbinding
     if not state.enabled then return end
 
     msg.trace("show_osc")
-    --remember last time of invocation (mouse move)
     state.showtime = mp.get_time()
 
     osc_visible(true)
@@ -2420,8 +2180,6 @@ function hide_osc()
         mp.commandv("script-message-to", "thumbfast", "clear")
     end
     if not state.enabled then
-        -- typically hide happens at render() from tick(), but now tick() is
-        -- no-op and won't render again to remove the osc, so do that manually.
         state.osc_visible = false
         render_wipe()
     elseif (user_opts.fadeduration > 0) then
@@ -2466,9 +2224,6 @@ function cache_state(name, st)
     request_tick()
 end
 
--- Request that tick() is called (which typically re-renders the OSC).
--- The tick is then either executed immediately, or rate-limited if it was
--- called a small time ago.
 function request_tick()
     if state.tick_timer == nil then
         state.tick_timer = mp.add_timeout(0, tick)
@@ -2489,7 +2244,6 @@ function mouse_leave()
     if get_hidetimeout() >= 0 then
         hide_osc()
     end
-    -- reset mouse position
     state.last_mouseX, state.last_mouseY = nil, nil
     state.mouse_in_window = false
 end
@@ -2499,10 +2253,8 @@ function request_init()
     request_tick()
 end
 
--- Like request_init(), but also request an immediate update
 function request_init_resize()
     request_init()
-    -- ensure immediate update
     state.tick_timer:kill()
     state.tick_timer.timeout = 0
     state.tick_timer:resume()
@@ -2511,7 +2263,7 @@ end
 function render_wipe()
     msg.trace("render_wipe()")
     if state.osd then
-    state.osd.data = "" -- allows set_osd to immediately update on enable
+    state.osd.data = ""
     state.osd:remove()
     else
     set_osd(0, 0, "{}")
@@ -2524,7 +2276,6 @@ function render()
     local mouseX, mouseY = get_virt_mouse_pos()
     local now = mp.get_time()
 
-    -- check if display changed, if so request reinit
     if not (state.mp_screen_sizeX == current_screen_sizeX
         and state.mp_screen_sizeY == current_screen_sizeY) then
 
@@ -2534,19 +2285,12 @@ function render()
         state.mp_screen_sizeY = current_screen_sizeY
     end
 
-    -- init management
     if state.active_element then
-        -- mouse is held down on some element - keep ticking and ignore initReq
-        -- till it's released, or else the mouse-up (click) will misbehave or
-        -- get ignored. that's because osc_init() recreates the osc elements,
-        -- but mouse handling depends on the elements staying unmodified
-        -- between mouse-down and mouse-up (using the index active_element).
         request_tick()
     elseif state.initREQ then
         osc_init()
         state.initREQ = false
 
-        -- store initial mouse position
         if (state.last_mouseX == nil or state.last_mouseY == nil)
             and not (mouseX == nil or mouseY == nil) then
 
@@ -2554,8 +2298,6 @@ function render()
         end
     end
 
-
-    -- fade animation
     if not(state.anitype == nil) then
 
         if (state.anistart == nil) then
@@ -2564,12 +2306,12 @@ function render()
 
         if (now < state.anistart + (user_opts.fadeduration/1000)) then
 
-            if (state.anitype == "in") then --fade in
+            if (state.anitype == "in") then
                 osc_visible(true)
                 state.animation = scale_value(state.anistart,
                     (state.anistart + (user_opts.fadeduration/1000)),
                     255, 0, now)
-            elseif (state.anitype == "out") then --fade out
+            elseif (state.anitype == "out") then
                 state.animation = scale_value(state.anistart,
                     (state.anistart + (user_opts.fadeduration/1000)),
                     0, 255, now)
@@ -2585,7 +2327,6 @@ function render()
         kill_animation()
     end
 
-    --mouse show/hide area
     for k,cords in pairs(osc_param.areas["showhide"]) do
         set_virt_mouse_area(cords.x1, cords.y1, cords.x2, cords.y2, "thumbfast-osc-showhide")
     end
@@ -2598,11 +2339,10 @@ function render()
     end
     do_enable_keybindings()
 
-    --mouse input area
     local mouse_over_osc = false
 
     for _,cords in ipairs(osc_param.areas["input"]) do
-        if state.osc_visible then -- activate only when OSC is actually visible
+        if state.osc_visible then
             set_virt_mouse_area(cords.x1, cords.y1, cords.x2, cords.y2, "thumbfast-osc-input")
         end
         if state.osc_visible ~= state.input_enabled then
@@ -2621,7 +2361,7 @@ function render()
 
     if osc_param.areas["window-controls"] then
         for _,cords in ipairs(osc_param.areas["window-controls"]) do
-            if state.osc_visible then -- activate only when OSC is actually visible
+            if state.osc_visible then
                 set_virt_mouse_area(cords.x1, cords.y1, cords.x2, cords.y2, "thumbfast-osc-window-controls")
             end
             if state.osc_visible ~= state.windowcontrols_buttons then
@@ -2647,7 +2387,6 @@ function render()
         end
     end
 
-    -- autohide
     if not (state.showtime == nil) and (get_hidetimeout() >= 0) then
         local timeout = state.showtime + (get_hidetimeout()/1000) - now
         if timeout <= 0 then
@@ -2655,38 +2394,26 @@ function render()
                 hide_osc()
             end
         else
-            -- the timer is only used to recheck the state and to possibly run
-            -- the code above again
             if not state.hide_timer then
                 state.hide_timer = mp.add_timeout(0, tick)
             end
             state.hide_timer.timeout = timeout
-            -- re-arm
             state.hide_timer:kill()
             state.hide_timer:resume()
         end
     end
 
-
-    -- actual rendering
     local ass = assdraw.ass_new()
 
-    -- Messages
     render_message(ass)
 
-    -- actual OSC
     if state.osc_visible then
         render_elements(ass)
     end
 
-    -- submit
     set_osd(osc_param.playresy * osc_param.display_aspect,
             osc_param.playresy, ass.text, 1000)
 end
-
---
--- Eventhandling
---
 
 local function element_has_action(element, action)
     return element and element.eventresponder and
@@ -2710,7 +2437,6 @@ function process_event(source, what)
                     state.active_element = n
                     state.active_event_source = source
                 end
-                -- fire the down or press event if the element has one
                 if element_has_action(elements[n], action) then
                     elements[n].eventresponder[action](elements[n])
                 end
@@ -2724,14 +2450,12 @@ function process_event(source, what)
             local n = state.active_element
 
             if n == 0 then
-                --click on background (does not work)
             elseif element_has_action(elements[n], action) and
                 mouse_hit(elements[n]) then
 
                 elements[n].eventresponder[action](elements[n])
             end
 
-            --reset active element
             if element_has_action(elements[n], "reset") then
                 elements[n].eventresponder["reset"](elements[n])
             end
@@ -2761,37 +2485,25 @@ function process_event(source, what)
         end
     end
 
-    -- ensure rendering after any (mouse) event - icons could change etc
     request_tick()
 end
 
-
 local logo_lines = {
-    -- White border
     "{\\c&HE5E5E5&\\p6}m 895 10 b 401 10 0 410 0 905 0 1399 401 1800 895 1800 1390 1800 1790 1399 1790 905 1790 410 1390 10 895 10 {\\p0}",
-    -- Purple fill
     "{\\c&H682167&\\p6}m 925 42 b 463 42 87 418 87 880 87 1343 463 1718 925 1718 1388 1718 1763 1343 1763 880 1763 418 1388 42 925 42{\\p0}",
-    -- Darker fill
     "{\\c&H430142&\\p6}m 1605 828 b 1605 1175 1324 1456 977 1456 631 1456 349 1175 349 828 349 482 631 200 977 200 1324 200 1605 482 1605 828{\\p0}",
-    -- White fill
     "{\\c&HDDDBDD&\\p6}m 1296 910 b 1296 1131 1117 1310 897 1310 676 1310 497 1131 497 910 497 689 676 511 897 511 1117 511 1296 689 1296 910{\\p0}",
-    -- Triangle
     "{\\c&H691F69&\\p6}m 762 1113 l 762 708 b 881 776 1000 843 1119 911 1000 978 881 1046 762 1113{\\p0}",
 }
 
 local santa_hat_lines = {
-    -- Pompoms
     "{\\c&HC0C0C0&\\p6}m 500 -323 b 491 -322 481 -318 475 -311 465 -312 456 -319 446 -318 434 -314 427 -304 417 -297 410 -290 404 -282 395 -278 390 -274 387 -267 381 -265 377 -261 379 -254 384 -253 397 -244 409 -232 425 -228 437 -228 446 -218 457 -217 462 -216 466 -213 468 -209 471 -205 477 -203 482 -206 491 -211 499 -217 508 -222 532 -235 556 -249 576 -267 584 -272 584 -284 578 -290 569 -305 550 -312 533 -309 523 -310 515 -316 507 -321 505 -323 503 -323 500 -323{\\p0}",
     "{\\c&HE0E0E0&\\p6}m 315 -260 b 286 -258 259 -240 246 -215 235 -210 222 -215 211 -211 204 -188 177 -176 172 -151 170 -139 163 -128 154 -121 143 -103 141 -81 143 -60 139 -46 125 -34 129 -17 132 -1 134 16 142 30 145 56 161 80 181 96 196 114 210 133 231 144 266 153 303 138 328 115 373 79 401 28 423 -24 446 -73 465 -123 483 -174 487 -199 467 -225 442 -227 421 -232 402 -242 384 -254 364 -259 342 -250 322 -260 320 -260 317 -261 315 -260{\\p0}",
-    -- Main cap
     "{\\c&H0000F0&\\p6}m 1151 -523 b 1016 -516 891 -458 769 -406 693 -369 624 -319 561 -262 526 -252 465 -235 479 -187 502 -147 551 -135 588 -111 1115 165 1379 232 1909 761 1926 800 1952 834 1987 858 2020 883 2053 912 2065 952 2088 1000 2146 962 2139 919 2162 836 2156 747 2143 662 2131 615 2116 567 2122 517 2120 410 2090 306 2089 199 2092 147 2071 99 2034 64 1987 5 1928 -41 1869 -86 1777 -157 1712 -256 1629 -337 1578 -389 1521 -436 1461 -476 1407 -509 1343 -507 1284 -515 1240 -519 1195 -521 1151 -523{\\p0}",
-    -- Cap shadow
     "{\\c&H0000AA&\\p6}m 1657 248 b 1658 254 1659 261 1660 267 1669 276 1680 284 1689 293 1695 302 1700 311 1707 320 1716 325 1726 330 1735 335 1744 347 1752 360 1761 371 1753 352 1754 331 1753 311 1751 237 1751 163 1751 90 1752 64 1752 37 1767 14 1778 -3 1785 -24 1786 -45 1786 -60 1786 -77 1774 -87 1760 -96 1750 -78 1751 -65 1748 -37 1750 -8 1750 20 1734 78 1715 134 1699 192 1694 211 1689 231 1676 246 1671 251 1661 255 1657 248 m 1909 541 b 1914 542 1922 549 1917 539 1919 520 1921 502 1919 483 1918 458 1917 433 1915 407 1930 373 1942 338 1947 301 1952 270 1954 238 1951 207 1946 214 1947 229 1945 239 1939 278 1936 318 1924 356 1923 362 1913 382 1912 364 1906 301 1904 237 1891 175 1887 150 1892 126 1892 101 1892 68 1893 35 1888 2 1884 -9 1871 -20 1859 -14 1851 -6 1854 9 1854 20 1855 58 1864 95 1873 132 1883 179 1894 225 1899 273 1908 362 1910 451 1909 541{\\p0}",
-    -- Brim and tip pompom
     "{\\c&HF8F8F8&\\p6}m 626 -191 b 565 -155 486 -196 428 -151 387 -115 327 -101 304 -47 273 2 267 59 249 113 219 157 217 213 215 265 217 309 260 302 285 283 373 264 465 264 555 257 608 252 655 292 709 287 759 294 816 276 863 298 903 340 972 324 1012 367 1061 394 1125 382 1167 424 1213 462 1268 482 1322 506 1385 546 1427 610 1479 662 1510 690 1534 725 1566 752 1611 796 1664 830 1703 880 1740 918 1747 986 1805 1005 1863 991 1897 932 1916 880 1914 823 1945 777 1961 725 1979 673 1957 622 1938 575 1912 534 1862 515 1836 473 1790 417 1755 351 1697 305 1658 266 1633 216 1593 176 1574 138 1539 116 1497 110 1448 101 1402 77 1371 37 1346 -16 1295 15 1254 6 1211 -27 1170 -62 1121 -86 1072 -104 1027 -128 976 -133 914 -130 851 -137 794 -162 740 -181 679 -168 626 -191 m 2051 917 b 1971 932 1929 1017 1919 1091 1912 1149 1923 1214 1970 1254 2000 1279 2027 1314 2066 1325 2139 1338 2212 1295 2254 1238 2281 1203 2287 1158 2282 1116 2292 1061 2273 1006 2229 970 2206 941 2167 938 2138 918{\\p0}",
 }
 
--- called by mpv on every frame
 function tick()
     if state.marginsREQ == true then
         update_margins()
@@ -2802,7 +2514,6 @@ function tick()
 
     if (state.idle) then
 
-        -- render idle message
         msg.trace("idle message")
         local _, _, display_aspect = mp.get_osd_size()
         if display_aspect == 0 then
@@ -2810,12 +2521,10 @@ function tick()
         end
         local display_h = 360
         local display_w = display_h * display_aspect
-        -- logo is rendered at 2^(6-1) = 32 times resolution with size 1800x1800
         local icon_x, icon_y = (display_w - 1800 / 32) / 2, 140
         local line_prefix = ("{\\rDefault\\an7\\1a&H00&\\bord0\\shad0\\pos(%f,%f)}"):format(icon_x, icon_y)
 
         local ass = assdraw.ass_new()
-        -- mpv logo
         if user_opts.idlescreen then
             for i, line in ipairs(logo_lines) do
                 ass:new_event()
@@ -2823,7 +2532,6 @@ function tick()
             end
         end
 
-        -- Santa hat
         if is_december and user_opts.idlescreen and not user_opts.greenandgrumpy then
             for i, line in ipairs(santa_hat_lines) do
                 ass:new_event()
@@ -2845,27 +2553,21 @@ function tick()
             state.showhide_enabled = false
         end
 
-
     elseif (state.fullscreen and user_opts.showfullscreen)
         or (not state.fullscreen and user_opts.showwindowed) then
 
-        -- render the OSC
         render()
     else
-        -- Flush OSD
         render_wipe()
     end
 
     state.tick_last_time = mp.get_time()
 
     if state.anitype ~= nil then
-        -- state.anistart can be nil - animation should now start, or it can
-        -- be a timestamp when it started. state.idle has no animation.
         if not state.idle and
            (not state.anistart or
             mp.get_time() < 1 + state.anistart + user_opts.fadeduration/1000)
         then
-            -- animating or starting, or still within 1s past the deadline
             request_tick()
         else
             kill_animation()
@@ -2888,7 +2590,7 @@ function enable_osc(enable)
     if enable then
         do_enable_keybindings()
     else
-        hide_osc() -- acts immediately when state.enabled == false
+        hide_osc()
         if state.showhide_enabled then
             mp.disable_key_bindings("thumbfast-osc-showhide")
             mp.disable_key_bindings("thumbfast-osc-showhide_wc")
@@ -2897,17 +2599,13 @@ function enable_osc(enable)
     end
 end
 
--- duration is observed for the sole purpose of updating chapter markers
--- positions. live streams with chapters are very rare, and the update is also
--- expensive (with request_init), so it's only observed when we have chapters
--- and the user didn't disable the livemarkers option (update_duration_watch).
 function on_duration() request_init() end
 
 local duration_watched = false
 function update_duration_watch()
     local want_watch = user_opts.livemarkers and
                        (mp.get_property_number("chapters", 0) or 0) > 0 and
-                       true or false  -- ensure it's a boolean
+                       true or false
 
     if (want_watch ~= duration_watched) then
         if want_watch then
@@ -2927,7 +2625,7 @@ mp.register_event("start-file", request_init)
 mp.observe_property("track-list", nil, request_init)
 mp.observe_property("playlist", nil, request_init)
 mp.observe_property("chapter-list", "native", function(_, list)
-    list = list or {}  -- safety, shouldn't return nil
+    list = list or {}
     table.sort(list, function(a, b) return a.time < b.time end)
     state.chapter_list = list
     update_duration_watch()
@@ -2991,12 +2689,9 @@ mp.observe_property("playback-time", "number", function(name, val)
     request_tick()
 end)
 mp.observe_property("osd-dimensions", "native", function(name, val)
-    -- (we could use the value instead of re-querying it all the time, but then
-    --  we might have to worry about property update ordering)
     request_init_resize()
 end)
 
--- mouse show/hide bindings
 mp.set_key_bindings({
     {"mouse_move",              function(e) process_event("mouse_move", nil) end},
     {"mouse_leave",             mouse_leave},
@@ -3007,7 +2702,6 @@ mp.set_key_bindings({
 }, "thumbfast-osc-showhide_wc", "force")
 do_enable_keybindings()
 
---mouse input bindings
 mp.set_key_bindings({
     {"mbtn_left",           function(e) process_event("mbtn_left", "up") end,
                             function(e) process_event("mbtn_left", "down")  end},
@@ -3015,7 +2709,6 @@ mp.set_key_bindings({
                             function(e) process_event("shift+mbtn_left", "down")  end},
     {"mbtn_right",          function(e) process_event("mbtn_right", "up") end,
                             function(e) process_event("mbtn_right", "down")  end},
-    -- alias to shift_mbtn_left for single-handed mouse use
     {"mbtn_mid",            function(e) process_event("shift+mbtn_left", "up") end,
                             function(e) process_event("shift+mbtn_left", "down")  end},
     {"wheel_up",            function(e) process_event("wheel_up", "press") end},
@@ -3034,7 +2727,7 @@ mp.enable_key_bindings("thumbfast-osc-window-controls")
 
 function get_hidetimeout()
     if user_opts.visibility == "always" then
-        return -1 -- disable autohide
+        return -1
     end
     return user_opts.hidetimeout
 end
@@ -3049,8 +2742,6 @@ function always_on(val)
     end
 end
 
--- mode can be auto/always/never/cycle
--- the modes only affect internal variables and not stored on its own.
 function visibility_mode(mode, no_osd)
     if not no_osd then
         state.pre_pause_visibility = nil
@@ -3089,9 +2780,6 @@ function visibility_mode(mode, no_osd)
         mp.osd_message("OSC visibility: " .. mode)
     end
 
-    -- Reset the input state on a mode change. The input state will be
-    -- recalculated on the next render cycle, except in 'never' mode where it
-    -- will just stay disabled.
     mp.disable_key_bindings("thumbfast-osc-input")
     mp.disable_key_bindings("thumbfast-osc-window-controls")
     state.input_enabled = false

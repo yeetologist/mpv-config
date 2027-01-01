@@ -1,56 +1,29 @@
--- thumbfast.lua
---
--- High-performance on-the-fly thumbnailer
---
--- Built for easy integration in third-party UIs.
-
---[[
-This Source Code Form is subject to the terms of the Mozilla Public
-License, v. 2.0. If a copy of the MPL was not distributed with this
-file, You can obtain one at https://mozilla.org/MPL/2.0/.
-]]
-
 local options = {
-    -- Socket path (leave empty for auto)
     socket = "",
 
-    -- Thumbnail path (leave empty for auto)
     thumbnail = "",
 
-    -- Maximum thumbnail generation size in pixels (scaled down to fit)
-    -- Values are scaled when hidpi is enabled
     max_height = 100,
     max_width = 100,
 
-    -- Scale factor for thumbnail display size (requires mpv 0.38+)
-    -- Note that this is lower quality than increasing max_height and max_width
     scale_factor = 2,
 
-    -- Apply tone-mapping, no to disable
     tone_mapping = "auto",
 
-    -- Overlay id
     overlay_id = 42,
 
-    -- Spawn thumbnailer on file load for faster initial thumbnails
     spawn_first = true,
 
-    -- Close thumbnailer process after an inactivity period in seconds, 0 to disable
     quit_after_inactivity = 0,
 
-    -- Enable on network playback
     network = false,
 
-    -- Enable on audio playback
     audio = false,
 
-    -- Enable hardware decoding
     hwdec = true,
 
-    -- Windows only: use native Windows API to write to pipe (requires LuaJIT)
     direct_io = true,
 
-    -- Custom path to the mpv executable
     mpv_path = "mpv"
 }
 
@@ -67,7 +40,6 @@ function subprocess(args, async, callback)
     callback = callback or function() end
 
     if not pre_0_30_0 then
-        -- FIXME: figure out which exact env var needs to be stripped. (PR: #144, Issue: #106 and #139)
         local env = os_name == "darwin" and "PATH="..os.getenv("PATH") or nil
         if async then
             return mp.command_native_async({name = "subprocess", playback_only = true, args = args, env = env}, callback)
@@ -93,7 +65,6 @@ if options.direct_io then
             bit = require("bit"),
             socket_wc = "",
 
-            -- WinAPI constants
             CP_UTF8 = 65001,
             GENERIC_WRITE = 0x40000000,
             OPEN_EXISTING = 3,
@@ -103,10 +74,8 @@ if options.direct_io then
 
             INVALID_HANDLE_VALUE = ffi.cast("void*", -1),
 
-            -- don't care about how many bytes WriteFile wrote, so allocate something to store the result once
             _lpNumberOfBytesWritten = ffi.new("unsigned long[1]"),
         }
-        -- cache flags used in run() to avoid bor() call
         winapi._createfile_pipe_flags = winapi.bit.bor(winapi.FILE_FLAG_WRITE_THROUGH, winapi.FILE_FLAG_NO_BUFFERING)
 
         ffi.cdef[[
@@ -201,7 +170,6 @@ local function get_os()
         raw_os_name = jit.os
     else
         if package.config:sub(1,1) == "\\" then
-            -- Windows
             local env_OS = os.getenv("OS")
             if env_OS then
                 raw_os_name = env_OS
@@ -228,7 +196,6 @@ local function get_os()
         ["sunos"]   = "darwin"
     }
 
-    -- Default to linux
     local str_os_name = "linux"
 
     for pattern, name in pairs(os_patterns) do
@@ -287,7 +254,6 @@ if mpv_path == "mpv" and os_name == "windows" then
 end
 
 if mpv_path == "mpv" and os_name == "darwin" and unique then
-    -- TODO: look into ~~osxbundle/
     mpv_path = string.gsub(subprocess({"ps", "-o", "comm=", "-p", tostring(unique)}).stdout, "[\n\r]", "")
     if mpv_path ~= "mpv" then
         mpv_path = string.gsub(mpv_path, "/mpv%-bundle$", "/mpv")
@@ -524,13 +490,13 @@ local function spawn(time)
                 spawn_waiting = false
                 options.tone_mapping = "no"
                 mp.msg.error("mpv subprocess create failed")
-                if not spawn_working then -- notify users of required configuration
+                if not spawn_working then
                     if options.mpv_path == "mpv" then
                         if properties["current-vo"] == "libmpv" then
-                            if options.mpv_path == mpv_path then -- attempt to locate ImPlay
+                            if options.mpv_path == mpv_path then
                                 mpv_path = "ImPlay"
                                 spawn(time)
-                            else -- ImPlay not in path
+                            else
                                 if os_name ~= "darwin" then
                                     force_disabled = true
                                     info(real_w or effective_w, real_h or effective_h)
@@ -547,7 +513,6 @@ local function spawn(time)
                         end
                     else
                         mp.commandv("show-text", "thumbfast: ERROR! cannot create mpv subprocess", 5000)
-                        -- found ImPlay but not defined in config
                         mp.commandv("script-message-to", "implay", "show-message", "thumbfast", "Set mpv_path=PATH_TO_ImPlay in thumbfast config:\n" .. string.gsub(mp.command_native({"expand-path", "~~/script-opts/thumbfast.conf"}), "[/\\]", path_separator).."\nand restart ImPlay")
                     end
                 end
@@ -627,7 +592,7 @@ local function real_res(req_w, req_h, filesize)
     if diff == 0 then
         return req_w, req_h
     else
-        local threshold = 5 -- throw out results that change too much
+        local threshold = 5
         local long_side, short_side = req_w, req_h
         if req_h > req_w then
             long_side, short_side = req_h, req_w
@@ -648,7 +613,6 @@ local function move_file(from, to)
     if os_name == "windows" then
         os.remove(to)
     end
-    -- move the file because it can get overwritten while overlay-add is reading it, and crash the player
     os.rename(from, to)
 end
 
@@ -687,17 +651,13 @@ local function request_seek()
 end
 
 local function check_new_thumb()
-    -- the slave might start writing to the file after checking existance and
-    -- validity but before actually moving the file, so move to a temporary
-    -- location before validity check to make sure everything stays consistant
-    -- and valid thumbnails don't get overwritten by invalid ones
     local tmp = options.thumbnail..".tmp"
     move_file(options.thumbnail, tmp)
     local finfo = mp.utils.file_info(tmp)
     if not finfo then return false end
     spawn_waiting = false
     local w, h = real_res(effective_w, effective_h, finfo.size)
-    if w then -- only accept valid thumbnails
+    if w then
         move_file(tmp, options.thumbnail..".bgra")
 
         real_w, real_h = w, h
@@ -817,7 +777,6 @@ local function watch_changes()
 
     if spawned then
         if resized then
-            -- mpv doesn't allow us to change output size
             local seek_time = last_seek_time
             run("quit")
             clear()
@@ -863,7 +822,6 @@ local function update_property_dirty(name, value)
 end
 
 local function update_tracklist(name, value)
-    -- current-tracks shim
     for _, track in ipairs(value) do
         if track.type == "video" and track.selected then
             properties["current-tracks/video"] = track

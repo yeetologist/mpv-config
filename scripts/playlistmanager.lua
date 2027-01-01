@@ -1,20 +1,11 @@
 local settings = {
 
-  -- #### FUNCTIONALITY SETTINGS
-
-  --navigation keybindings force override only while playlist is visible
-  --if "no" then you can display the playlist by any of the navigation keys
   dynamic_binds = true,
 
-  -- to bind multiple keys separate them by a space
-
-  -- main key to show playlist
   key_showplaylist = "",
 
-  -- display playlist while key is held down
   key_peek_at_playlist = "",
 
-  -- dynamic keys
   key_moveup = "UP",
   key_movedown = "DOWN",
   key_movepageup = "PGUP",
@@ -24,24 +15,15 @@ local settings = {
   key_selectfile = "RIGHT LEFT",
   key_unselectfile = "",
   key_playfile = "ENTER",
-  -- open the entry under the cursor in a new, separate mpv window
   key_opennewinstance = "CTRL+ENTER",
   key_removefile = "BS",
   key_closeplaylist = "ESC SHIFT+ENTER",
 
-  -- extra functionality keys
   key_sortplaylist = "",
   key_shuffleplaylist = "",
   key_reverseplaylist = "",
   key_loadfiles = "",
   key_saveplaylist = "",
-
-  --replaces matches on filenames based on extension, put as empty string to not replace anything
-  --replace rules are executed in provided order
-  --replace rule key is the pattern and value is the replace value
-  --uses :gsub('pattern', 'replace'), read more http://lua-users.org/wiki/StringLibraryTutorial
-  --'all' will match any extension or protocol if it has one
-  --uses json and parses it into a lua table to be able to support .conf file
 
   filename_replace = [[
     [
@@ -54,34 +36,6 @@ local settings = {
     ]
   ]],
 
---[=====[ START OF SAMPLE REPLACE - Remove this line to use it
-  --Sample replace: replaces underscore to space on all files
-  --for mp4 and webm; remove extension, remove brackets and surrounding whitespace, change dot between alphanumeric to space
-  filename_replace = [[
-    [
-      {
-        "ext": { "all": true},
-        "rules": [
-          { "_" : " " }
-        ]
-      },{
-        "ext": { "mp4": true, "mkv": true },
-        "rules": [
-          { "^(.+)%..+$": "%1" },
-          { "%s*[%[%(].-[%]%)]%s*": "" },
-          { "(%w)%.(%w)": "%1 %2" }
-        ]
-      },{
-        "protocol": { "http": true, "https": true },
-        "rules": [
-          { "^%a+://w*%.?": "" }
-        ]
-      }
-    ]
-  ]],
---END OF SAMPLE REPLACE ]=====]
-
-  --json array of filetypes to search from directory
   loadfiles_filetypes = [[
     [
       "jpg", "jpeg", "png", "tif", "tiff", "gif", "webp", "svg", "bmp",
@@ -90,121 +44,67 @@ local settings = {
     ]
   ]],
 
-  --loadfiles at startup if 1 or more items in playlist
   loadfiles_on_start = false,
-  -- loadfiles from working directory on idle startup
   loadfiles_on_idle_start = false,
-  --always put loaded files after currently playing file
   loadfiles_always_append = false,
 
-  --sort playlist when files are added to playlist
   sortplaylist_on_file_add = false,
 
-  --default sorting method, must be one of: "name-asc", "name-desc", "date-asc", "date-desc", "size-asc", "size-desc".
   default_sort = "name-asc",
 
-  --"linux | windows | auto"
   system = "auto",
 
-  --Use ~ for home directory. Leave as empty to use mpv/playlists
   playlist_savepath = "",
 
-  -- constant filename to save playlist as. Note that it will override existing playlist. Leave empty for generated name.
   playlist_save_filename = "",
 
-  --save playlist automatically after current file was unloaded
   save_playlist_on_file_end = false,
 
-
-  --show playlist or filename every time a new file is loaded
-  --2 shows playlist, 1 shows current file(filename strip applied) as osd text, 0 shows nothing
-  --instead of using this you can also call script-message playlistmanager show playlist/filename
-  --ex. KEY playlist-next ; script-message playlistmanager show playlist
   show_playlist_on_fileload = 0,
 
-  --sync cursor when file is loaded from outside reasons(file-ending, playlist-next shortcut etc.)
-  --has the sideeffect of moving cursor if file happens to change when navigating
-  --good side is cursor always following current file when going back and forth files with playlist-next/prev
   sync_cursor_on_load = true,
 
-  --allow the playlist cursor to loop from end to start and vice versa
   loop_cursor = true,
 
-  --youtube-dl executable for title resolving if enabled, probably "youtube-dl" or "yt-dlp", can be absolute path
   youtube_dl_executable = "youtube-dl",
 
-  -- allow playlistmanager to write watch later config when navigating between files
   allow_write_watch_later_config = true,
 
-  -- reset cursor navigation when closing or opening playlist
   reset_cursor_on_close = true,
   reset_cursor_on_open = true,
 
-  --####  VISUAL SETTINGS
-
-  --prefer to display titles for following files: "all", "url", "none". Sorting still uses filename.
   prefer_titles = "url",
 
-  --call youtube-dl to resolve the titles of urls in the playlist
   resolve_url_titles = false,
 
-  --call ffprobe to resolve the titles of local files in the playlist (if they exist in the metadata)
   resolve_local_titles = false,
 
-  -- timeout in seconds for url title resolving
   resolve_title_timeout = 15,
 
-  -- how many url titles can be resolved at a time. Higher number might lead to stutters.
   concurrent_title_resolve_limit = 10,
 
-  --osd timeout on inactivity in seconds, use 0 for no timeout
   playlist_display_timeout = 0,
 
-  -- when peeking at playlist, show playlist at the very least for display timeout
   peek_respect_display_timeout = false,
 
-  -- the maximum amount of lines playlist will render. Optimal value depends on font/video size etc.
   showamount = 9,
 
-  --font size scales by window, if false requires larger font and padding sizes
   scale_playlist_by_window=true,
-  --playlist ass style overrides inside curly brackets, \keyvalue is one field, extra \ for escape in lua
-  --example {\\fnUbuntu\\fs10\\b0\\bord1} equals: font=Ubuntu, size=10, bold=no, border=1
-  --read http://docs.aegisub.org/3.2/ASS_Tags/ for reference of tags
-  --undeclared tags will use default osd settings
-  --these styles will be used for the whole playlist
   style_ass_tags = "{}",
-  --paddings from top left corner
   text_padding_x = 10,
   text_padding_y = 30,
   
-  --screen dim when menu is open 0.0 - 1.0 (0 is no dim, 1 is black)
   curtain_opacity=0,
 
-  --set title of window with stripped name
   set_title_stripped = false,
   title_prefix = "",
   title_suffix = " - mpv",
 
-  --slice long filenames, and how many chars to show
   slice_longfilenames = false,
   slice_longfilenames_amount = 70,
 
-  --Playlist header template
-  --%mediatitle or %filename = title or name of playing file
-  --%pos = position of playing file
-  --%cursor = position of navigation
-  --%plen = playlist length
-  --%N = newline
   playlist_header = "[%cursor/%plen]",
 
-  --Playlist file templates
-  --%pos = position of file with leading zeros
-  --%name = title or name of file
-  --%N = newline
-  --you can also use the ass tags mentioned above. For example:
-  --  selected_file="{\\c&HFF00FF&}➔ %name"   | to add a color for selected file. However, if you
-  --  use ass tags you need to reset them for every line (see https://github.com/jonniek/mpv-playlistmanager/issues/20)
   normal_file = "○ %name",
   hovered_file = "● %name",
   selected_file = "➔ %name",
@@ -212,12 +112,9 @@ local settings = {
   playing_hovered_file = "▶ %name",
   playing_selected_file = "➤ %name",
 
-
-  -- what to show when playlist is truncated
   playlist_sliced_prefix = "...",
   playlist_sliced_suffix = "...",
 
-  --output visual feedback to OSD for tasks
   display_osd_feedback = true,
 }
 local opts = require("mp.options")
@@ -227,8 +124,6 @@ local utils = require("mp.utils")
 local msg = require("mp.msg")
 local assdraw = require("mp.assdraw")
 
-
---check os
 if settings.system=="auto" then
   local o = {}
   if mp.get_property_native('options/vo-mmcss-profile', o) ~= o then
@@ -238,7 +133,6 @@ if settings.system=="auto" then
   end
 end
 
---global variables
 local playlist_visible = false
 local strippedname = nil
 local path = nil
@@ -247,9 +141,7 @@ local filename = nil
 local pos = 0
 local plen = 0
 local cursor = 0
---table for saved media titles for later if we prefer them
 local title_table = {}
--- table for urls and local file paths that we have requested to be resolved to titles
 local requested_titles = {}
 
 local filetype_lookup = {}
@@ -257,7 +149,6 @@ local filetype_lookup = {}
 function update_opts(changelog)
   msg.verbose('updating options')
 
-  --parse filename json
   if changelog.filename_replace then
     if(settings.filename_replace~="") then
       settings.filename_replace = utils.parse_json(settings.filename_replace)
@@ -266,12 +157,10 @@ function update_opts(changelog)
     end
   end
 
-  --parse loadfiles json
   if changelog.loadfiles_filetypes then
     settings.loadfiles_filetypes = utils.parse_json(settings.loadfiles_filetypes)
 
     filetype_lookup = {}
-    --create loadfiles set
     for _, ext in ipairs(settings.loadfiles_filetypes) do
       filetype_lookup[ext] = true
     end
@@ -362,7 +251,6 @@ function on_file_loaded()
 
   if settings.sync_cursor_on_load then
     cursor=pos
-    --refresh playlist if cursor moved
     if playlist_visible then draw_playlist() end
   end
 
@@ -381,7 +269,6 @@ function on_start_file()
   refresh_globals()
   filename = mp.get_property("filename")
   path = mp.get_property('path')
-  --if not a url then join path with working directory
   if not is_protocol(path) then
     path = utils.join_path(mp.get_property('working-directory'), path)
     directory = utils.split_path(path)
@@ -391,7 +278,6 @@ function on_start_file()
 
   if settings.loadfiles_on_start and plen == 1 then
     local ext = filename:match("%.([^%.]+)$")
-    -- a directory or playlist has been loaded, let's not do anything as mpv will expand it into files
     if ext and filetype_lookup[ext:lower()] then
       msg.info("Loading files from playing files directory")
       playlist()
@@ -425,11 +311,9 @@ function replace_table_has_value(value, valid_values)
 end
 
 local filename_replace_functions = {
-  --decode special characters in url
   hex_to_char = function(x) return string.char(tonumber(x, 16)) end
 }
 
---strip a filename based on its extension or protocol according to rules in settings
 function stripfilename(pathfile, media_title)
   if pathfile == nil then return '' end
   local ext = pathfile:match("%.([^%.]+)$")
@@ -454,7 +338,6 @@ function stripfilename(pathfile, media_title)
   return tmp
 end
 
---gets the file info of an item
 function get_file_info(item)
   local path = mp.get_property('playlist/' .. item - 1 .. '/filename')
   if is_protocol(path) then return {} end
@@ -467,7 +350,6 @@ function get_file_info(item)
   return file_info
 end
 
---gets a nicename of playlist entry at 0-based position i
 function get_name_from_index(i, notitle)
   refresh_globals()
   if plen <= i then msg.error("no index in playlist", i, "length", plen); return nil end
@@ -476,7 +358,6 @@ function get_name_from_index(i, notitle)
   local name = mp.get_property('playlist/'..i..'/filename')
 
   local should_use_title = settings.prefer_titles == 'all' or is_protocol(name) and settings.prefer_titles == 'url'
-  --check if file has a media title stored or as property
   if not title and should_use_title then
     local mtitle = mp.get_property('media-title')
     if i == pos and mp.get_property('filename') ~= mtitle then
@@ -489,14 +370,10 @@ function get_name_from_index(i, notitle)
     end
   end
 
-  --if we have media title use a more conservative strip
   if title and not notitle and should_use_title then
-    -- Escape a string for verbatim display on the OSD
-    -- Ref: https://github.com/mpv-player/mpv/blob/94677723624fb84756e65c8f1377956667244bc9/player/lua/stats.lua#L145
     return stripfilename(title, true):gsub("\\", '\\\239\187\191'):gsub("{", "\\{"):gsub("^ ", "\\h")
   end
 
-  --remove paths if they exist, keeping protocols for stripping
   if string.sub(name, 1, 1) == '/' or name:match("^%a:[/\\]") then
     _, name = utils.split_path(name)
   end
@@ -512,7 +389,6 @@ function parse_header(string)
                :gsub("%%cursor", cursor+1)
                :gsub("%%mediatitle", esc_title)
                :gsub("%%filename", esc_file)
-               -- undo name escape
                :gsub("%%%%", "%%")
 end
 
@@ -522,7 +398,6 @@ function parse_filename(string, name, index)
   return string:gsub("%%N", "\\N")
                :gsub("%%pos", string.format("%0"..base.."d", index+1))
                :gsub("%%name", esc_name)
-               -- undo name escape
                :gsub("%%%%", "%%")
 end
 
@@ -553,7 +428,6 @@ function parse_filename_by_index(index)
   return parse_filename(template, get_name_from_index(index), index)
 end
 
-
 function draw_playlist()
   refresh_globals()
   local ass = assdraw.ass_new()
@@ -563,7 +437,6 @@ function draw_playlist()
   local w = h * a
 
   if settings.curtain_opacity ~= nil and settings.curtain_opacity ~= 0 and settings.curtain_opacity < 1.0 then
-  -- curtain dim from https://github.com/christoph-heinrich/mpv-quality-menu/blob/501794bfbef468ee6a61e54fc8821fe5cd72c4ed/quality-menu.lua#L699-L707
     local alpha = 255 - math.ceil(255 * settings.curtain_opacity)
     ass.text = string.format('{\\pos(0,0)\\rDefault\\an7\\1c&H000000&\\alpha&H%X&}', alpha)
     ass:draw_start()
@@ -574,7 +447,6 @@ function draw_playlist()
 	
   ass:append(settings.style_ass_tags)
 
-  -- TODO: padding should work even on different osd alignments
   if mp.get_property("osd-align-x") == "left" and mp.get_property("osd-align-y") == "top" then
     ass:pos(settings.text_padding_x, settings.text_padding_y)
   end
@@ -583,7 +455,6 @@ function draw_playlist()
     ass:append(parse_header(settings.playlist_header).."\\N")
   end
 
-  -- (visible index, playlist index) pairs of playlist entries that should be rendered
   local visible_indices = {}
 
   local one_based_cursor = cursor + 1
@@ -592,15 +463,12 @@ function draw_playlist()
   local offset = 1;
   local visible_indices_length = 1;
   while visible_indices_length < settings.showamount and visible_indices_length < plen do
-    -- add entry for offset steps below the cursor
     local below = one_based_cursor + offset
     if below <= plen then
       table.insert(visible_indices, below)
       visible_indices_length = visible_indices_length + 1;
     end
 
-    -- add entry for offset steps above the cursor
-    -- also need to double check that there is still space, this happens if we have even numbered limit
     local above = one_based_cursor - offset
     if above >= 1 and visible_indices_length < settings.showamount and visible_indices_length < plen then
       table.insert(visible_indices, 1, above)
@@ -610,14 +478,12 @@ function draw_playlist()
     offset = offset + 1
   end
 
-  -- both indices are 1 based
   for display_index, playlist_index in pairs(visible_indices) do
     if display_index == 1 and playlist_index ~= 1 then
       ass:append(settings.playlist_sliced_prefix.."\\N")
     elseif display_index == settings.showamount and playlist_index ~= plen then
       ass:append(settings.playlist_sliced_suffix)
     else
-      -- parse_filename_by_index expects 0 based index
       ass:append(parse_filename_by_index(playlist_index - 1).."\\N")
     end
   end
@@ -648,13 +514,9 @@ function handle_complex_playlist_toggle(table)
       peek_display_timer = mp.add_periodic_timer(settings.playlist_display_timeout, peek_timeout)
     end
   elseif event == "up" then
-    -- set playlist state to not visible, doesn't actually hide playlist yet
-    -- this will allow us to check if other functionality has rendered playlist before removing binds
     playlist_visible = false
 
     function remove_keybinds_after_timeout()
-      -- if playlist is still not visible then lets actually hide it
-      -- this lets other keys that interupt the peek to render playlist without peek up event closing it
       if not playlist_visible then
         remove_keybinds()
       end
@@ -666,7 +528,6 @@ function handle_complex_playlist_toggle(table)
         mp.add_timeout(0.01, remove_keybinds_after_timeout)
       end
     else
-      -- use small delay to let dynamic binds run before keys are potentially unbound
       mp.add_timeout(0.01, remove_keybinds_after_timeout)
     end
   end
@@ -677,7 +538,6 @@ function toggle_playlist(show_function)
   if playlist_visible then
     remove_keybinds()
   else
-    -- toggle always shows without timeout
     show(0)
   end
 end
@@ -886,8 +746,6 @@ function get_playlist_filenames_set()
   return filenames
 end
 
---Creates a playlist of all files in directory, will keep the order and position
---For exaple, Folder has 12 files, you open the 5th file and run this, the remaining 7 are added behind the 5th file and prior 4 files before it
 function playlist(force_dir)
   refresh_globals()
   if not directory and plen > 0 then return end
@@ -928,7 +786,6 @@ function playlist(force_dir)
       if filename == file then
         cur = true
       elseif filenames[file] then
-        -- skip files already in playlist
       elseif cur == true or settings.loadfiles_always_append then
         mp.commandv("loadfile", utils.join_path(dir, file), appendstr)
         msg.info("Appended to playlist: " .. file)
@@ -991,12 +848,10 @@ function activate_playlist_save()
   end
 end
 
---saves the current playlist into a m3u file
 function save_playlist(filename)
   local length = mp.get_property_number('playlist-count', 0)
   if length == 0 then return end
 
-  --get playlist save path
   local savepath
   if settings.playlist_savepath == nil or settings.playlist_savepath == "" then
     savepath = mp.command_native({"expand-path", "~~home/"}).."/playlists"
@@ -1005,7 +860,6 @@ function save_playlist(filename)
     if savepath == nil then return end
   end
 
-  --create savepath if it doesn't exist
   if utils.readdir(savepath) == nil then
     local windows_args = {'powershell', '-NoProfile', '-Command', 'mkdir', savepath}
     local unix_args = { 'mkdir', savepath }
@@ -1066,7 +920,6 @@ function alphanumsort(a, b)
        < tostring(b):lower():gsub("%.?%d+",padnum)..("%3d"):format(#a)
 end
 
--- fast sort algo from https://github.com/zsugabubus/dotfiles/blob/master/.config/mpv/scripts/playlist-filtersort.lua
 function sortplaylist(startover)
   local playlist = mp.get_property_native('playlist')
   if #playlist < 2 then return end
@@ -1101,7 +954,6 @@ function sortplaylist(startover)
     local filename = mp.get_property('playlist/' .. i - 1 .. '/filename')
     local ext = filename:match("%.([^%.]+)$")
     if not ext or not filetype_lookup[ext:lower()] then
-      --move the directory to the end of the playlist
       mp.commandv('playlist-move', i - 1, #playlist)
     end
   end
@@ -1143,7 +995,6 @@ function shuffleplaylist()
     local filename = mp.get_property('playlist/' .. i - 1 .. '/filename')
     local ext = filename:match("%.([^%.]+)$")
     if not ext or not filetype_lookup[ext:lower()] then
-      --move the directory to the end of the playlist
       mp.commandv('playlist-move', i - 1, #playlist)
     end
   end
@@ -1248,7 +1099,6 @@ if settings.loadfiles_on_idle_start and mp.get_property_number('playlist-count',
 end
 
 mp.observe_property('playlist-count', "number", function(_, plcount)
-  --if we promised to listen and sort on playlist size increase do it
   if settings.sortplaylist_on_file_add and (plcount > plen) then
     msg.info("Added files will be automatically sorted")
     refresh_globals()
@@ -1257,7 +1107,6 @@ mp.observe_property('playlist-count', "number", function(_, plcount)
   if playlist_visible then showplaylist() end
   resolve_titles()
 end)
-
 
 url_request_queue = {}
 function url_request_queue.push(item) table.insert(url_request_queue, item) end
@@ -1277,7 +1126,6 @@ function url_fetching_throttler()
     end
   end
 
-  -- start resolving some url titles if there is available slots
   local amount_to_fetch = math.max(0, settings.concurrent_title_resolve_limit - ongoing_url_requests_count)
   for index=1,amount_to_fetch,1 do
     local file = url_titles_to_fetch.pop()
@@ -1297,7 +1145,6 @@ function local_request_queue.pop() return table.remove(local_request_queue, 1) e
 local local_titles_to_fetch = local_request_queue
 local ongoing_local_request = false
 
--- this will only allow 1 concurrent local title resolve process
 function local_fetching_throttler()
   if not ongoing_local_request then
     local file = local_titles_to_fetch.pop()
@@ -1314,7 +1161,6 @@ function resolve_titles()
 
   local length = mp.get_property_number('playlist-count', 0)
   if length < 2 then return end
-  -- loop all items in playlist because we can't predict how it has changed
   local added_urls = false
   local added_local = false
   for i=0,length - 1,1 do
@@ -1424,7 +1270,6 @@ function resolve_ffprobe_title(filename)
   )
 end
 
---script message handler
 function handlemessage(msg, value, value2)
   if msg == "show" and value == "playlist" then
     if value2 ~= "toggle" then
