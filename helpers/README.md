@@ -19,7 +19,7 @@ helpers/lib/http.ts              fetch wrapper, default UA, and CookieJar
 helpers/lib/html.ts              HTML entity decoding
 helpers/lib/playwright.ts        shared Playwright & local Chrome/Edge discovery
 helpers/lib/cyberfile_proxy.ts   Bun.serve single-connection serializer proxy for Cyberfile (port 29481)
-helpers/jd_sync.ts               sync JDownloader mirror facts into // JD-SYNC blocks
+helpers/jd_sync.ts               sync JDownloader mirror facts into exported plugin constants
 helpers/jd_sync_cron.ts          cron entry point (pull, apply, commit, report)
 helpers/test_links.ts            live smoke-test runner for testing_links.txt
 script-opts/stream_info_helper.ts thumbnail BGRA converter & URL opener for stream-info.lua
@@ -32,6 +32,7 @@ Lua hooks invoke `bun helpers/resolver_main.ts jd <HosterId> <url>` directly (`M
 ## Type-check, lint & test
 
 ```powershell
+bun run check       # required before every commit
 bun run typecheck   # tsc --noEmit
 bun run lint        # biome check
 bun run test:links  # live check of testing_links.txt
@@ -42,8 +43,8 @@ bun run test:links  # live check of testing_links.txt
 The resolvers are ports of JDownloader plugins. Set `JD_MIRROR` to your local JDownloader mirror checkout (or pass `--mirror <path>`):
 
 ```powershell
-bun helpers/jd_sync.ts --pull --check   # report drift, exit 1 when upstream moved
-bun helpers/jd_sync.ts --pull --apply   # rewrite // JD-SYNC blocks
+bun helpers/jd_sync.ts --mpv . --pull --check   # report drift, exit 1 when upstream moved
+bun helpers/jd_sync.ts --mpv . --pull --apply   # rewrite exported plugin constants
 ```
 
 Cron (`mpv resolvers: JD mirror sync`) runs `bun helpers/jd_sync_cron.ts`:
