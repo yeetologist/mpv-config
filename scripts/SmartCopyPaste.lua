@@ -1,66 +1,52 @@
--- Copyright (c) 2022, Eisa AlAwadhi
--- License: BSD 2-Clause License
--- Creator: Eisa AlAwadhi
--- Project: SmartCopyPaste
--- Version: 3.2.1
-
 local o = {
----------------------------USER CUSTOMIZATION SETTINGS---------------------------
---These settings are for users to manually change some options.
---Changes are recommended to be made in the script-opts directory.
 
-	-----Script Settings----
-	device = 'auto', --'auto' is for automatic device detection, or manually change to: 'windows' or 'mac' or 'linux'
-	linux_copy = 'xclip -silent -selection clipboard -in', --copy command that will be used in Linux. OR write a different command
-	linux_paste = 'xclip -selection clipboard -o', --paste command that will be used in Linux. OR write a different command
-	mac_copy = 'pbcopy', --copy command that will be used in MAC. OR write a different command
-	mac_paste = 'pbpaste', --paste command that will be used in MAC. OR write a different command
-	windows_copy = 'powershell', --'powershell' is for using windows powershell to copy. OR write the copy command, e.g: ' clip'
-	windows_paste = 'powershell', --'powershell' is for using windows powershell to paste. OR write the paste command
-	resume_offset = -0.65, --change to 0 so item resumes from the exact position, or decrease the value so that it gives you a little preview before loading the resume point
-	osd_messages = true, --true is for displaying osd messages when actions occur. Change to false will disable all osd messages generated from this script
-	time_seperator = ' 🕒 ', --Time seperator that will be shown before the saved time in osd messages
-	prefer_filename_over_title = 'local', --Prefers to copy filename over filetitle. Select between 'local', 'protocols', 'all', and 'none'. 'local' prefer filenames for videos that are not protocols. 'protocols' will prefer filenames for protocols only. 'all' will prefer filename over filetitle for both protocols and not protocols videos. 'none' will always use filetitle instead of filename
-	copy_time_method = 'all', --Option to copy time with video, 'none' for disabled, 'all' to copy time for all videos, 'protocols' for copying time only for protocols, 'specifics' to copy time only for websites defined below, 'local' to copy time for videos that are not protocols
+	device = 'auto',
+	linux_copy = 'xclip -silent -selection clipboard -in',
+	linux_paste = 'xclip -selection clipboard -o',
+	mac_copy = 'pbcopy',
+	mac_paste = 'pbpaste',
+	windows_copy = 'powershell',
+	windows_paste = 'powershell',
+	resume_offset = -0.65,
+	osd_messages = true,
+	time_seperator = ' 🕒 ',
+	prefer_filename_over_title = 'local',
+	copy_time_method = 'all',
 	specific_time_attributes=[[
 	[ ["twitter", "?t=", ""], ["twitch", "?t=", "s"], ["youtube", "&t=", "s"] ]
-	]], --The time attributes which will be added when copying protocols of specific websites from this list. Additional attributes can be added following the same format.
-	protocols_time_attribute = '&t=', --The text that will be copied before the seek time when copying a protocol video from mpv 
-	local_time_attribute = '&time=', --The text that will be copied before the seek time when copying a local video from mpv
+	]],
+	protocols_time_attribute = '&t=',
+	local_time_attribute = '&time=',
 	pastable_time_attributes=[[
 	[" | time="]
-	]], --The time attributes that can be pasted for resume, specific_time_attributes, protocols_time_attribute, local_time_attribute are automatically added
+	]],
 	copy_keybind=[[
 	["ctrl+c", "ctrl+C", "meta+c", "meta+C"]
-	]], --Keybind that will be used to copy
-	running_paste_behavior = 'playlist', --The priority of paste behavior when a video is running. select between 'playlist', 'timestamp', 'force'.
+	]],
+	running_paste_behavior = 'playlist',
 	paste_keybind=[[
 	["ctrl+v", "ctrl+V", "meta+v", "meta+V"]
-	]], --Keybind that will be used to paste
-	copy_specific_behavior = 'path', --Copy behavior when using copy_specific_keybind. select between 'title', 'path', 'timestamp', 'path&timestamp'.
+	]],
+	copy_specific_behavior = 'path',
 	copy_specific_keybind=[[
 	["ctrl+alt+c", "ctrl+alt+C", "meta+alt+c", "meta+alt+C"]
-	]], --Keybind that will be used to copy based on the copy behavior specified
-	paste_specific_behavior = 'playlist', --Paste behavior when using paste_specific_keybind. select between 'playlist', 'timestamp', 'force'.
+	]],
+	paste_specific_behavior = 'playlist',
 	paste_specific_keybind=[[
 	["ctrl+alt+v", "ctrl+alt+V", "meta+alt+v", "meta+alt+V"]
-	]], --Keybind that will be used to paste based on the paste behavior specified
+	]],
 	paste_protocols=[[
 	["https?://", "magnet:", "rtmp:", "file:"]
-	]], --add above (after a comma) any protocol you want paste to work with; e.g: ,'ftp://'. Or set it as "" by deleting all defined protocols to make paste works with any protocol.
+	]],
 	paste_extensions=[[
 	["ac3", "a52", "eac3", "mlp", "dts", "dts-hd", "dtshd", "true-hd", "thd", "truehd", "thd+ac3", "tta", "pcm", "wav", "aiff", "aif",  "aifc", "amr", "awb", "au", "snd", "lpcm", "yuv", "y4m", "ape", "wv", "shn", "m2ts", "m2t", "mts", "mtv", "ts", "tsv", "tsa", "tts", "trp", "adts", "adt", "mpa", "m1a", "m2a", "mp1", "mp2", "mp3", "mpeg", "mpg", "mpe", "mpeg2", "m1v", "m2v", "mp2v", "mpv", "mpv2", "mod", "tod", "vob", "vro", "evob", "evo", "mpeg4", "m4v", "mp4", "mp4v", "mpg4", "m4a", "aac", "h264", "avc", "x264", "264", "hevc", "h265", "x265", "265", "flac", "oga", "ogg", "opus", "spx", "ogv", "ogm", "ogx", "mkv", "mk3d", "mka", "webm", "weba", "avi", "vfw", "divx", "3iv", "xvid", "nut", "flic", "fli", "flc", "nsv", "gxf", "mxf", "wma", "wm", "wmv", "asf", "dvr-ms", "dvr", "wtv", "dv", "hdv", "flv","f4v", "f4a", "qt", "mov", "hdmov", "rm", "rmvb", "ra", "ram", "3ga", "3ga2", "3gpp", "3gp", "3gp2", "3g2", "ay", "gbs", "gym", "hes", "kss", "nsf", "nsfe", "sap", "spc", "vgm", "vgz", "m3u", "m3u8", "pls", "cue",
 	"ase", "art", "bmp", "blp", "cd5", "cit", "cpt", "cr2", "cut", "dds", "dib", "djvu", "egt", "exif", "gif", "gpl", "grf", "icns", "ico", "iff", "jng", "jpeg", "jpg", "jfif", "jp2", "jps", "lbm", "max", "miff", "mng", "msp", "nitf", "ota", "pbm", "pc1", "pc2", "pc3", "pcf", "pcx", "pdn", "pgm", "PI1", "PI2", "PI3", "pict", "pct", "pnm", "pns", "ppm", "psb", "psd", "pdd", "psp", "px", "pxm", "pxr", "qfx", "raw", "rle", "sct", "sgi", "rgb", "int", "bw", "tga", "tiff", "tif", "vtf", "xbm", "xcf", "xpm", "3dv", "amf", "ai", "awg", "cgm", "cdr", "cmx", "dxf", "e2d", "egt", "eps", "fs", "gbr", "odg", "svg", "stl", "vrml", "x3d", "sxd", "v2d", "vnd", "wmf", "emf", "art", "xar", "png", "webp", "jxr", "hdp", "wdp", "cur", "ecw", "iff", "lbm", "liff", "nrrd", "pam", "pcx", "pgf", "sgi", "rgb", "rgba", "bw", "int", "inta", "sid", "ras", "sun", "tga",
 	"torrent"]
-	]], --add above (after a comma) any extension you want paste to work with; e.g: ,'pdf'. Or set it as "" by deleting all defined extension to make paste works with any extension.
+	]],
 	paste_subtitles=[[
 	["aqt", "gsub", "jss", "sub", "ttxt", "pjs", "psb", "rt", "smi", "slt", "ssf", "srt", "ssa", "ass", "usf", "idx", "vtt"]
-	]], --add above (after a comma) any extension you want paste to attempt to add as a subtitle file, e.g.:'txt'. Or set it as "" by deleting all defined extension to make paste attempt to add any subtitle.
+	]],
 	
-	-----Time Format Settings-----
-	--in the first parameter, you can define from the available styles: default, hms, hms-full, timestamp, timestamp-concise "default" to show in HH:MM:SS.sss format. "hms" to show in 1h 2m 3.4s format. "hms-full" is the same as hms but keeps the hours and minutes persistent when they are 0. "timestamp" to show the total time as timestamp 123456.700 format. "timestamp-concise" shows the total time in 123456.7 format (shows and hides decimals depending on availability).
-	--in the second parameter, you can define whether to show milliseconds, round them or truncate them. Available options: 'truncate' to remove the milliseconds and keep the seconds. 0 to remove the milliseconds and round the seconds. 1 or above is the amount of milliseconds to display. The default value is 3 milliseconds.
-	--in the third parameter you can define the seperator between hour:minute:second. "default" style is automatically set to ":", "hms", "hms-full" are automatically set to " ". You can define your own. Some examples: ["default", 3, "-"],["hms-full", 5, "."],["hms", "truncate", ":"],["timestamp-concise"],["timestamp", 0],["timestamp", "truncate"],["timestamp", 5]
 	copy_time_format=[[
 	["timestamp-concise"]
 	]],
@@ -68,7 +54,6 @@ local o = {
 	["default", "truncate"]
 	]],
 
----------------------------END OF USER CUSTOMIZATION SETTINGS---------------------------
 }
 
 (require 'mp.options').read_options(o)
@@ -256,7 +241,6 @@ function get_extension(path)
     end
 end
 
-
 function get_specific_attribute(target_path)
 		local pre_attribute = ''
 		local after_attribute = ''
@@ -285,7 +269,6 @@ function get_time_attribute(target_path)
 	end
 	return pre_attribute
 end
-
 
 function get_clipboard()
 	local clipboard
@@ -320,7 +303,6 @@ function get_clipboard()
 	return ''
 end
 
-
 function set_clipboard(text)
 	local pipe
 	if o.device == 'linux' then
@@ -352,10 +334,6 @@ function set_clipboard(text)
 	return ''
 end
 
--- JDownloader-inspired URL extractor (mirrors jd.parser.html.HTMLParser.getHttpLinks)
--- Extracts http(s)/rtmp/ftp/magnet URLs from arbitrary forum/pastebin/HTML/BBCode/Markdown text,
--- rescues hxxp(s)://, splits concatenated URLs, decodes HTML entities, trims trailing delimiters,
--- and deduplicates while preserving order.
 local function html_decode_basic(s)
 	return (s
 		:gsub("&amp;", "&")
@@ -370,11 +348,9 @@ local function html_decode_basic(s)
 end
 
 local function trim_trailing_url_punct(u)
-	-- Cut off BBCode closing tags or JS single-quote tuple endings (HTMLParser.java:1417)
 	u = u:gsub("%[/[uU][rR][lL]%].*$", ""):gsub("%[/[lL][iI][nN][kK]%].*$", "")
 	u = u:gsub("',%s.*$", "")
 
-	-- Cut off at first unbalanced ']' (e.g. [url=https://example.com]Label[/url])
 	local sq_depth = 0
 	for i = 1, #u do
 		local ch = u:sub(i, i)
@@ -416,10 +392,8 @@ end
 local function extract_urls_jd(text)
 	if not text or text == "" then return {} end
 	local s = html_decode_basic(text)
-	-- Rescue obfuscated hxxp:// / hxxps:// / h**p:// / h**ps:// (HTMLParser.httpRescue)
 	s = s:gsub("[hH][xX%*][xX%*][pP]([sS]?)://", "http%1://")
 
-	-- Collect start positions of all supported protocol tokens
 	local starts = {}
 	local search_pos = 1
 	while search_pos <= #s do
@@ -448,7 +422,6 @@ local function extract_urls_jd(text)
 		local seg_start = starts[i]
 		local seg_end = (i < #starts) and (starts[i + 1] - 1) or #s
 		local slice = s:sub(seg_start, seg_end)
-		-- Stop at first whitespace, quote, or angle bracket
 		local raw = slice:match("^[^%s\"'<>]+") or ""
 		local cleaned = trim_trailing_url_punct(raw)
 		if #cleaned >= 10 and not seen[cleaned] then
@@ -466,11 +439,8 @@ function parse_clipboard(text)
 	local clip_table = {}
 	clip = text
 
-	-- JDownloader-style link extraction: if clipboard contains URLs anywhere (e.g. "URL: https://...",
-	-- forum metadata blocks, BBCode, Markdown, HTML), extract only the clean URLs and ignore junk lines.
 	local extracted_urls = extract_urls_jd(text)
 	if #extracted_urls > 0 then
-		-- Preserve SmartCopyPaste's single-URL `| time=` timestamp attribute when present
 		local single_time = nil
 		if #extracted_urls == 1 then
 			local raw_single = make_raw(text)
@@ -491,8 +461,7 @@ function parse_clipboard(text)
 		return clip, clip_file, clip_time, clip_table
 	end
 
-	-- Fallback: no URLs found -> parse local file paths line-by-line as before
-	for c in clip:gmatch("[^\n\r]+") do --3.2.1# fix for #80 , accidentally additional "+" was added to the gmatch
+	for c in clip:gmatch("[^\n\r]+") do
 		local c_pre_attribute, c_clip_file, c_clip_time, c_clip_extension
 		c = make_raw(c)
 		c_pre_attribute = get_time_attribute(c)
@@ -560,7 +529,6 @@ function copy()
 		msg.info('Failed to copy, no video found')
 	end
 end
-
 
 function copy_specific(action)
 	if not action then return end
@@ -798,7 +766,6 @@ function multipaste()
 	msg.info(osd_msg)
 end
 
-
 function paste()
 	if o.osd_messages == true then
 		mp.osd_message("Pasting...")
@@ -877,7 +844,6 @@ function paste()
 		end
 	end
 end
-
 
 function paste_specific(action)
 	if not action then return end

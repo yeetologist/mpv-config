@@ -1,141 +1,116 @@
--- Copyright (c) 2025, Eisa AlAwadhi
--- License: BSD 2-Clause License
--- Creator: Eisa AlAwadhi
--- Project: SimpleHistory
--- Version: 1.1.7
-
 local o = {
----------------------------USER CUSTOMIZATION SETTINGS---------------------------
---These settings are for users to manually change some options.
---Changes are recommended to be made in the script-opts directory.
 
-	-----Script Settings----
-	auto_run_list_idle = 'recents', --Auto run the list when opening mpv and there is no video / file loaded. 'none' for disabled. Or choose between: 'all', 'recents', 'distinct', 'protocols', 'fileonly', 'titleonly', 'timeonly', 'keywords'.
-	startup_idle_behavior = 'none', --The behavior when mpv launches and nothing is loaded. 'none' for disabled. 'resume' to automatically resume your last played item. 'resume-notime' to resume your last played item but starts from the beginning.
-	toggle_idlescreen = false, --hides OSC idle screen message when opening and closing menu (could cause unexpected behavior if multiple scripts are triggering osc-idlescreen off)
-	resume_offset = -0.65, --change to 0 so item resumes from the exact position, or decrease the value so that it gives you a little preview before loading the resume point
-	osd_messages = true, --true is for displaying osd messages when actions occur. Change to false will disable all osd messages generated from this script
-	resume_option = 'notification', --'none': for disabled. 'notification': a message to resume the previous reached time will be triggered. 'force': to forcefully resume last playback based on threshold
-	resume_option_threshold = 2, --0 to always trigger the resume option when the same video has been played previously, a value such as 5 will only trigger the resume option if the last played time starts after 5% of the video and ends before completion by 5%
-	mark_history_as_chapter = false, --true is for marking the time as a chapter. false disables mark as chapter behavior.
-	invert_history_blacklist = false, --true so that blacklist becomes a whitelist, resulting in stuff such as paths / websites that are added to history_blacklist to be saved into history
+	auto_run_list_idle = 'recents',
+	startup_idle_behavior = 'none',
+	toggle_idlescreen = false,
+	resume_offset = -0.65,
+	osd_messages = true,
+	resume_option = 'notification',
+	resume_option_threshold = 2,
+	mark_history_as_chapter = false,
+	invert_history_blacklist = false,
 	history_blacklist=[[
 	[""]
-	]], --Paths / URLs / Websites / Files / Protocols / Extensions, that wont be added to history automatically, e.g.: ["c:\\users\\eisa01\\desktop", "c:\\users\\eisa01\\desktop\\*", "c:\\temp\\naruto-01.mp4", "youtube.com", "https://dailymotion.com/", "avi", "https://www.youtube.com/watch?v=e8YBesRKq_U", ".jpeg", "magnet:", "https://", "ftp"]
+	]],
 	history_resume_keybind=[[
 	["ctrl+r", "ctrl+R"]
-	]], --Keybind that will be used to immediately load and resume last item when no video is playing. If video is playing it will resume to the last found position
+	]],
 	history_load_last_keybind=[[
 	["alt+r", "alt+R"]
-	]], --Keybind that will be used to immediately load the last item without resuming when no video is playing. If video is playing then it will add into playlist
+	]],
 	open_list_keybind=[[
 	[["H", "all"], ["R", "recents"] ]
-	]], --Keybind that will be used to open the list along with the specified filter. Available filters: 'all', 'recents', 'distinct', 'protocols', 'fileonly', 'titleonly', 'timeonly', 'keywords'.
+	]],
 	list_filter_jump_keybind=[[
 	[["H", "all"], ["r", "recents"], ["R", "recents"], ["d", "distinct"], ["D", "distinct"], ["f", "fileonly"], ["F", "fileonly"] ]
-	]], --Keybind that is used while the list is open to jump to the specific filter (it also enables pressing a filter keybind twice to close list). Available fitlers: 'all', 'recents', 'distinct', 'protocols', 'fileonly', 'titleonly', 'timeonly', 'keywords'.
+	]],
 	
-	-----Incognito Settings----
-	auto_run_incognito_mode = false, --true to automatically start incognito mode when mpv launches, false disables this behavior
-	delete_incognito_entry = true, --true so that the file that had incognito mode triggered on gets removed from history automatically, false keeps the file in history that incognito mode triggered on
-	restore_incognito_entry = 'always', --'none' for disabled, 'deleted-restore' so that the the file that was removed when entering incognito automtically gets restored, 'always' so that exiting incognito_mode always immediately updates entry into history
+	auto_run_incognito_mode = false,
+	delete_incognito_entry = true,
+	restore_incognito_entry = 'always',
 	history_incognito_mode_keybind=[[
 	["ctrl+H"]
-	]], --Triggers incognito mode. When enabled files played wont be added to history until this mode is disabled.
+	]],
 	
-	-----Logging Settings-----
-	log_path = '/:dir%mpvconf%', --Change to '/:dir%script%' for placing it in the same directory of script, OR change to '/:dir%mpvconf%' for mpv portable_config directory. OR write any variable using '/:var' then the variable '/:var%APPDATA%' you can use path also, such as: '/:var%APPDATA%\\mpv' OR '/:var%HOME%/mpv' OR specify the absolute path , e.g.: 'C:\\Users\\Eisa01\\Desktop\\'
-	log_file = 'mpvHistory.log', --name+extension of the file that will be used to store the log data
-	date_format = '%A/%B %d/%m/%Y %X', --Date format in the log (see lua date formatting), e.g.:'%d/%m/%y %X' or '%d/%b/%y %X'
-	file_title_logging = 'protocols', --Change between 'all', 'protocols', 'none'. This option will store the media title in log file, it is useful for websites / protocols because title cannot be parsed from links alone
+	log_path = '/:dir%mpvconf%',
+	log_file = 'mpvHistory.log',
+	date_format = '%A/%B %d/%m/%Y %X',
+	file_title_logging = 'protocols',
 	logging_protocols=[[
 	["https?://", "magnet:", "rtmp:"]
-	]], --add above (after a comma) any protocol you want its title to be stored in the log file. This is valid only for (file_title_logging = 'protocols' or file_title_logging = 'all')
-	prefer_filename_over_title = 'local', --Prefers to log filename over filetitle. Select between 'local', 'protocols', 'all', and 'none'. 'local' prefer filenames for videos that are not protocols. 'protocols' will prefer filenames for protocols only. 'all' will prefer filename over filetitle for both protocols and not protocols videos. 'none' will always use filetitle instead of filename
-	same_entry_limit = 2, --Limit saving entries with same path: -1 for unlimited, 0 will always update entries of same path, e.g. value of 3 will have the limit of 3 then it will start updating old values on the 4th entry.
+	]],
+	prefer_filename_over_title = 'local',
+	same_entry_limit = 2,
 
-	-----List Settings-----
-	loop_through_list = false, --true is for going up on the first item loops towards the last item and vise-versa. false disables this behavior.
-	list_middle_loader = true, --false is for more items to show, then u must reach the end. true is for new items to show after reaching the middle of list.
-	show_paths = false, --Show file paths instead of media-title
-	show_item_number = true, --Show the number of each item before displaying its name and values.
-	slice_longfilenames = false, --Change to true or false. Slices long filenames per the amount specified below
-	slice_longfilenames_amount = 55, --Amount for slicing long filenames
-	list_show_amount = 10, --Change maximum number to show items at once
-	quickselect_0to9_keybind = true, --Keybind entries from 0 to 9 for quick selection when list is open (list_show_amount = 10 is maximum for this feature to work)
-	main_list_keybind_twice_exits = true, --Will exit the list when double tapping the main list, even if the list was accessed through a different filter.
-	search_not_typing_smartly = true, --To smartly set the search as not typing (when search box is open) without needing to press ctrl+enter.
-	search_behavior = 'any', --'specific' to find a match of either a date, title, path / url, time. 'any' to find any typed search based on combination of date, title, path / url, and time. 'any-notime' to find any typed search based on combination of date, title, and path / url, but without looking for time (this is to reduce unwanted results).
+	loop_through_list = false,
+	list_middle_loader = true,
+	show_paths = false,
+	show_item_number = true,
+	slice_longfilenames = false,
+	slice_longfilenames_amount = 55,
+	list_show_amount = 10,
+	quickselect_0to9_keybind = true,
+	main_list_keybind_twice_exits = true,
+	search_not_typing_smartly = true,
+	search_behavior = 'any',
 	
-	-----Filter Settings------
-	--available filters: "all" to display all the items. Or "recents" to display recently added items to log without duplicate. Or "distinct" to show recent saved entries for files in different paths. Or "fileonly" to display files saved without time. Or "timeonly" to display files that have time only. Or "keywords" to display files with matching keywords specified in the configuration. Or "playing" to show list of current playing file.
 	filters_and_sequence=[[
 	["all", "recents", "distinct", "protocols", "playing", "fileonly", "titleonly", "keywords"]
-	]], --Jump to the following filters and in the shown sequence when navigating via left and right keys. You can change the sequence and delete filters that are not needed.
+	]],
 	next_filter_sequence_keybind=[[
 	["RIGHT", "MBTN_FORWARD"]
-	]], --Keybind that will be used to go to the next available filter based on the filters_and_sequence
+	]],
 	previous_filter_sequence_keybind=[[
 	["LEFT", "MBTN_BACK"]
-	]], --Keybind that will be used to go to the previous available filter based on the filters_and_sequence
-	loop_through_filters = true, --true is for bypassing the last filter to go to first filter when navigating through filters using arrow keys, and vice-versa. false disables this behavior.
+	]],
+	loop_through_filters = true,
 	keywords_filter_list=[[
 	[""]
-	]], --Create a filter out of your desired 'keywords', e.g.: youtube.com will filter out the videos from youtube. You can also insert a portion of filename or title, or extension or a full path / portion of a path. e.g.: ["youtube.com", "mp4", "naruto", "c:\\users\\eisa01\\desktop"]
+	]],
 
-	-----Sort Settings------
-	--available sort: 'added-asc' is for the newest added item to show first. Or 'added-desc' for the newest added to show last. Or 'alphanum-asc' is for A to Z approach with filename and episode number lower first. Or 'alphanum-desc' is for its Z to A approach. Or 'time-asc', 'time-desc' to sort the list based on time.
-	list_default_sort = 'added-asc', --the default sorting method for all the different filters in the list. select between 'added-asc', 'added-desc', 'time-asc', 'time-desc', 'alphanum-asc', 'alphanum-desc'
+	list_default_sort = 'added-asc',
 	list_filters_sort=[[
 	[ ]
-	]], --Default sort for specific filters, e.g.: [ ["all", "alphanum-asc"], ["playing", "added-desc"] ]
+	]],
 	list_cycle_sort_keybind=[[
 	["alt+s", "alt+S"]
-	]], --Keybind to cycle through the different available sorts when list is open
+	]],
 
-	-----List Design Settings-----
-	list_alignment = 7, --The alignment for the list, uses numpad positions choose from 1-9 or 0 to disable. e,g.:7 top left alignment, 8 top middle alignment, 9 top right alignment.	
-	text_time_type = 'duration', --The time type for items on the list. Select between 'duration', 'length', 'remaining'.
-	time_seperator = ' 🕒 ', --Time seperator that will be used before the time
-	list_sliced_prefix = '...\\h\\N\\N', --The text that indicates there are more items above. \\N is for new line. \\h is for hard space.
-	list_sliced_suffix = '...', --The text that indicates there are more items below.
-	quickselect_0to9_pre_text = false, --true enables pre text for showing quickselect keybinds before the list. false to disable
-	text_color = 'ffffff', --Text color for list in BGR hexadecimal
-	text_scale = 50, --Font size for the text of list
-	text_border = 0.7, --Black border size for the text of list
-	text_cursor_color = 'ffbf7f', --Text color of current cursor position in BGR hexadecimal
-	text_cursor_scale = 50, --Font size for text of current cursor position in list
-	text_cursor_border = 0.7, --Black border size for text of current cursor position in list
-	text_highlight_pre_text = '✅ ', --Pre text for highlighted multi-select item
-	search_color_typing = 'ffffaa', --Search color when in typing mode
-	search_color_not_typing = '00bfff', --Search color when not in typing mode and it is active
-	header_color = '00bfff', --Header color in BGR hexadecimal
-	header_scale = 55, --Header text size for the list
-	header_border = 0.8, --Black border size for the Header of list
-	header_text = '⌛ History [%cursor%/%total%]%prehighlight%%highlight%%afterhighlight%%prelistduration%%listduration%%afterlistduration%%prefilter%%filter%%afterfilter%%presort%%sort%%aftersort%%presearch%%search%%aftersearch%', --Text to be shown as header for the list
-	--Available header variables: %cursor%, %total%, %highlight%, %filter%, %search%, %listduration%, %listlength%, %listremaining%
-	--User defined text that only displays if a variable is triggered: %prefilter%, %afterfilter%, %prehighlight%, %afterhighlight% %presearch%, %aftersearch%, %prelistduration%, %afterlistduration%, %prelistlength%, %afterlistlength%, %prelistremaining%, %afterlistremaining%
-	--Variables explanation: %cursor: displays the number of cursor position in list. %total: total amount of items in current list. %highlight%: total number of highlighted items.  %filter: shows the filter name, %search: shows the typed search. Example of user defined text that only displays if a variable is triggered of user: %prefilter: user defined text before showing filter, %afterfilter: user defined text after showing filter.
-	header_sort_hide_text = 'added-asc',--Sort method that is hidden from header when using %sort% variable
-	header_sort_pre_text = ' \\{',--Text to be shown before sort in the header, when using %presort%
-	header_sort_after_text = '}',--Text to be shown after sort in the header, when using %aftersort%
-	header_filter_pre_text = ' [Filter: ', --Text to be shown before filter in the header, when using %prefilter%
-	header_filter_after_text = ']', --Text to be shown after filter in the header, when using %afterfilter%
-	header_search_pre_text = '\\h\\N\\N[Search=', --Text to be shown before search in the header, when using %presearch%
-	header_search_after_text = '..]', --Text to be shown after search in the header, when using %aftersearch%
-	header_highlight_pre_text = '✅', --Text to be shown before total highlighted items of displayed list in the header
-	header_highlight_after_text = '', --Text to be shown after total highlighted items of displayed list in the header
-	header_list_duration_pre_text = ' 🕒 ', --Text to be shown before playback total duration of displayed list in the header
-	header_list_duration_after_text = '', --Text to be shown after playback total duration of displayed list in the header
-	header_list_length_pre_text = ' 🕒 ', --Text to be shown before playback total duration of displayed list in the header
-	header_list_length_after_text = '', --Text to be shown after playback total duration of displayed list in the header
-	header_list_remaining_pre_text = ' 🕒 ', --Text to be shown before playback total duration of displayed list in the header
-	header_list_remaining_after_text = '', --Text to be shown after playback total duration of displayed list in the header
+	list_alignment = 7,
+	text_time_type = 'duration',
+	time_seperator = ' 🕒 ',
+	list_sliced_prefix = '...\\h\\N\\N',
+	list_sliced_suffix = '...',
+	quickselect_0to9_pre_text = false,
+	text_color = 'ffffff',
+	text_scale = 50,
+	text_border = 0.7,
+	text_cursor_color = 'ffbf7f',
+	text_cursor_scale = 50,
+	text_cursor_border = 0.7,
+	text_highlight_pre_text = '✅ ',
+	search_color_typing = 'ffffaa',
+	search_color_not_typing = '00bfff',
+	header_color = '00bfff',
+	header_scale = 55,
+	header_border = 0.8,
+	header_text = '⌛ History [%cursor%/%total%]%prehighlight%%highlight%%afterhighlight%%prelistduration%%listduration%%afterlistduration%%prefilter%%filter%%afterfilter%%presort%%sort%%aftersort%%presearch%%search%%aftersearch%',
+	header_sort_hide_text = 'added-asc',
+	header_sort_pre_text = ' \\{',
+	header_sort_after_text = '}',
+	header_filter_pre_text = ' [Filter: ',
+	header_filter_after_text = ']',
+	header_search_pre_text = '\\h\\N\\N[Search=',
+	header_search_after_text = '..]',
+	header_highlight_pre_text = '✅',
+	header_highlight_after_text = '',
+	header_list_duration_pre_text = ' 🕒 ',
+	header_list_duration_after_text = '',
+	header_list_length_pre_text = ' 🕒 ',
+	header_list_length_after_text = '',
+	header_list_remaining_pre_text = ' 🕒 ',
+	header_list_remaining_after_text = '',
 	
-	-----Time Format Settings-----
-	--in the first parameter, you can define from the available styles: default, hms, hms-full, timestamp, timestamp-concise "default" to show in HH:MM:SS.sss format. "hms" to show in 1h 2m 3.4s format. "hms-full" is the same as hms but keeps the hours and minutes persistent when they are 0. "timestamp" to show the total time as timestamp 123456.700 format. "timestamp-concise" shows the total time in 123456.7 format (shows and hides decimals depending on availability).
-	--in the second parameter, you can define whether to show milliseconds, round them or truncate them. Available options: 'truncate' to remove the milliseconds and keep the seconds. 0 to remove the milliseconds and round the seconds. 1 or above is the amount of milliseconds to display. The default value is 3 milliseconds.
-	--in the third parameter you can define the seperator between hour:minute:second. "default" style is automatically set to ":", "hms", "hms-full" are automatically set to " ". You can define your own. Some examples: ["default", 3, "-"],["hms-full", 5, "."],["hms", "truncate", ":"],["timestamp-concise"],["timestamp", 0],["timestamp", "truncate"],["timestamp", 5]
 	osd_time_format=[[
 	["default", "truncate"]
 	]],
@@ -152,65 +127,61 @@ local o = {
 	["hms", "truncate", ":"]
 	]],
 
-	-----List Keybind Settings-----
-	--Add below (after a comma) any additional keybind you want to bind. Or change the letter inside the quotes to change the keybind
-	--Example of changing and adding keybinds: --From ["b", "B"] To ["b"]. --From [""] to ["alt+b"]. --From [""] to ["a" "ctrl+a", "alt+a"]
 	list_move_up_keybind=[[
 	["UP", "WHEEL_UP"]
-	]], --Keybind that will be used to navigate up on the list
+	]],
 	list_move_down_keybind=[[
 	["DOWN", "WHEEL_DOWN"]
-	]], --Keybind that will be used to navigate down on the list
+	]],
 	list_page_up_keybind=[[
 	["PGUP"]
-	]], --Keybind that will be used to go to the first item for the page shown on the list
+	]],
 	list_page_down_keybind=[[
 	["PGDWN"]
-	]], --Keybind that will be used to go to the last item for the page shown on the list
+	]],
 	list_move_first_keybind=[[
 	["HOME"]
-	]], --Keybind that will be used to navigate to the first item on the list
+	]],
 	list_move_last_keybind=[[
 	["END"]
-	]], --Keybind that will be used to navigate to the last item on the list
+	]],
 	list_highlight_move_keybind=[[
 	["SHIFT"]
-	]], --Keybind that will be used to highlight while pressing a navigational keybind, keep holding shift and then press any navigation keybind, such as: up, down, home, pgdwn, etc..
+	]],
 	list_highlight_all_keybind=[[
 	["ctrl+a", "ctrl+A"]
-	]], --Keybind that will be used to highlight all displayed items on the list
+	]],
 	list_unhighlight_all_keybind=[[
 	["ctrl+d", "ctrl+D"]
-	]], --Keybind that will be used to remove all currently highlighted items from the list
+	]],
 	list_select_keybind=[[
 	["ENTER", "MBTN_MID"]
-	]], --Keybind that will be used to load entry based on cursor position
+	]],
 	list_add_playlist_keybind=[[
 	["CTRL+ENTER"]
-	]], --Keybind that will be used to add entry to playlist based on cursor position
+	]],
 	list_add_playlist_highlighted_keybind=[[
 	["SHIFT+ENTER"]
-	]], --Keybind that will be used to add all highlighted entries to playlist
+	]],
 	list_close_keybind=[[
 	["ESC", "MBTN_RIGHT"]
-	]], --Keybind that will be used to close the list (closes search first if it is open)
+	]],
 	list_delete_keybind=[[
 	["DEL"]
-	]], --Keybind that will be used to delete the entry based on cursor position
+	]],
 	list_delete_highlighted_keybind=[[
 	["SHIFT+DEL"]
-	]], --Keybind that will be used to delete all highlighted entries from the list
+	]],
 	list_search_activate_keybind=[[
 	["ctrl+f", "ctrl+F"]
-	]], --Keybind that will be used to trigger search
+	]],
 	list_search_not_typing_mode_keybind=[[
 	["ALT+ENTER"]
-	]], --Keybind that will be used to exit typing mode of search while keeping search open
+	]],
 	list_ignored_keybind=[[
 	["B", "b", "k", "K", "c", "C"]
-	]], --Keybind thats are ignored when list is open
+	]],
 
----------------------------END OF USER CUSTOMIZATION SETTINGS---------------------------
 }
 
 (require 'mp.options').read_options(o)
@@ -281,7 +252,7 @@ local incognito_mode = false
 local autosaved_entry = false
 local incognito_auto_run_triggered = false
 
-local loadTriggered = false --1.1.5# to identify if load is triggered atleast once for idle option
+local loadTriggered = false
 local resume_selected = false
 local list_contents = {}
 local list_start = 0
@@ -291,7 +262,7 @@ local list_drawn = false
 local list_pages = {}
 local filePath, fileTitle, fileLength
 local seekTime = 0
-local logTime = 0 --1.3# use logTime since seekTime is used in multiple places
+local logTime = 0
 local filterName = 'all'
 local sortName
 
@@ -381,16 +352,11 @@ function format_time(seconds, sep, decimals, style)
 	end
 end
 
--- path saved to history: for entries expanded from a playlist (YouTube list, resolver
--- album/folder), keep the playlist so reopening loads it instead of a single video
 function history_path()
 	local path = mp.get_property('path')
 	if not path then return end
 	local pl = mp.get_property('playlist-path')
 	if not pl or pl == path then return path end
-	-- marker: entry number + the entry itself, so reopening finds it even if the playlist shifted.
-	-- Signed/tokenized entry URLs change their query on every load, so when the URL without its
-	-- query is unique in this playlist, save that stable form instead.
 	local item, bare = path, path:match('^[^?#]*')
 	if bare ~= path then
 		item = bare
@@ -401,15 +367,12 @@ function history_path()
 	end
 	local pos = '#mpv-pos=' .. (mp.get_property_number('playlist-pos', 0) + 1) .. '|'
 		.. item:gsub('[%%#|]', function(c) return string.format('%%%02X', c:byte()) end)
-	-- album/folder expanded by folder-resolver: save "album#mpv-pos=N"
 	local album = (mp.get_property_native('user-data/playlist-sources') or {})[pl]
 	if album then return album .. pos end
-	-- any other online playlist (yt-dlp sites, remote .m3u): save "playlist-url#mpv-pos=N"
 	if pl:match('^%a[%w+.-]*://') then return (pl:gsub('#mpv%-pos=[^#]*$', '')) .. pos end
 	return path
 end
 
--- history entries for the same video match even if its playlist position (N) changed
 function same_entry(a, b)
 	local function key(p)
 		return p and (p:gsub('#mpv%-pos=%d+|', '#mpv-pos=|')) or p
@@ -417,7 +380,6 @@ function same_entry(a, b)
 	return a == b or (a ~= nil and key(a) == key(b))
 end
 
--- playlist index for a "#mpv-pos=N|item" marker: where "item" is now, else entry N
 function history_marker_index(n, item)
 	local count = mp.get_property_number('playlist-count', 1)
 	if item and item ~= '' then
@@ -425,8 +387,6 @@ function history_marker_index(n, item)
 		for i = 0, count - 1 do
 			if mp.get_property('playlist/' .. i .. '/filename') == item then return i end
 		end
-		-- signed/tokenized entry URLs change their query on every load: accept a unique match
-		-- on the URL without its query (never guesses when several entries share it, e.g. /watch)
 		local function bare(u) return u and u:match('^[^?#]*') end
 		local found
 		for i = 0, count - 1 do
@@ -440,8 +400,6 @@ function history_marker_index(n, item)
 	return math.min(n, count) - 1
 end
 
--- reopening "playlist-url#mpv-pos=N|item": load the playlist without the marker, then jump
--- to that entry (folder-resolver albums handle the marker themselves at priority 5)
 mp.add_hook('on_load', 9, function()
 	local path = mp.get_property('stream-open-filename', '')
 	local n, item = path:match('#mpv%-pos=(%d+)|?([^#]*)$')
@@ -512,12 +470,10 @@ function esc_string(str)
 	return str:gsub("([%p])", "%%%1")
 end
 
-function esc_lua_pattern(str) --1.1.7# helper function to escape pattern
+function esc_lua_pattern(str)
     return str:gsub("([%^%$%(%)%%%.%[%]%+%-%?])", "%%%1")
 end
 
----------Start of LogManager---------
---LogManager (Read and Format the List from Log)--
 function read_log(func)
 	local f = io.open(log_fullpath, "r")
 	if not f then return end
@@ -1065,14 +1021,11 @@ function display_list(filter, sort, action)
 		utils.shared_script_property_set('simplehistory-menu-open', 'yes')
 	end
 	mp.set_property('user-data/simplehistory/menu-open', 'yes')
-	if o.toggle_idlescreen then mp.commandv('script-message', 'osc-idlescreen', 'no', 'no_osd') end --1.1.6# fix osc-idlescreen (value was yes for some reason)
+	if o.toggle_idlescreen then mp.commandv('script-message', 'osc-idlescreen', 'no', 'no_osd') end
 	list_drawn = true
 	if not search_active then get_list_keybinds() end
 end
 
---End of LogManager (Read and Format the List from Log)--
-
---LogManager Navigation--
 function select(pos, action)
 	if not search_active then
 		if not list_contents or not list_contents[1] then
@@ -1222,9 +1175,7 @@ function list_unhighlight_all()
 	list_highlight_cursor = {}
 	select(0)
 end
---End of LogManager Navigation--
 
---LogManager Actions--
 function load(list_cursor, add_playlist, target_time)
 	if not list_contents or not list_contents[1] then return end
 	if not target_time then
@@ -1505,9 +1456,6 @@ function update_list_highlist_cursor()
 	list_highlight_cursor = temp_list_highlight_cursor
 end
 
---End of LogManager Actions--
-
---LogManager Filter Functions--
 function get_page_properties(filter)
 	if not filter then return end
 	for i=1, #list_pages do
@@ -1587,9 +1535,7 @@ end
 function list_filter_previous()
 	select_filter_sequence(-1)
 end
---End of LogManager Filter Functions--
 
---LogManager (List Bind and Unbind)--
 function get_list_keybinds()
 	bind_keys(o.list_ignored_keybind, 'ignore')
 	bind_keys(o.list_move_up_keybind, 'move-up', list_move_up, 'repeatable')
@@ -1704,7 +1650,6 @@ function unbind_list_keys()
 		mp.remove_key_binding('list-filter-jump'..i)
 	end
 
-	-- Global open-list keybinds are owned by input.conf (no forced re-binding on close)
 	
 	if o.quickselect_0to9_keybind and o.list_show_amount <= 10 then
 		mp.remove_key_binding("recent-1")
@@ -1739,9 +1684,7 @@ function list_close_and_trash_collection()
 	list_highlight_cursor = {}
 	sortName = nil
 end
---End of LogManager (List Bind and Unbind)--
 
---LogManager Search Feature--
 function list_search_exit()
 	search_active = false
 	get_list_contents(filterName)
@@ -2029,11 +1972,9 @@ function unbind_search_keys()
 		unbind_keys(o.list_close_keybind, 'search_exit')
 	end
 end
---End of LogManager Search Feature--
----------End of LogManager---------
 
 function history_blacklist_check()
-	if o.history_blacklist == nil then msg.warn('ignoring history_blacklist option due to an inappropriate value') return false end --1.1.7# fix crash of history_blacklist if given
+	if o.history_blacklist == nil then msg.warn('ignoring history_blacklist option due to an inappropriate value') return false end
 	if not o.history_blacklist[1] or #o.history_blacklist == 1 and o.history_blacklist[1] == "" then return false end
 	local invertable_return = {true, false}
 	local blacklist_msg = 'File was not added to history because of blacklist'
@@ -2056,7 +1997,7 @@ function history_blacklist_check()
 			return invertable_return[1]
 		else
 			for i=1, #o.history_blacklist do
-				local esc_history_blacklist = esc_lua_pattern(o.history_blacklist[i]) --1.1.7# add to fix not matching when special characters are found
+				local esc_history_blacklist = esc_lua_pattern(o.history_blacklist[i])
 				if string.lower(filePath):match(string.lower(esc_history_blacklist)) and o.history_blacklist[i]:sub(-2) == '\\*' and string.lower(o.history_blacklist[i]:sub(1, -2)) ~= string.lower(filePath):match("(.*[\\/])") then
 					msg.info(blacklist_msg)
 					return invertable_return[1]
@@ -2188,7 +2129,7 @@ end
 function history_resume_option()
 	if o.resume_option == 'notification' or o.resume_option == 'force' then
 		local video_time = mp.get_property_number('time-pos')
-		local video_path = history_path() --1.1.4# local variable instead of filePath
+		local video_path = history_path()
 		if video_time > 0 then return end
 		local logged_time = 0
 		local percentage = 0
@@ -2196,7 +2137,7 @@ function history_resume_option()
 		list_contents = read_log_table()
 		if not list_contents or not list_contents[1] then return end
 		for i = #list_contents, 1, -1 do
-			if same_entry(list_contents[i].found_path, video_path) and tonumber(list_contents[i].found_time) > 0 then --1.1.4# instead of filePath in case it is causing issue
+			if same_entry(list_contents[i].found_path, video_path) and tonumber(list_contents[i].found_time) > 0 then
 				logged_time = tonumber(list_contents[i].found_time) + o.resume_offset
 				break
 			end
@@ -2294,12 +2235,12 @@ end
 mp.register_event('file-loaded', function()
 	list_close_and_trash_collection()
 	filePath, fileTitle, fileLength = get_file()
-	loadTriggered = true --1.1.5# for resume and resume-notime startup behavior (so that it only triggers if started as idle and only once)
+	loadTriggered = true
 	if (resume_selected == true and seekTime > 0) then
 		mp.commandv('seek', seekTime, 'absolute', 'exact')
 		resume_selected = false
 	end
-	history_resume_option() --1.1.4# remove timeout, cant remember why I put it in first place
+	history_resume_option()
 	mark_chapter()
 	if not incognito_mode then
 		history_fileonly_save()
@@ -2307,26 +2248,26 @@ mp.register_event('file-loaded', function()
 	end
 end)
 
-mp.add_hook('on_unload', 9, function()--1.1.3# get the LogTime only when using on_unload because big functions do not run fully in here
+mp.add_hook('on_unload', 9, function()
 	logTime = (mp.get_property_number('time-pos') or 0)
 end)
-mp.register_event('end-file', function()--1.1.3# use end-file instead so that it doesn't cause crash while seeking ( i am able to run big functions here)
+mp.register_event('end-file', function()
 	if not incognito_mode then
 		if autosaved_entry == true then delete_log_entry_specific('last', filePath, 0) end
-		history_save(logTime) --1.1.3# get the updated time from on_unload since it will still be preserved
+		history_save(logTime)
 	end
 	autosaved_entry = false
-	logTime = 0 --1.1.3# reset logTime to 0
+	logTime = 0
 end)
 
 mp.observe_property("idle-active", "bool", function(_, v)
-	if v then --1.1.2# if idle is triggered
-		filePath, fileTitle, fileLength = nil --1.1.2# set it back to nil if idle is triggered for better trash collection. issue #69
+	if v then
+		filePath, fileTitle, fileLength = nil
 	end
 	
-	if v and o.startup_idle_behavior == 'resume' and not loadTriggered then --1.1.5# option to resume on startup
+	if v and o.startup_idle_behavior == 'resume' and not loadTriggered then
 		history_resume()
-	elseif v and o.startup_idle_behavior == 'resume-notime' and not loadTriggered then --1.1.5# option to load last item on startup
+	elseif v and o.startup_idle_behavior == 'resume-notime' and not loadTriggered then
 		history_load_last()
 	elseif v and has_value(available_filters, o.auto_run_list_idle) then
 		display_list(o.auto_run_list_idle, nil, 'hide-osd')

@@ -1,10 +1,3 @@
--- Copyright (c) 2021, Eisa AlAwadhi
--- License: BSD 2-Clause License
-
--- Creator: Eisa AlAwadhi
--- Project: UndoRedo
--- Version: 2.2
-
 local utils = require 'mp.utils'
 local msg = require 'mp.msg'
 local seconds = 0
@@ -18,13 +11,7 @@ local undoRedo = 0
 local pause = false
 seekTable[0] = 0
 
-----------------------------USER CUSTOMIZATION SETTINGS-----------------------------------
---These settings are for users to manually change some options in the script.
---Keybinds can be defined in the bottom of the script.
-
-local osd_messages = true --true is for displaying osd messages when actions occur, Change to false will disable all osd messages generated from this script
-
----------------------------END OF USER CUSTOMIZATION SETTINGS---------------------
+local osd_messages = true
 
 local function prepareUndoRedo()
 	if (pause == true) then
@@ -77,7 +64,6 @@ mp.register_event('file-loaded', function()
 
 	timer2:stop()
 end)
-
 
 mp.register_event('seek', function()
 	countTimer = 0
@@ -206,7 +192,6 @@ local function undoLoop()
 		msg.info('No undo found')
 	end
 end
-
 
 mp.add_key_binding(nil, "undo", undo)
 mp.add_key_binding(nil, "redo", redo)

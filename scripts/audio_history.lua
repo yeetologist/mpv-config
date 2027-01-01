@@ -1,4 +1,3 @@
--- Minimal audio-only history + auto-resume (works with vo=null / terminal-only).
 local utils = require("mp.utils")
 local msg = require("mp.msg")
 
@@ -44,7 +43,6 @@ local function save_progress(pos)
     pos = pos or mp.get_property_number("time-pos")
     if not pos or pos < 1 then return end
     local dur = mp.get_property_number("duration") or 0
-    -- Reset to 0 if finished within last 10s so next play starts fresh.
     if dur > 30 and (dur - pos) < 10 then pos = 0 end
 
     local db = load_db()

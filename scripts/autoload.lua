@@ -1,25 +1,3 @@
--- This script automatically loads playlist entries before and after the
--- the currently played file. It does so by scanning the directory a file is
--- located in when starting playback. It sorts the directory entries
--- alphabetically, and adds entries before and after the current file to
--- the internal playlist. (It stops if it would add an already existing
--- playlist entry at the same position - this makes it "stable".)
--- Add at most 5000 * 2 files when starting a file (before + after).
-
---[[
-To configure this script use file autoload.conf in directory script-opts (the "script-opts"
-directory must be in the mpv configuration directory, typically ~/.config/mpv/).
-
-Example configuration would be:
-
-disabled=no
-images=no
-videos=yes
-audio=yes
-ignore_hidden=yes
-
---]]
-
 MAXENTRIES = 5000
 
 local msg = require 'mp.msg'
@@ -94,9 +72,6 @@ table.filter = function(t, iter)
     end
 end
 
--- alphanum sorting for humans in Lua
--- http://notebook.kulchenko.com/algorithms/alphanumeric-natural-sorting-for-humans-in-lua
-
 function alphanumsort(filenames)
     local function padnum(n, d)
         return #d > 0 and ("%03d%s%.12f"):format(#n, n, tonumber(d) / (10 ^ #d))
@@ -139,7 +114,6 @@ function find_and_add_entries()
     end
 
     pl_count = mp.get_property_number("playlist-count", 1)
-    -- check if this is a manually made playlist
     if (pl_count > 1 and autoloaded == nil) or
        (pl_count == 1 and EXTENSIONS[string.lower(get_extension(filename))] == nil) then
         msg.verbose("stopping: manually made playlist")
@@ -159,8 +133,6 @@ function find_and_add_entries()
         return
     end
     table.filter(files, function (v, k)
-        -- The current file could be a hidden file, ignoring it doesn't load other
-        -- files from the current directory.
         if (o.ignore_hidden and not (v == filename) and string.match(v, "^%.")) then
             return false
         end
@@ -176,7 +148,6 @@ function find_and_add_entries()
         dir = ""
     end
 
-    -- Find the current pl entry (dir+"/"+filename) in the sorted dir list
     local current
     for i = 1, #files do
         if files[i] == filename then
@@ -191,7 +162,7 @@ function find_and_add_entries()
 
     local append = {[-1] = {}, [1] = {}}
     local filenames = get_playlist_filenames()
-    for direction = -1, 1, 2 do -- 2 iterations, with direction = -1 and +1
+    for direction = -1, 1, 2 do
         for i = 1, MAXENTRIES do
             local file = files[current + i * direction]
             if file == nil or file[1] == "." then
@@ -199,11 +170,10 @@ function find_and_add_entries()
             end
 
             local filepath = dir .. file
-            -- skip files already in playlist
             if filenames[file] then break end
 
             if direction == -1 then
-                if pl_current == 1 then -- never add additional entries in the middle
+                if pl_current == 1 then
                     msg.info("Prepending " .. file)
                     table.insert(append[-1], 1, filepath)
                 end
