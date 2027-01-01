@@ -1,30 +1,26 @@
--- stream-info.lua
--- Displays rich yt-dlp / stream / video metadata with thumbnail in a compact HUD overlay
--- Supports opening the video URL directly in the default browser (keybind 'b')
-
 local mp = require 'mp'
 local utils = require 'mp.utils'
 local assdraw = require 'mp.assdraw'
 local options = require 'mp.options'
 
 local opts = {
-    duration = 4,                   -- duration in seconds before auto-hiding (for timed display-info mode)
-    font_size = 19,                 -- base font size in virtual coordinates
-    show_thumbnail = true,          -- display video thumbnail overlay
-    thumb_width = 240,              -- thumbnail width in virtual coordinates (16:9 ratio)
-    thumb_height = 135,             -- thumbnail height in virtual coordinates
-    box_width = 780,                -- width of the HUD card
-    show_description = true,        -- display video description excerpt
-    max_description_lines = 2,      -- maximum lines of description
-    show_engagement = true,         -- display view count and like count
-    accent_color = "E5C07B",        -- BGR hex accent color (Gold/Yellow: E5C07B)
-    label_color = "7BC0E5",         -- BGR hex label color (Cyan/Skyblue: 7BC0E5)
-    text_color = "FFFFFF",          -- BGR hex primary text color
-    subdued_color = "AAAAAA",       -- BGR hex secondary text color
-    bg_opacity = "26",              -- Hex opacity for background box (26 ~= 85% opacity)
-    bun_path = "bun",               -- Bun executable
-    browser_key = "b",              -- Key to open YouTube URL in browser while HUD is active
-    overlay_id = 55                 -- Unique overlay id for mpv overlay-add
+    duration = 4,
+    font_size = 19,
+    show_thumbnail = true,
+    thumb_width = 240,
+    thumb_height = 135,
+    box_width = 780,
+    show_description = true,
+    max_description_lines = 2,
+    show_engagement = true,
+    accent_color = "E5C07B",
+    label_color = "7BC0E5",
+    text_color = "FFFFFF",
+    subdued_color = "AAAAAA",
+    bg_opacity = "26",
+    bun_path = "bun",
+    browser_key = "b",
+    overlay_id = 55
 }
 options.read_options(opts, "stream_info")
 
@@ -42,14 +38,12 @@ local current_thumb_file = nil
 local overlay_active = false
 local scoped_binding_active = false
 
--- Resolve helper path
 local helper_path = mp.command_native({"expand-path", "~~/script-opts/stream_info_helper.ts"})
 
--- Cache directory for thumbnails
-local temp_dir = os.getenv("TEMP") or os.getenv("TMP") or "C:\\Windows\\Temp"
+local is_windows = package.config:sub(1, 1) == "\\"
+local temp_dir = os.getenv("TMPDIR") or os.getenv("TEMP") or os.getenv("TMP") or (is_windows and "C:\\Windows\\Temp" or "/tmp")
 local thumb_cache_dir = utils.join_path(temp_dir, "mpv_stream_thumbs")
 
--- Utility: simple string hash for cache filenames
 local function simple_hash(str)
     if not str then return "unknown" end
     local h = 5381
@@ -59,19 +53,16 @@ local function simple_hash(str)
     return string.format("%08x", h)
 end
 
--- Utility: escape ASS special characters and clean newlines
 local function sanitize_ass(text)
     if not text then return "" end
     text = tostring(text)
     text = text:gsub("[\r\n]", " ")
-    -- Zero-Width No-Break Space prevents ASS backslash escapes from corrupting text
     text = text:gsub("\\", "\\\239\187\191")
     text = text:gsub("{", "\\{")
     text = text:gsub("}", "\\}")
     return text
 end
 
--- Utility: format integer with commas (e.g. 1420500 -> "1,420,500")
 local function format_comma_number(n)
     if not n or type(n) ~= "number" then return tostring(n or "N/A") end
     local formatted = tostring(math.floor(n))
@@ -83,7 +74,6 @@ local function format_comma_number(n)
     return formatted
 end
 
--- Utility: compact number format (e.g. 1.4M, 85.2k)
 local function format_compact_number(n)
     if not n or type(n) ~= "number" then return "" end
     if n >= 1000000000 then
@@ -97,7 +87,6 @@ local function format_compact_number(n)
     end
 end
 
--- Utility: format seconds to HH:MM:SS or MM:SS
 local function format_time(seconds)
     if not seconds or seconds < 0 then return "00:00" end
     local h = math.floor(seconds / 3600)
@@ -110,7 +99,6 @@ local function format_time(seconds)
     end
 end
 
--- Utility: format upload date (YYYYMMDD -> YYYY-MM-DD)
 local function format_date(d)
     if not d then return nil end
     local str = tostring(d)
@@ -121,7 +109,6 @@ local function format_date(d)
     return str
 end
 
--- Truncate string with ellipsis preserving UTF-8 boundaries
 local function truncate_string(str, max_len)
     if not str then return "" end
     if #str <= max_len then return str end
@@ -142,7 +129,6 @@ local function truncate_string(str, max_len)
     return string.sub(str, 1, cut) .. "..."
 end
 
--- Resolve webpage URL from all possible sources
 local function get_webpage_url()
     if ytdl_data then
         if ytdl_data.webpage_url and ytdl_data.webpage_url ~= "" then
@@ -162,7 +148,6 @@ local function get_webpage_url()
     local prop_url = mp.get_property("metadata/by-key/webpage_url")
     if prop_url and prop_url ~= "" then return prop_url end
 
-    -- Check Comment tag (yt-dlp often saves the source URL into Comment)
     local comment = mp.get_property("metadata/by-key/comment") or mp.get_property("metadata/by-key/Comment")
     if comment and comment:match("^https?://") then
         return comment:match("https?://[%w-_%.%?%.:/%+=&]+")
@@ -181,7 +166,6 @@ local function get_webpage_url()
     return nil
 end
 
--- Open active video URL in the default web browser
 local function open_in_browser()
     local url = get_webpage_url()
     if not url then
@@ -191,14 +175,12 @@ local function open_in_browser()
 
     mp.osd_message("Opening in browser: " .. url, 3)
 
-    -- Launch using Python helper or Windows start command
     mp.command_native_async({
         name = "subprocess",
         args = { opts.bun_path, helper_path, "open-url", url },
         detach = true
     }, function(success, res, err)
         if not success or not res or res.status ~= 0 then
-            -- Fallback to direct Windows start command
             mp.command_native_async({
                 name = "subprocess",
                 args = { "cmd.exe", "/c", "start", "", url },
@@ -208,7 +190,6 @@ local function open_in_browser()
     end)
 end
 
--- Fetch yt-dlp metadata from mpv property
 local function fetch_ytdl_data()
     local res = mp.get_property_native("user-data/mpv/ytdl/json-subprocess-result")
     if res and res.stdout and res.stdout ~= "" then
@@ -219,14 +200,12 @@ local function fetch_ytdl_data()
     end
 end
 
--- Resolve best thumbnail URL or path
 local function get_thumbnail_src()
     if ytdl_data then
         if ytdl_data.thumbnail and ytdl_data.thumbnail ~= "" then
             return ytdl_data.thumbnail
         end
         if ytdl_data.thumbnails and #ytdl_data.thumbnails > 0 then
-            -- Prefer medium to large thumbnails
             for _, t in ipairs(ytdl_data.thumbnails) do
                 if t.url and (t.id == "maxresdefault" or (t.width and t.width >= 320)) then
                     return t.url
@@ -236,7 +215,6 @@ local function get_thumbnail_src()
         end
     end
 
-    -- If local file, check if video path exists
     local path = mp.get_property("path")
     if path and not path:match("^https?://") then
         return path
@@ -245,7 +223,6 @@ local function get_thumbnail_src()
     return nil
 end
 
--- Request thumbnail preparation via python helper in background
 local function prepare_thumbnail()
     if not opts.show_thumbnail then return end
 
@@ -255,7 +232,6 @@ local function prepare_thumbnail()
     local cache_id = (ytdl_data and ytdl_data.id) or simple_hash(thumb_src)
     local target_bgra = utils.join_path(thumb_cache_dir, string.format("thumb_%s_%dx%d.bgra", cache_id, opts.thumb_width, opts.thumb_height))
 
-    -- Check if already cached
     local f = io.open(target_bgra, "rb")
     if f then
         local size = f:seek("end")
@@ -267,7 +243,6 @@ local function prepare_thumbnail()
         end
     end
 
-    -- Run asynchronous python helper to download and convert
     mp.command_native_async({
         name = "subprocess",
         args = {
@@ -288,7 +263,6 @@ local function prepare_thumbnail()
     end)
 end
 
--- Clear thumbnail overlay
 local function remove_thumbnail_overlay()
     if overlay_active then
         mp.command_native_async({"overlay-remove", opts.overlay_id}, function() end)
@@ -296,7 +270,6 @@ local function remove_thumbnail_overlay()
     end
 end
 
--- Enable / disable temporary scoped 'b' keybind
 local function set_scoped_browser_key(enable)
     if enable and not scoped_binding_active and opts.browser_key and opts.browser_key ~= "" then
         mp.add_forced_key_binding(opts.browser_key, "stream-info-browser-scoped", open_in_browser)
@@ -307,7 +280,6 @@ local function set_scoped_browser_key(enable)
     end
 end
 
--- Render HUD Overlay
 function render_hud()
     if not is_visible then return end
 
@@ -336,7 +308,6 @@ function render_hud()
         or mp.get_property("metadata/by-key/description")
         or mp.get_property("metadata/by-key/comment")
 
-    -- Layout Dimensions
     local box_x = 60
     local box_y = 50
     local box_w = opts.box_width or 760
@@ -348,25 +319,20 @@ function render_hud()
     local thumb_x = box_x + pad
     local thumb_y = box_y + pad + 24
 
-    -- Right column text position
     local rx = has_thumb and (thumb_x + thumb_w + 16) or (box_x + pad)
     local rw = has_thumb and (box_w - pad * 2 - thumb_w - 16) or (box_w - pad * 2)
 
     local ass = assdraw.ass_new()
 
-    -- Calculate dynamic card height
     local bottom_section_y = has_thumb and (thumb_y + thumb_h + 14) or (thumb_y + 110)
     local cur_y = bottom_section_y
 
-    -- Divider line
     cur_y = cur_y + 14
 
-    -- Source URL line
     if webpage_url and webpage_url ~= "" then
         cur_y = cur_y + 24
     end
 
-    -- Description lines
     local desc_lines = {}
     if opts.show_description and desc_text and desc_text ~= "" then
         local count = 0
@@ -383,7 +349,6 @@ function render_hud()
 
     local box_h = (cur_y - box_y) + pad
 
-    -- 1. Draw Semi-transparent Card Background
     ass:new_event()
     ass:pos(0, 0)
     ass:append(string.format("{\\bord1\\3c&H555555&\\3a&H40&\\1c&H121316&\\1a&H%s&}", opts.bg_opacity))
@@ -391,7 +356,6 @@ function render_hud()
     ass:round_rect_cw(box_x, box_y, box_x + box_w, box_y + box_h, 12)
     ass:draw_stop()
 
-    -- 2. Header Line
     local mode_hint = is_toggle and "[Alt+i to close]" or string.format("[%ds]", opts.duration)
     local browser_hint = webpage_url and string.format("  {\\1c&H%s&}[%s: Open in Browser]", opts.label_color, opts.browser_key) or ""
     ass:new_event()
@@ -400,7 +364,6 @@ function render_hud()
     ass:append(string.format("{\\b1\\fs18\\1c&H%s&}STREAM & VIDEO METADATA{\\b0\\fs14\\1c&H%s&}  %s%s",
         opts.accent_color, opts.subdued_color, mode_hint, browser_hint))
 
-    -- 3. Thumbnail placeholder / border frame
     if has_thumb then
         ass:new_event()
         ass:pos(0, 0)
@@ -409,7 +372,6 @@ function render_hud()
         ass:round_rect_cw(thumb_x - 1, thumb_y - 1, thumb_x + thumb_w + 1, thumb_y + thumb_h + 1, 4)
         ass:draw_stop()
 
-        -- Update mpv overlay-add for the thumbnail with proper window scaling
         local osd_w = mp.get_property_number("osd-width", 1920)
         local osd_h = mp.get_property_number("osd-height", 1080)
         local sx = osd_w / 1920
@@ -439,10 +401,8 @@ function render_hud()
         remove_thumbnail_overlay()
     end
 
-    -- 4. Right Column: Video Details
     local ry = thumb_y
 
-    -- Title: wrap across 1 or 2 lines
     local line1, line2
     local wrap_limit = has_thumb and 40 or 75
     if #title > wrap_limit then
@@ -473,7 +433,6 @@ function render_hud()
         ass:append(string.format("{\\b1\\fs20\\1c&H%s&}%s", opts.text_color, sanitize_ass(line2)))
     end
 
-    -- Channel & Date
     local channel_str = channel and sanitize_ass(channel) or "N/A"
     local date_str = upload_date and sanitize_ass(upload_date) or "N/A"
     ass:new_event()
@@ -482,7 +441,6 @@ function render_hud()
     ass:append(string.format("{\\b1\\fs16\\1c&H%s&}Channel: {\\b0\\1c&H%s&}%s   {\\1c&H555555&}•   {\\b1\\1c&H%s&}Date: {\\b0\\1c&H%s&}%s",
         opts.label_color, opts.text_color, sanitize_ass(truncate_string(channel_str, 20)), opts.label_color, opts.text_color, date_str))
 
-    -- Views & Likes
     local view_part = views and string.format("{\\b1\\1c&H%s&}Views: {\\b0\\1c&H%s&}%s (%s)",
         opts.label_color, opts.text_color, format_comma_number(views), format_compact_number(views)) or ""
     local like_part = likes and string.format("{\\b1\\1c&H%s&}Likes: {\\b0\\1c&H%s&}%s",
@@ -496,7 +454,6 @@ function render_hud()
         ass:append(string.format("{\\fs16}%s", view_part ~= "" and view_part or like_part))
     end
 
-    -- Progress & Duration
     local pos_str = format_time(time_pos)
     ass:new_event()
     ass:pos(rx, ry + 80 + line_offset)
@@ -510,17 +467,14 @@ function render_hud()
             opts.label_color, opts.text_color, pos_str))
     end
 
-    -- 5. Bottom Section: Divider, Source URL, Description
     local by = bottom_section_y
 
-    -- Divider
     ass:new_event()
     ass:pos(box_x + pad, by)
     ass:an(7)
     ass:append("{\\b1\\fs10\\1c&H3A3A3C&}------------------------------------------------------------------------------------------------")
     by = by + 14
 
-    -- Source URL
     if webpage_url and webpage_url ~= "" then
         ass:new_event()
         ass:pos(box_x + pad, by)
@@ -530,7 +484,6 @@ function render_hud()
         by = by + 24
     end
 
-    -- Description excerpt
     for _, dline in ipairs(desc_lines) do
         ass:new_event()
         ass:pos(box_x + pad, by)
@@ -543,7 +496,6 @@ function render_hud()
     overlay:update()
 end
 
--- Hide HUD Overlay and clean up
 local function hide_hud()
     is_visible = false
     is_toggle = false
@@ -560,7 +512,6 @@ local function hide_hud()
     overlay:remove()
 end
 
--- Display HUD in timed mode
 local function display_info()
     is_visible = true
     is_toggle = false
@@ -581,7 +532,6 @@ local function display_info()
     end
 end
 
--- Toggle HUD persistently
 local function toggle_info()
     if is_visible and is_toggle then
         hide_hud()
@@ -606,7 +556,6 @@ local function toggle_info()
     end
 end
 
--- Event Listeners
 mp.observe_property("user-data/mpv/ytdl/json-subprocess-result", "native", function(_, val)
     if val and val.stdout and val.stdout ~= "" then
         local data, _ = utils.parse_json(val.stdout)
@@ -632,14 +581,12 @@ mp.register_event("end-file", function()
     hide_hud()
 end)
 
--- Re-adjust overlay-add coordinates when window is resized
 mp.observe_property("osd-width", "number", function()
     if is_visible and overlay_active then
         render_hud()
     end
 end)
 
--- Register Bindings & Messages
 mp.add_key_binding(nil, "display-info", display_info)
 mp.add_key_binding(nil, "display-info-toggle", toggle_info)
 mp.add_key_binding(nil, "open-in-browser", open_in_browser)

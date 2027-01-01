@@ -1,5 +1,3 @@
-// Run by Bun directly (bun helpers/ppv_chat.ts <uri_or_stream_id> <events_ndjson_path>)
-// Connects to ppv.st's read-only chat WebSocket and appends normalized NDJSON events for mpv.
 import { appendFileSync, writeFileSync } from 'node:fs';
 
 const USER_AGENT =
@@ -73,7 +71,6 @@ function emit(event: Record<string, unknown>): void {
     try {
         appendFileSync(outPath, `${JSON.stringify(event)}\n`, 'utf8');
     } catch {
-        // Ignore transient write errors if mpv cleaned up the file on exit
     }
 }
 
@@ -119,7 +116,6 @@ async function resolveStreamId(uriOrId: string): Promise<string | null> {
                 }
             }
         } catch {
-            // Try fallback endpoint
         }
     }
     return null;
@@ -140,7 +136,6 @@ function shutdown(): void {
         try {
             activeWs.close();
         } catch {
-            // ignore
         }
         activeWs = null;
     }

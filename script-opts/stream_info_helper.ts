@@ -1,9 +1,3 @@
-/**
- * stream_info_helper.ts
- * Helper utility for mpv stream-info.lua:
- * 1. Downloads and converts video thumbnails into raw 32-bit BGRA bytes for mpv's overlay-add.
- * 2. Opens URLs in the default web browser.
- */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -22,7 +16,6 @@ async function fetchThumbnail(urlOrPath: string, outputPath: string, width = 240
         try {
             if (statSync(outputPath).size === expectedSize) return true;
         } catch {
-            // proceed
         }
     }
 
@@ -72,7 +65,6 @@ async function fetchThumbnail(urlOrPath: string, outputPath: string, width = 240
             try {
                 unlinkSync(tempFile);
             } catch {
-                // ignore
             }
         }
 

@@ -1,31 +1,27 @@
--- ppv-chat.lua
--- Toggleable read-only ppv.st live chat OSD overlay (right-side semi-transparent panel).
--- Connects lazily on toggle via helpers/ppv_chat.ts (Bun) and disconnects cleanly on hide/exit.
-
 local mp = require 'mp'
 local utils = require 'mp.utils'
 local assdraw = require 'mp.assdraw'
 local options = require 'mp.options'
 
 local opts = {
-    panel_width = 480,           -- virtual width in 1920x1080 coordinates (~25%)
-    panel_margin_x = 16,         -- distance from right edge
-    panel_margin_y = 56,         -- top and bottom margin
-    padding_x = 16,              -- inner horizontal padding
-    padding_y = 12,              -- inner vertical padding
+    panel_width = 480,
+    panel_margin_x = 16,
+    panel_margin_y = 56,
+    padding_x = 16,
+    padding_y = 12,
     font = "Segoe UI",
     font_size = 20,
     header_font_size = 19,
     line_height = 26,
     msg_gap = 6,
-    bg_color = "141210",         -- BGR hex (dark charcoal)
-    bg_alpha = "48",             -- ASS alpha (00=opaque, FF=transparent; 48 ~= 72% opaque)
-    header_bg_alpha = "28",      -- slightly darker header (~84% opaque)
-    pinned_bg_color = "2A2418",  -- BGR hex subtle highlight for pinned bar
+    bg_color = "141210",
+    bg_alpha = "48",
+    header_bg_alpha = "28",
+    pinned_bg_color = "2A2418",
     pinned_bg_alpha = "34",
-    text_color = "F2F2F2",       -- BGR hex
-    muted_color = "A0A0A0",      -- BGR hex
-    accent_color = "80DE4A",     -- BGR hex (ppv.st green)
+    text_color = "F2F2F2",
+    muted_color = "A0A0A0",
+    accent_color = "80DE4A",
     max_messages = 80,
     poll_interval = 0.2,
     bun_path = "bun",
@@ -47,18 +43,17 @@ local EMBED_DOMAINS = {
 }
 
 local HELPER_SCRIPT = mp.command_native({"expand-path", "~~/helpers/ppv_chat.ts"})
-local TEMP_DIR = os.getenv("TEMP") or os.getenv("TMP") or "C:\\Windows\\Temp"
+local IS_WINDOWS = package.config:sub(1, 1) == "\\"
+local TEMP_DIR = os.getenv("TMPDIR") or os.getenv("TEMP") or os.getenv("TMP") or (IS_WINDOWS and "C:\\Windows\\Temp" or "/tmp")
 
 local overlay = mp.create_osd_overlay("ass-events")
 overlay.res_x = 1920
 overlay.res_y = 1080
 
--- Current stream state
 local current_uri = nil
 local current_stream_id = nil
 local current_stream_name = nil
 
--- Chat runtime state
 local visible = false
 local proc_handle = nil
 local poll_timer = nil
@@ -100,7 +95,6 @@ local function sanitize_ass(text)
     return text
 end
 
--- Convert 6-char RGB hex to ASS BGR hex with minimum luminance for readability on dark panel
 local function rgb_to_ass_bgr(hex)
     if not hex or #hex ~= 6 then return "E5C07B" end
     local r = tonumber(hex:sub(1, 2), 16)
@@ -145,7 +139,6 @@ local function format_badges(msg)
     return table.concat(parts), #parts
 end
 
--- Approximate character wrap width for proportional font inside the panel
 local function max_chars_per_line()
     local usable = opts.panel_width - (opts.padding_x * 2)
     return math.max(18, math.floor(usable / (opts.font_size * 0.52)))
@@ -166,7 +159,6 @@ local function wrap_plain(prefix_len, text, limit)
             if #word <= cur_limit then
                 cur = word
             else
-                -- Hard-break very long tokens (URLs, spam)
                 local idx = 1
                 while idx <= #word do
                     local chunk = word:sub(idx, idx + cur_limit - 1)
@@ -237,19 +229,16 @@ local function render()
 
     local events = {}
 
-    -- Main panel backdrop
     events[#events + 1] = draw_rect(x1, y1, x2, y2, opts.bg_color, opts.bg_alpha, 10)
-    -- Header bar backdrop
     events[#events + 1] = draw_rect(x1, y1, x2, y1 + header_h, opts.bg_color, opts.header_bg_alpha, 10)
 
-    -- Status indicator color (BGR)
-    local dot_color = "5555FF" -- red
+    local dot_color = "5555FF"
     local status_label = "Disconnected"
     if status == "connected" then
         dot_color = opts.accent_color
         status_label = "Live"
     elseif status == "connecting" then
-        dot_color = "55D4FF" -- yellow
+        dot_color = "55D4FF"
         status_label = status_detail or "Connecting..."
     elseif status == "error" then
         dot_color = "5555FF"
@@ -263,7 +252,6 @@ local function render()
         title = short
     end
 
-    -- Header left: status dot + title
     events[#events + 1] = string.format(
         "{\\an4\\pos(%d,%d)\\fn%s\\fs%d\\bord1\\shad0\\1c&H%s&\\3c&H000000&}" ..
         "{\\c&H%s&}● {\\b1\\c&H%s&}%s{\\b0}",
@@ -277,7 +265,6 @@ local function render()
         sanitize_ass(title)
     )
 
-    -- Header right: viewer count or status
     local right_text = (status == "connected" and viewer_count ~= nil)
         and (tostring(viewer_count) .. " watching")
         or status_label
@@ -293,7 +280,6 @@ local function render()
 
     local feed_top = y1 + header_h + pad_y
 
-    -- Optional pinned message banner
     if pinned_msg and pinned_msg.text and pinned_msg.text ~= "" then
         local pin_prefix = "[PIN] " .. (pinned_msg.username or "mod") .. ": "
         local pin_lines = wrap_plain(#pin_prefix, pinned_msg.text, limit)
@@ -336,7 +322,6 @@ local function render()
         feed_top = feed_top + pin_h + 6
     end
 
-    -- Chat feed rendered bottom-up so newest messages anchor at the bottom
     local cursor_y = y2 - pad_y
     if #messages == 0 then
         local empty_text = status == "connected" and "Waiting for messages..." or status_label
@@ -562,7 +547,6 @@ local function toggle_chat()
     start_helper()
 end
 
--- Receive resolved metadata from ppv-resolver.lua
 mp.register_script_message("set-stream", function(uri_name, stream_id, stream_name)
     if uri_name and uri_name ~= "" then
         current_uri = uri_name
@@ -582,7 +566,6 @@ mp.register_script_message("set-stream", function(uri_name, stream_id, stream_na
     end
 end)
 
--- Also detect ppv.st URLs directly before on_load rewrites stream-open-filename
 mp.add_hook("on_load", 5, function()
     local path = mp.get_property("path")
     local uri = extract_uri_from_url(path)
