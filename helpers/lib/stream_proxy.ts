@@ -1,12 +1,3 @@
-/**
- * Multi-connection HTTP Range-chunk & HLS segment prefetch proxy for mpv.
- *
- * Gives direct MP4/MKV hosters JDownloader-style parallel chunk streaming and
- * HLS (.m3u8) streams parallel look-ahead segment prefetching, with instant
- * seek cancellation and automatic 429/503 step-down to 1 connection per host.
- *
- * Loopback-only (127.0.0.1:29482), per-install random token, 10-min idle exit.
- */
 import { spawn } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -55,16 +46,12 @@ export function loadOrCreateStreamProxyToken(): string {
     try {
         const existing = readFileSync(p, 'utf8').trim();
         if (existing) return existing;
-    } catch {
-        // mint below
-    }
+    } catch {}
     const token = randomBytes(16).toString('hex');
     try {
         mkdirSync(dirname(p), { recursive: true });
         writeFileSync(p, `${token}\n`, { encoding: 'utf8', mode: 0o600 });
-    } catch {
-        // ignore write errors
-    }
+    } catch {}
     return token;
 }
 
@@ -102,7 +89,8 @@ interface StreamSession {
     createdAt: number;
     meta?: ProbeMeta;
     probePromise?: Promise<ProbeMeta>;
-    // HLS state
+    preloadHead?: Uint8Array;
+    preloadPromise?: Promise<void>;
     hlsSegUrls: string[];
     hlsCache: Map<number, CachedSegment>;
     hlsInFlight: Map<number, Promise<CachedSegment | null>>;
@@ -243,9 +231,7 @@ export function startStreamProxyServer(opts?: {
         try {
             const host = new URL(url).hostname.toLowerCase();
             hostConcurrency.set(host, 1);
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
 
     async function probeSession(session: StreamSession): Promise<ProbeMeta> {
@@ -344,7 +330,6 @@ export function startStreamProxyServer(opts?: {
         const rangeHeader = req.headers.get('range');
         const effConc = getHostConcurrency(meta.resolvedUrl);
 
-        // Fallback to direct single-connection pass-through if no Range support, concurrency==1, or small read
         if (!meta.acceptRanges || meta.totalSize <= 0) {
             const ac = new AbortController();
             req.signal.addEventListener('abort', () => ac.abort(), { once: true });
@@ -371,6 +356,68 @@ export function startStreamProxyServer(opts?: {
         }
 
         const totalRequested = end - start + 1;
+
+        if (session.preloadPromise && !session.preloadHead && start === 0) {
+            await session.preloadPromise;
+        }
+        if (session.preloadHead && start < session.preloadHead.byteLength) {
+            const head = session.preloadHead;
+            const h = new Headers({
+                'Content-Type': meta.contentType,
+                'Content-Length': String(totalRequested),
+                'Accept-Ranges': 'bytes',
+            });
+            if (isPartial) h.set('Content-Range', `bytes ${start}-${end}/${meta.totalSize}`);
+
+            if (end < head.byteLength) {
+                return new Response(Buffer.from(head.subarray(start, end + 1)), {
+                    status: isPartial ? 206 : 200,
+                    headers: h,
+                });
+            }
+
+            const headSlice = head.subarray(start);
+            const restStart = head.byteLength;
+            const ac = new AbortController();
+            req.signal.addEventListener('abort', () => ac.abort(), { once: true });
+
+            const body = new ReadableStream<Uint8Array>({
+                async start(controller) {
+                    try {
+                        controller.enqueue(headSlice);
+                        lastActive = Date.now();
+                        const { resp } = await fetchFollowingRedirects(
+                            meta.resolvedUrl,
+                            buildUpstreamHeaders(session.headers, `bytes=${restStart}-${end}`),
+                            ac.signal,
+                            allowLoopback,
+                        );
+                        if (!resp.body || (resp.status !== 206 && resp.status !== 200)) {
+                            throw new Error(`preload tail upstream HTTP ${resp.status}`);
+                        }
+                        const reader = resp.body.getReader();
+                        while (!ac.signal.aborted) {
+                            const { done, value } = await reader.read();
+                            if (done) break;
+                            if (value && value.byteLength > 0) {
+                                controller.enqueue(value);
+                                lastActive = Date.now();
+                            }
+                        }
+                        reader.releaseLock();
+                        if (!ac.signal.aborted) controller.close();
+                    } catch (err) {
+                        if (!ac.signal.aborted) controller.error(err);
+                    }
+                },
+                cancel() {
+                    ac.abort();
+                },
+            });
+
+            return new Response(body, { status: isPartial ? 206 : 200, headers: h });
+        }
+
         if (effConc <= 1 || totalRequested <= config.chunkBytes) {
             const ac = new AbortController();
             req.signal.addEventListener('abort', () => ac.abort(), { once: true });
@@ -389,7 +436,6 @@ export function startStreamProxyServer(opts?: {
             return new Response(resp.body, { status: isPartial ? 206 : 200, headers: h });
         }
 
-        // Multi-connection parallel chunked streaming
         const chunkSize = config.chunkBytes;
         const totalChunks = Math.ceil(totalRequested / chunkSize);
         const maxWindow = Math.max(effConc, Math.floor(config.maxBufferBytes / chunkSize));
@@ -420,7 +466,7 @@ export function startStreamProxyServer(opts?: {
             const liveConc = getHostConcurrency(meta.resolvedUrl);
             while (inFlight < liveConc && nextToSchedule < totalChunks && nextToSchedule - nextToEmit < maxWindow) {
                 const idx = nextToSchedule++;
-                if (idx === 0) continue; // Chunk 0 is streamed directly in pull() for lowest TTFB
+                if (idx === 0) continue;
                 const cStart = start + idx * chunkSize;
                 const cEnd = Math.min(end, cStart + chunkSize - 1);
                 inFlight++;
@@ -443,11 +489,9 @@ export function startStreamProxyServer(opts?: {
 
         const body = new ReadableStream<Uint8Array>({
             async start(controller) {
-                // Immediately kick off chunks 1..N in parallel while chunk 0 streams directly
                 nextToSchedule = 1;
                 scheduleMore();
 
-                // Stream chunk 0 directly for minimum Time-To-First-Byte
                 const c0End = Math.min(end, start + chunkSize - 1);
                 try {
                     const { resp } = await fetchFollowingRedirects(
@@ -490,7 +534,6 @@ export function startStreamProxyServer(opts?: {
                     return;
                 }
 
-                // Emit chunks 1..totalChunks-1 in strict order as they arrive
                 while (!streamClosed && !streamAbort.signal.aborted && nextToEmit < totalChunks) {
                     if (fatalError) {
                         streamClosed = true;
@@ -537,7 +580,6 @@ export function startStreamProxyServer(opts?: {
         return new Response(body, { status: isPartial ? 206 : 200, headers: respHeaders });
     }
 
-    // --- HLS Prefetcher ---
     function evictHlsCache(session: StreamSession): void {
         while (session.hlsCacheBytes > config.maxBufferBytes && session.hlsCache.size > 1) {
             const oldestKey = session.hlsCache.keys().next().value;
@@ -632,7 +674,6 @@ export function startStreamProxyServer(opts?: {
                     continue;
                 }
                 if (line.startsWith('#')) {
-                    // Rewrite URI="..." attributes (e.g. #EXT-X-KEY, #EXT-X-MAP, #EXT-X-MEDIA)
                     const rewritten = line.replace(/URI="([^"]+)"/g, (_m, uri: string) => {
                         const abs = new URL(uri, finalUrl).toString();
                         const route = /\.m3u8(\?|$)/i.test(abs) ? 'sub' : 'raw';
@@ -685,7 +726,12 @@ export function startStreamProxyServer(opts?: {
             }
 
             if (parsed.pathname === '/register' && req.method === 'POST') {
-                let body: { url?: string; headers?: Record<string, string>; mode?: 'auto' | 'range' | 'hls' };
+                let body: {
+                    url?: string;
+                    headers?: Record<string, string>;
+                    mode?: 'auto' | 'range' | 'hls';
+                    preloadBytes?: number;
+                };
                 try {
                     body = (await req.json()) as typeof body;
                 } catch {
@@ -724,6 +770,44 @@ export function startStreamProxyServer(opts?: {
                 };
                 sessions.set(id, session);
 
+                const preloadBytes =
+                    typeof body.preloadBytes === 'number' && Number.isFinite(body.preloadBytes) && body.preloadBytes > 0
+                        ? Math.min(Math.round(body.preloadBytes), 32 * 1024 * 1024)
+                        : 0;
+                if (preloadBytes > 0) {
+                    if (isHls) {
+                        void handleHlsPlaylist(session, session.url).catch(() => {});
+                    } else {
+                        session.preloadPromise = (async () => {
+                            try {
+                                const meta = await probeSession(session);
+                                if (!meta.acceptRanges || meta.totalSize <= 0) return;
+                                const endByte = Math.min(preloadBytes, meta.totalSize) - 1;
+                                if (endByte < 0) return;
+                                const ac = new AbortController();
+                                const t = setTimeout(() => ac.abort(), 20_000);
+                                try {
+                                    const buf = await fetchChunkBuffer(
+                                        meta.resolvedUrl,
+                                        session.headers,
+                                        0,
+                                        endByte,
+                                        ac.signal,
+                                    );
+                                    if (buf.byteLength > 0) {
+                                        session.preloadHead = buf;
+                                    }
+                                } finally {
+                                    clearTimeout(t);
+                                }
+                            } catch {
+                            } finally {
+                                session.preloadPromise = undefined;
+                            }
+                        })();
+                    }
+                }
+
                 const tokQ = `${STREAM_PROXY_TOKEN_PARAM}=${encodeURIComponent(token)}`;
                 const proxyUrl = isHls
                     ? `http://${STREAM_PROXY_HOST}:${boundPort}/hls/${id}/index.m3u8?${tokQ}`
@@ -732,7 +816,6 @@ export function startStreamProxyServer(opts?: {
                 return Response.json({ success: true, id, mode: session.mode, url: proxyUrl });
             }
 
-            // Direct range stream: /s/<id>
             const directMatch = /^\/s\/([a-f0-9]+)$/.exec(parsed.pathname);
             if (directMatch && (req.method === 'GET' || req.method === 'HEAD')) {
                 const session = sessions.get(directMatch[1]);
@@ -740,7 +823,6 @@ export function startStreamProxyServer(opts?: {
                 return handleDirectStream(req, session);
             }
 
-            // HLS routes: /hls/<id>/index.m3u8 | /hls/<id>/sub | /hls/<id>/seg/<idx> | /hls/<id>/raw
             const hlsMatch = /^\/hls\/([a-f0-9]+)\/(index\.m3u8|sub|raw|seg\/(\d+))$/.exec(parsed.pathname);
             if (hlsMatch && req.method === 'GET') {
                 const session = sessions.get(hlsMatch[1]);
@@ -813,7 +895,6 @@ export function runStreamProxyDaemon(): void {
     try {
         startStreamProxyServer();
     } catch {
-        // Port already bound by another live daemon
         process.exit(0);
     }
 }
@@ -824,9 +905,7 @@ async function pingProxy(token: string, attempts: number, delayMs: number): Prom
         try {
             const resp = await fetch(pingUrl, { signal: AbortSignal.timeout(300) });
             if (resp.ok && (await resp.text()) === 'pong') return true;
-        } catch {
-            // retry
-        }
+        } catch {}
         if (delayMs > 0) await Bun.sleep(delayMs);
     }
     return false;
@@ -836,6 +915,7 @@ export async function ensureStreamProxyAndRegister(
     resolverMainPath: string,
     targetUrl: string,
     headers: Record<string, string>,
+    preloadBytes?: number,
 ): Promise<{ success: boolean; url?: string; mode?: string; error?: string }> {
     const token = loadOrCreateStreamProxyToken();
     let ready = await pingProxy(token, 1, 0);
@@ -854,10 +934,15 @@ export async function ensureStreamProxyAndRegister(
 
     const regUrl = `http://${STREAM_PROXY_HOST}:${STREAM_PROXY_PORT}/register?${STREAM_PROXY_TOKEN_PARAM}=${encodeURIComponent(token)}`;
     try {
+        const payload: { url: string; headers: Record<string, string>; preloadBytes?: number } = {
+            url: targetUrl,
+            headers,
+        };
+        if (preloadBytes && preloadBytes > 0) payload.preloadBytes = preloadBytes;
         const resp = await fetch(regUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: targetUrl, headers }),
+            body: JSON.stringify(payload),
             signal: AbortSignal.timeout(3000),
         });
         if (!resp.ok) {
