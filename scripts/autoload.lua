@@ -1,50 +1,100 @@
-MAXENTRIES = 5000
+local MAXENTRIES = 5000
 
-local msg = require 'mp.msg'
-local options = require 'mp.options'
-local utils = require 'mp.utils'
+local msg = require("mp.msg")
+local options = require("mp.options")
+local utils = require("mp.utils")
 
-o = {
+local o = {
     disabled = false,
     images = true,
     videos = true,
     audio = true,
-    ignore_hidden = true
+    ignore_hidden = true,
 }
 options.read_options(o)
 
-function Set (t)
+function Set(t)
     local set = {}
-    for _, v in pairs(t) do set[v] = true end
+    for _, v in pairs(t) do
+        set[v] = true
+    end
     return set
 end
 
-function SetUnion (a,b)
+function SetUnion(a, b)
     local res = {}
-    for k in pairs(a) do res[k] = true end
-    for k in pairs(b) do res[k] = true end
+    for k in pairs(a) do
+        res[k] = true
+    end
+    for k in pairs(b) do
+        res[k] = true
+    end
     return res
 end
 
-EXTENSIONS_VIDEO = Set {
-    '3g2', '3gp', 'avi', 'flv', 'm2ts', 'm4v', 'mj2', 'mkv', 'mov',
-    'mp4', 'mpeg', 'mpg', 'ogv', 'rmvb', 'webm', 'wmv', 'y4m'
-}
+local EXTENSIONS_VIDEO = Set({
+    "3g2",
+    "3gp",
+    "avi",
+    "flv",
+    "m2ts",
+    "m4v",
+    "mj2",
+    "mkv",
+    "mov",
+    "mp4",
+    "mpeg",
+    "mpg",
+    "ogv",
+    "rmvb",
+    "webm",
+    "wmv",
+    "y4m",
+})
 
-EXTENSIONS_AUDIO = Set {
-    'aiff', 'ape', 'au', 'flac', 'm4a', 'mka', 'mp3', 'oga', 'ogg',
-    'ogm', 'opus', 'wav', 'wma'
-}
+local EXTENSIONS_AUDIO = Set({
+    "aiff",
+    "ape",
+    "au",
+    "flac",
+    "m4a",
+    "mka",
+    "mp3",
+    "oga",
+    "ogg",
+    "ogm",
+    "opus",
+    "wav",
+    "wma",
+})
 
-EXTENSIONS_IMAGES = Set {
-    'avif', 'bmp', 'gif', 'j2k', 'jp2', 'jpeg', 'jpg', 'jxl', 'png',
-    'svg', 'tga', 'tif', 'tiff', 'webp'
-}
+local EXTENSIONS_IMAGES = Set({
+    "avif",
+    "bmp",
+    "gif",
+    "j2k",
+    "jp2",
+    "jpeg",
+    "jpg",
+    "jxl",
+    "png",
+    "svg",
+    "tga",
+    "tif",
+    "tiff",
+    "webp",
+})
 
-EXTENSIONS = Set {}
-if o.videos then EXTENSIONS = SetUnion(EXTENSIONS, EXTENSIONS_VIDEO) end
-if o.audio then EXTENSIONS = SetUnion(EXTENSIONS, EXTENSIONS_AUDIO) end
-if o.images then EXTENSIONS = SetUnion(EXTENSIONS, EXTENSIONS_IMAGES) end
+local EXTENSIONS = Set({})
+if o.videos then
+    EXTENSIONS = SetUnion(EXTENSIONS, EXTENSIONS_VIDEO)
+end
+if o.audio then
+    EXTENSIONS = SetUnion(EXTENSIONS, EXTENSIONS_AUDIO)
+end
+if o.images then
+    EXTENSIONS = SetUnion(EXTENSIONS, EXTENSIONS_IMAGES)
+end
 
 function add_files_at(index, files)
     index = index - 1
@@ -56,7 +106,7 @@ function add_files_at(index, files)
 end
 
 function get_extension(path)
-    match = string.match(path, "%.([^%.]+)$" )
+    local match = string.match(path, "%.([^%.]+)$")
     if match == nil then
         return "nomatch"
     else
@@ -64,7 +114,7 @@ function get_extension(path)
     end
 end
 
-table.filter = function(t, iter)
+local function filter_files(t, iter)
     for i = #t, 1, -1 do
         if not iter(t[i]) then
             table.remove(t, i)
@@ -74,35 +124,38 @@ end
 
 function alphanumsort(filenames)
     local function padnum(n, d)
-        return #d > 0 and ("%03d%s%.12f"):format(#n, n, tonumber(d) / (10 ^ #d))
-            or ("%03d%s"):format(#n, n)
+        return #d > 0 and ("%03d%s%.12f"):format(#n, n, tonumber(d) / (10 ^ #d)) or ("%03d%s"):format(#n, n)
     end
 
     local tuples = {}
     for i, f in ipairs(filenames) do
-        tuples[i] = {f:lower():gsub("0*(%d+)%.?(%d*)", padnum), f}
+        tuples[i] = { f:lower():gsub("0*(%d+)%.?(%d*)", padnum), f }
     end
     table.sort(tuples, function(a, b)
         return a[1] == b[1] and #b[2] < #a[2] or a[1] < b[1]
     end)
-    for i, tuple in ipairs(tuples) do filenames[i] = tuple[2] end
+    for i, tuple in ipairs(tuples) do
+        filenames[i] = tuple[2]
+    end
     return filenames
 end
 
 local autoloaded = nil
 
-function get_playlist_filenames()
+function get_playlist_filenames(pl_count)
     local filenames = {}
     for n = 0, pl_count - 1, 1 do
-        local filename = mp.get_property('playlist/'..n..'/filename')
-        local _, file = utils.split_path(filename)
-        filenames[file] = true
+        local filename = mp.get_property("playlist/" .. n .. "/filename")
+        if filename then
+            local _, file = utils.split_path(filename)
+            filenames[file] = true
+        end
     end
     return filenames
 end
 
 function find_and_add_entries()
-    local path = mp.get_property("path", "")
+    local path = mp.get_property("path") or ""
     local dir, filename = utils.split_path(path)
     msg.trace(("dir: %s, filename: %s"):format(dir, filename))
     if o.disabled then
@@ -113,9 +166,11 @@ function find_and_add_entries()
         return
     end
 
-    pl_count = mp.get_property_number("playlist-count", 1)
-    if (pl_count > 1 and autoloaded == nil) or
-       (pl_count == 1 and EXTENSIONS[string.lower(get_extension(filename))] == nil) then
+    local pl_count = mp.get_property_number("playlist-count", 1)
+    if
+        (pl_count > 1 and autoloaded == nil)
+        or (pl_count == 1 and EXTENSIONS[string.lower(get_extension(filename))] == nil)
+    then
         msg.verbose("stopping: manually made playlist")
         return
     else
@@ -124,16 +179,15 @@ function find_and_add_entries()
 
     local pl = mp.get_property_native("playlist", {})
     local pl_current = mp.get_property_number("playlist-pos-1", 1)
-    msg.trace(("playlist-pos-1: %s, playlist: %s"):format(pl_current,
-        utils.to_string(pl)))
+    msg.trace(("playlist-pos-1: %s, playlist: %s"):format(pl_current, utils.to_string(pl)))
 
     local files = utils.readdir(dir, "files")
     if files == nil then
         msg.verbose("no other files in directory")
         return
     end
-    table.filter(files, function (v, k)
-        if (o.ignore_hidden and not (v == filename) and string.match(v, "^%.")) then
+    filter_files(files, function(v)
+        if o.ignore_hidden and not (v == filename) and string.match(v, "^%.") then
             return false
         end
         local ext = get_extension(v)
@@ -158,10 +212,10 @@ function find_and_add_entries()
     if current == nil then
         return
     end
-    msg.trace("current file position in files: "..current)
+    msg.trace("current file position in files: " .. current)
 
-    local append = {[-1] = {}, [1] = {}}
-    local filenames = get_playlist_filenames()
+    local append = { [-1] = {}, [1] = {} }
+    local filenames = get_playlist_filenames(pl_count)
     for direction = -1, 1, 2 do
         for i = 1, MAXENTRIES do
             local file = files[current + i * direction]
@@ -170,7 +224,9 @@ function find_and_add_entries()
             end
 
             local filepath = dir .. file
-            if filenames[file] then break end
+            if filenames[file] then
+                break
+            end
 
             if direction == -1 then
                 if pl_current == 1 then

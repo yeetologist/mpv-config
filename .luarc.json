@@ -1,0 +1,17 @@
+{
+    "runtime.version": "LuaJIT",
+    "runtime.pathStrict": true,
+    "runtime.path": ["?.lua", "script-modules/?.lua", "scripts/file-browser/?.lua"],
+    "diagnostics.globals": ["mp", "_ENV"],
+    "diagnostics.groupFileStatus": {"type-check": "Any", "unbalanced": "Any", "ambiguity": "Any", "await": "Any"},
+    "diagnostics.groupSeverity": {"type-check": "Error", "unbalanced": "Error", "ambiguity": "Error", "await": "Error"},
+    "diagnostics.neededFileStatus": {"unreachable-code": "Any", "code-after-break": "Any", "unused-label": "Any"},
+    "diagnostics.severity": {"unreachable-code": "Error", "code-after-break": "Error", "unused-label": "Error"},
+    "hint.awaitPropagate": true,
+    "type.weakUnionCheck": false,
+    "type.weakNilCheck": false,
+    "type.castNumberToInteger": false,
+    "type.inferParamType": true,
+    "type.checkTableShape": true,
+    "workspace.checkThirdParty": false
+}

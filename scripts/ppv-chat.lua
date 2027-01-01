@@ -1,7 +1,7 @@
-local mp = require 'mp'
-local utils = require 'mp.utils'
-local assdraw = require 'mp.assdraw'
-local options = require 'mp.options'
+local mp = require("mp")
+local utils = require("mp.utils")
+local assdraw = require("mp.assdraw")
+local options = require("mp.options")
 
 local opts = {
     panel_width = 480,
@@ -42,9 +42,12 @@ local EMBED_DOMAINS = {
     ["taifood-blog.asia"] = true,
 }
 
-local HELPER_SCRIPT = mp.command_native({"expand-path", "~~/helpers/ppv_chat.ts"})
-local IS_WINDOWS = package.config:sub(1, 1) == "\\"
-local TEMP_DIR = os.getenv("TMPDIR") or os.getenv("TEMP") or os.getenv("TMP") or (IS_WINDOWS and "C:\\Windows\\Temp" or "/tmp")
+local HELPER_SCRIPT = mp.command_native({ "expand-path", "~~/helpers/ppv_chat.ts" })
+local IS_WINDOWS = string.sub(package.config, 1, 1) == "\\"
+local TEMP_DIR = os.getenv("TMPDIR")
+    or os.getenv("TEMP")
+    or os.getenv("TMP")
+    or (IS_WINDOWS and "C:\\Windows\\Temp" or "/tmp")
 
 local overlay = mp.create_osd_overlay("ass-events")
 overlay.res_x = 1920
@@ -69,24 +72,34 @@ local pinned_msg = nil
 local messages = {}
 
 local function extract_uri_from_url(url)
-    if not url or url == "" then return nil end
+    if not url or url == "" then
+        return nil
+    end
     local host = url:match("^https?://([^/]+)")
-    if not host then return nil end
+    if not host then
+        return nil
+    end
     host = host:lower():gsub(":%d+$", ""):gsub("^www%.", "")
     local rest = url:match("^https?://[^/]+(/.*)$") or "/"
     rest = rest:gsub("[?#].*$", "")
     if PPV_DOMAINS[host] then
         local uri = rest:match("^/live/(.+)$")
-        if uri then return uri:gsub("^/+", ""):gsub("/+$", "") end
+        if uri then
+            return uri:gsub("^/+", ""):gsub("/+$", "")
+        end
     elseif EMBED_DOMAINS[host] then
         local uri = rest:match("^/embed/(.+)$")
-        if uri then return uri:gsub("^/+", ""):gsub("/+$", "") end
+        if uri then
+            return uri:gsub("^/+", ""):gsub("/+$", "")
+        end
     end
     return nil
 end
 
 local function sanitize_ass(text)
-    if not text then return "" end
+    if not text then
+        return ""
+    end
     text = tostring(text)
     text = text:gsub("[\r\n]", " ")
     text = text:gsub("\\", "\\\239\187\191")
@@ -96,11 +109,15 @@ local function sanitize_ass(text)
 end
 
 local function rgb_to_ass_bgr(hex)
-    if not hex or #hex ~= 6 then return "E5C07B" end
+    if not hex or #hex ~= 6 then
+        return "E5C07B"
+    end
     local r = tonumber(hex:sub(1, 2), 16)
     local g = tonumber(hex:sub(3, 4), 16)
     local b = tonumber(hex:sub(5, 6), 16)
-    if not r or not g or not b then return "E5C07B" end
+    if not r or not g or not b then
+        return "E5C07B"
+    end
     local luma = 0.299 * r + 0.587 * g + 0.114 * b
     if luma < 95 then
         local lift = (95 - luma) * 1.15
@@ -248,13 +265,14 @@ local function render()
     local title = "PPV Chat"
     if current_stream_name and current_stream_name ~= "" then
         local short = current_stream_name
-        if #short > 22 then short = short:sub(1, 21) .. "…" end
+        if #short > 22 then
+            short = short:sub(1, 21) .. "…"
+        end
         title = short
     end
 
     events[#events + 1] = string.format(
-        "{\\an4\\pos(%d,%d)\\fn%s\\fs%d\\bord1\\shad0\\1c&H%s&\\3c&H000000&}" ..
-        "{\\c&H%s&}● {\\b1\\c&H%s&}%s{\\b0}",
+        "{\\an4\\pos(%d,%d)\\fn%s\\fs%d\\bord1\\shad0\\1c&H%s&\\3c&H000000&}" .. "{\\c&H%s&}● {\\b1\\c&H%s&}%s{\\b0}",
         x1 + pad_x,
         y1 + math.floor(header_h / 2),
         opts.font,
@@ -265,8 +283,7 @@ local function render()
         sanitize_ass(title)
     )
 
-    local right_text = (status == "connected" and viewer_count ~= nil)
-        and (tostring(viewer_count) .. " watching")
+    local right_text = (status == "connected" and viewer_count ~= nil) and (tostring(viewer_count) .. " watching")
         or status_label
     events[#events + 1] = string.format(
         "{\\an6\\pos(%d,%d)\\fn%s\\fs%d\\bord1\\shad0\\1c&H%s&\\3c&H000000&}%s",
@@ -285,15 +302,8 @@ local function render()
         local pin_lines = wrap_plain(#pin_prefix, pinned_msg.text, limit)
         local max_pin_lines = math.min(#pin_lines, 2)
         local pin_h = max_pin_lines * opts.line_height + 14
-        events[#events + 1] = draw_rect(
-            x1 + 8,
-            feed_top - 4,
-            x2 - 8,
-            feed_top - 4 + pin_h,
-            opts.pinned_bg_color,
-            opts.pinned_bg_alpha,
-            6
-        )
+        events[#events + 1] =
+            draw_rect(x1 + 8, feed_top - 4, x2 - 8, feed_top - 4 + pin_h, opts.pinned_bg_color, opts.pinned_bg_alpha, 6)
         local pin_color = rgb_to_ass_bgr(pinned_msg.color)
         for li = 1, max_pin_lines do
             local line_y = feed_top + 2 + (li - 1) * opts.line_height
@@ -386,7 +396,9 @@ local function render()
 end
 
 local function handle_event(ev)
-    if type(ev) ~= "table" then return false end
+    if type(ev) ~= "table" then
+        return false
+    end
     local t = ev.type
     if t == "status" then
         status = ev.status or "disconnected"
@@ -422,15 +434,21 @@ local function handle_event(ev)
 end
 
 local function poll_events()
-    if not visible or not events_file then return end
+    if not visible or not events_file then
+        return
+    end
     local f = io.open(events_file, "rb")
-    if not f then return end
+    if not f then
+        return
+    end
     f:seek("set", file_offset)
     local chunk = f:read("*a")
     file_offset = f:seek()
     f:close()
 
-    if not chunk or chunk == "" then return end
+    if not chunk or chunk == "" then
+        return
+    end
 
     local data = partial_line .. chunk
     partial_line = ""
@@ -479,7 +497,9 @@ local function start_helper()
     stop_helper()
 
     local target = (current_stream_id and current_stream_id ~= "") and current_stream_id or current_uri
-    if not target or target == "" then return false end
+    if not target or target == "" then
+        return false
+    end
 
     run_seq = run_seq + 1
     local my_seq = run_seq
@@ -501,15 +521,15 @@ local function start_helper()
         capture_stderr = false,
         args = { opts.bun_path, HELPER_SCRIPT, tostring(target), events_file },
     }, function(success, result)
-        if my_seq ~= run_seq then return end
+        if my_seq ~= run_seq then
+            return
+        end
         proc_handle = nil
         if visible then
             poll_events()
             if status ~= "error" then
                 status = "disconnected"
-                status_detail = (not success or (result and result.status ~= 0))
-                    and "Helper exited"
-                    or nil
+                status_detail = (not success or (result and result.status ~= 0)) and "Helper exited" or nil
             end
             render()
         end
@@ -521,7 +541,9 @@ local function start_helper()
 end
 
 local function hide_chat()
-    if not visible then return end
+    if not visible then
+        return
+    end
     visible = false
     stop_helper()
     overlay:remove()
@@ -577,7 +599,9 @@ mp.add_hook("on_load", 5, function()
         current_uri = nil
         current_stream_id = nil
         current_stream_name = nil
-        if visible then hide_chat() end
+        if visible then
+            hide_chat()
+        end
     end
 end)
 

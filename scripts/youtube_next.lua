@@ -20,10 +20,14 @@ local maybe_preload_next
 
 local function read_enabled_state()
     local f = io.open(STATE_FILE, "r")
-    if not f then return true end
+    if not f then
+        return true
+    end
     local val = f:read("*l")
     f:close()
-    if val then val = val:gsub("%s+", ""):lower() end
+    if val then
+        val = val:gsub("%s+", ""):lower()
+    end
     return val ~= "off" and val ~= "false" and val ~= "0"
 end
 
@@ -55,7 +59,9 @@ local YT_PATTERNS = {
 }
 
 local function extract_video_id(str)
-    if type(str) ~= "string" or str == "" then return nil end
+    if type(str) ~= "string" or str == "" then
+        return nil
+    end
     for _, pat in ipairs(YT_PATTERNS) do
         local id = str:match(pat)
         if id and #id == 11 then
@@ -66,9 +72,10 @@ local function extract_video_id(str)
 end
 
 local function get_current_video_id()
-    local id = extract_video_id(mp.get_property("path"))
-        or extract_video_id(mp.get_property("stream-open-filename"))
-    if id then return id end
+    local id = extract_video_id(mp.get_property("path")) or extract_video_id(mp.get_property("stream-open-filename"))
+    if id then
+        return id
+    end
 
     local res = mp.get_property_native("user-data/mpv/ytdl/json-subprocess-result")
     if res and res.stdout then
@@ -91,13 +98,17 @@ local function get_playlist_video_ids()
     local pl = mp.get_property_native("playlist") or {}
     for _, entry in ipairs(pl) do
         local id = extract_video_id(entry.filename)
-        if id then ids[id] = true end
+        if id then
+            ids[id] = true
+        end
     end
     return ids
 end
 
 local function remove_auto_queued_next()
-    if not auto_queued_url then return false end
+    if not auto_queued_url then
+        return false
+    end
     local pos = mp.get_property_number("playlist-pos", -1)
     local pl = mp.get_property_native("playlist") or {}
     local next_entry = pos >= 0 and pl[pos + 2] or nil
@@ -111,7 +122,9 @@ local function remove_auto_queued_next()
 end
 
 local function pick_next_unseen(data)
-    if not data or type(data.related) ~= "table" then return nil end
+    if not data or type(data.related) ~= "table" then
+        return nil
+    end
     local pl_ids = get_playlist_video_ids()
     for _, item in ipairs(data.related) do
         if item.id and not watched_ids[item.id] and not pl_ids[item.id] then
@@ -122,9 +135,15 @@ local function pick_next_unseen(data)
 end
 
 local function queue_next_from_data(video_id, data)
-    if not enabled then return end
-    if get_current_video_id() ~= video_id then return end
-    if not is_on_last_playlist_item() then return end
+    if not enabled then
+        return
+    end
+    if get_current_video_id() ~= video_id then
+        return
+    end
+    if not is_on_last_playlist_item() then
+        return
+    end
 
     local item = pick_next_unseen(data)
     if not item then
@@ -209,7 +228,7 @@ local function build_hint(item)
     return table.concat(parts, " • ")
 end
 
-local function show_related_palette(video_id, data)
+local function show_related_palette(data)
     if not data or type(data.related) ~= "table" or #data.related == 0 then
         mp.osd_message("No related YouTube videos found", 2)
         return
@@ -242,19 +261,23 @@ local function open_related()
     end
 
     if cache[video_id] then
-        show_related_palette(video_id, cache[video_id])
+        show_related_palette(cache[video_id])
         return
     end
 
     mp.osd_message("Loading YouTube related videos...", 2)
     fetch_related(video_id, function(data)
-        if get_current_video_id() ~= video_id then return end
-        show_related_palette(video_id, data)
+        if get_current_video_id() ~= video_id then
+            return
+        end
+        show_related_palette(data)
     end)
 end
 
 local function play_related(video_id, title)
-    if not video_id or #video_id ~= 11 then return end
+    if not video_id or #video_id ~= 11 then
+        return
+    end
     remove_auto_queued_next()
 
     local url = WATCH_BASE .. video_id
@@ -282,7 +305,9 @@ local function toggle_auto_queue()
     if video_id and is_on_last_playlist_item() then
         local my_seq = fetch_seq
         fetch_related(video_id, function(data)
-            if my_seq ~= fetch_seq or not data then return end
+            if my_seq ~= fetch_seq or not data then
+                return
+            end
             queue_next_from_data(video_id, data)
         end)
     end
@@ -290,8 +315,12 @@ end
 
 local function has_fresh_preload(video_id, fmt)
     local entry = preloaded[video_id]
-    if not entry then return false end
-    if entry.format ~= fmt then return false end
+    if not entry then
+        return false
+    end
+    if entry.format ~= fmt then
+        return false
+    end
     if (mp.get_time() - entry.ts) >= PRELOAD_TTL_SEC then
         preloaded[video_id] = nil
         return false
@@ -301,26 +330,42 @@ end
 
 maybe_preload_next = function(remaining)
     local dur = mp.get_property_number("duration", 0)
-    if dur <= 0 then return end
+    if dur <= 0 then
+        return
+    end
     local rem = remaining or mp.get_property_number("time-remaining", -1)
-    if rem < 0 then return end
+    if rem < 0 then
+        return
+    end
     local threshold = math.min(60, dur * 0.5)
-    if rem > threshold then return end
+    if rem > threshold then
+        return
+    end
 
     local pos = mp.get_property_number("playlist-pos", -1)
-    if pos < 0 then return end
+    if pos < 0 then
+        return
+    end
     local pl = mp.get_property_native("playlist") or {}
     local next_entry = pl[pos + 2]
-    if not next_entry or not next_entry.filename then return end
+    if not next_entry or not next_entry.filename then
+        return
+    end
 
     local next_id = extract_video_id(next_entry.filename)
-    if not next_id then return end
+    if not next_id then
+        return
+    end
 
     local fmt = mp.get_property("ytdl-format") or ""
-    if has_fresh_preload(next_id, fmt) then return end
+    if has_fresh_preload(next_id, fmt) then
+        return
+    end
 
     local key = next_id .. "|" .. fmt
-    if preload_in_flight[key] then return end
+    if preload_in_flight[key] then
+        return
+    end
     preload_in_flight[key] = true
 
     local target_url = next_entry.filename
@@ -354,17 +399,25 @@ maybe_preload_next = function(remaining)
             info_json = data.infoJson,
             ts = mp.get_time(),
         }
-        msg.info("Preloaded next YouTube video: " .. (data.title or next_id) .. (data.proxied and " [buffered]" or " [direct]"))
+        msg.info(
+            "Preloaded next YouTube video: "
+                .. (data.title or next_id)
+                .. (data.proxied and " [buffered]" or " [direct]")
+        )
     end)
 end
 
 mp.add_hook("on_load", 9, function()
     local url = mp.get_property("stream-open-filename")
     local vid = extract_video_id(url)
-    if not vid then return end
+    if not vid then
+        return
+    end
 
     local fmt = mp.get_property("ytdl-format") or ""
-    if not has_fresh_preload(vid, fmt) then return end
+    if not has_fresh_preload(vid, fmt) then
+        return
+    end
 
     local entry = preloaded[vid]
     preloaded[vid] = nil
@@ -387,7 +440,9 @@ mp.add_hook("on_load", 9, function()
 end)
 
 mp.observe_property("time-remaining", "number", function(_, val)
-    if val then maybe_preload_next(val) end
+    if val then
+        maybe_preload_next(val)
+    end
 end)
 
 mp.register_event("file-loaded", function()
@@ -395,13 +450,17 @@ mp.register_event("file-loaded", function()
     auto_queued_url = nil
 
     local video_id = get_current_video_id()
-    if not video_id then return end
+    if not video_id then
+        return
+    end
 
     watched_ids[video_id] = true
     local my_seq = fetch_seq
 
     fetch_related(video_id, function(data)
-        if my_seq ~= fetch_seq or not data then return end
+        if my_seq ~= fetch_seq or not data then
+            return
+        end
         queue_next_from_data(video_id, data)
     end)
 end)

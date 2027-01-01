@@ -2,10 +2,16 @@ local utils = require("mp.utils")
 local msg = require("mp.msg")
 
 local AUDIO_EXT = {
-    m4b = true, mp3 = true, m4a = true, opus = true,
-    ogg = true, flac = true, wav = true, aac = true,
+    m4b = true,
+    mp3 = true,
+    m4a = true,
+    opus = true,
+    ogg = true,
+    flac = true,
+    wav = true,
+    aac = true,
 }
-local LOG_PATH = mp.command_native({"expand-path", "~~/audio_history.json"})
+local LOG_PATH = mp.command_native({ "expand-path", "~~/audio_history.json" })
 
 local current = nil
 local timer = nil
@@ -17,7 +23,9 @@ end
 
 local function load_db()
     local f = io.open(LOG_PATH, "r")
-    if not f then return {} end
+    if not f then
+        return {}
+    end
     local raw = f:read("*a")
     f:close()
     return utils.parse_json(raw) or {}
@@ -39,11 +47,17 @@ local function is_audio_file(path)
 end
 
 local function save_progress(pos)
-    if not current then return end
+    if not current then
+        return
+    end
     pos = pos or mp.get_property_number("time-pos")
-    if not pos or pos < 1 then return end
+    if not pos or pos < 1 then
+        return
+    end
     local dur = mp.get_property_number("duration") or 0
-    if dur > 30 and (dur - pos) < 10 then pos = 0 end
+    if dur > 30 and (dur - pos) < 10 then
+        pos = 0
+    end
 
     local db = load_db()
     db[current.key] = {
@@ -59,7 +73,7 @@ end
 
 mp.register_event("file-loaded", function()
     local path = mp.get_property("path")
-    if not is_audio_file(path) then
+    if not path or not is_audio_file(path) then
         current = nil
         return
     end
@@ -74,12 +88,19 @@ mp.register_event("file-loaded", function()
         mp.set_property_number("time-pos", entry.pos)
         msg.info(string.format("Resumed %s at %s / %s", current.title, fmt_time(entry.pos), entry.duration or "?"))
     end
-    if timer then timer:kill() end
-    timer = mp.add_periodic_timer(15, function() save_progress() end)
+    if timer then
+        timer:kill()
+    end
+    timer = mp.add_periodic_timer(15, function()
+        save_progress()
+    end)
 end)
 
 mp.add_hook("on_unload", 50, function()
-    if timer then timer:kill(); timer = nil end
+    if timer then
+        timer:kill()
+        timer = nil
+    end
     save_progress()
     current = nil
 end)

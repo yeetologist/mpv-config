@@ -1,13 +1,13 @@
-local mp = require 'mp'
-local msg = require 'mp.msg'
-local utils = require 'mp.utils'
+local mp = require("mp")
+local msg = require("mp.msg")
+local utils = require("mp.utils")
 
-local g = require 'modules.globals'
-local fb_utils = require 'modules.utils'
-local cursor = require 'modules.navigation.cursor'
-local ass = require 'modules.ass'
+local g = require("modules.globals")
+local fb_utils = require("modules.utils")
+local cursor = require("modules.navigation.cursor")
+local ass = require("modules.ass")
 
-local parse_state_API = require 'modules.apis.parse-state'
+local parse_state_API = require("modules.apis.parse-state")
 
 local scanning = {}
 
@@ -24,7 +24,7 @@ scanning.NavType = NavType
 local function clear_non_adjacent_state(directory_stack)
     g.state.directory_label = nil
     if directory_stack then
-        g.directory_stack.stack = {g.state.directory}
+        g.directory_stack.stack = { g.state.directory }
         g.directory_stack.position = 1
     end
 end
@@ -41,11 +41,15 @@ function scanning.choose_and_parse(directory, index)
         end
         index = index + 1
     end
-    if not list then return nil, {} end
+    if not list then
+        return nil, {}
+    end
 
     msg.debug("list returned from:", parser:get_id())
     opts = opts or {}
-    if list then opts.id = opts.id or parser:get_id() end
+    if list then
+        opts.id = opts.id or parser:get_id()
+    end
     return list, opts
 end
 
@@ -55,7 +59,7 @@ local function run_parse(directory, parse_state_template)
     local parse_state = {
         source = parse_state_template.source,
         directory = directory,
-        properties = parse_state_template.properties or {}
+        properties = parse_state_template.properties or {},
     }
 
     local co = coroutine.running()
@@ -63,18 +67,28 @@ local function run_parse(directory, parse_state_template)
 
     local list, opts = scanning.choose_and_parse(directory, 1)
 
-    if list == nil then return msg.debug("no successful parsers found"), {} end
+    if list == nil then
+        return msg.debug("no successful parsers found"), {}
+    end
     opts = opts or {}
     opts.parser = g.parsers[opts.id]
 
-    if not opts.filtered then fb_utils.filter(list) end
-    if not opts.sorted then fb_utils.sort(list) end
+    if not opts.filtered then
+        fb_utils.filter(list)
+    end
+    if not opts.sorted then
+        fb_utils.sort(list)
+    end
     return list, opts
 end
 
 function scanning.scan_directory(directory, parse_state)
-    local co = fb_utils.coroutine.assert("scan_directory must be executed from within a coroutine - aborting scan "..utils.to_string(parse_state))
-    if not g.parse_states[co] then return run_parse(directory, parse_state) end
+    local co = fb_utils.coroutine.assert(
+        "scan_directory must be executed from within a coroutine - aborting scan " .. utils.to_string(parse_state)
+    )
+    if not g.parse_states[co] then
+        return run_parse(directory, parse_state)
+    end
 
     local new_co = coroutine.create(function()
         fb_utils.coroutine.resume_err(co, run_parse(directory, parse_state))
@@ -91,7 +105,7 @@ function scanning.scan_directory(directory, parse_state)
 end
 
 local function update_list(moving_adjacent, parse_properties)
-    msg.verbose('opening directory: ' .. g.state.directory)
+    msg.verbose("opening directory: " .. g.state.directory)
 
     g.state.selected = 1
     g.state.selection = {}
@@ -108,7 +122,7 @@ local function update_list(moving_adjacent, parse_properties)
     if not list then
         msg.warn("could not read directory", g.state.directory)
         list, opts = {}, {}
-        opts.empty_text = g.style.warning..'Error: could not parse directory'
+        opts.empty_text = g.style.warning .. "Error: could not parse directory"
     end
 
     g.state.list = list
@@ -125,17 +139,25 @@ local function update_list(moving_adjacent, parse_properties)
 
     if opts.selected_index then
         g.state.selected = opts.selected_index or g.state.selected
-        if g.state.selected > #g.state.list then g.state.selected = #g.state.list
-        elseif g.state.selected < 1 then g.state.selected = 1 end
+        if g.state.selected > #g.state.list then
+            g.state.selected = #g.state.list
+        elseif g.state.selected < 1 then
+            g.state.selected = 1
+        end
     end
 
-    if moving_adjacent then cursor.select_prev_directory()
-    else cursor.select_playing_item() end
+    if moving_adjacent then
+        cursor.select_prev_directory()
+    else
+        cursor.select_playing_item()
+    end
     g.state.prev_directory = g.state.directory
 end
 
 function scanning.rescan(nav_type, cb, parse_properties)
-    if nav_type == nil then nav_type = NavType.RESCAN end
+    if nav_type == nil then
+        nav_type = NavType.RESCAN
+    end
 
     if nav_type == NavType.GOTO or nav_type == NavType.REDIRECT then
         clear_non_adjacent_state(nav_type == NavType.GOTO)
@@ -148,10 +170,14 @@ function scanning.rescan(nav_type, cb, parse_properties)
 
     local co = fb_utils.coroutine.queue(function()
         update_list(nav_type, parse_properties)
-        if g.state.empty_text == "~" then g.state.empty_text = "empty directory" end
+        if g.state.empty_text == "~" then
+            g.state.empty_text = "empty directory"
+        end
 
         ass.update_ass()
-        if cb then fb_utils.coroutine.run(cb) end
+        if cb then
+            fb_utils.coroutine.run(cb)
+        end
     end)
 
     g.state.co = co

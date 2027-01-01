@@ -1,10 +1,10 @@
-local msg = require "mp.msg"
-local fb = require "file-browser"
+local msg = require("mp.msg")
+local fb = require("file-browser")
 local input_loaded, input = pcall(require, "mp.input")
 local user_input_loaded, user_input = pcall(require, "user-input-module")
 
 local find = {
-    api_version = "1.3.0"
+    api_version = "1.3.0",
 }
 
 local latest_coroutine = nil
@@ -12,19 +12,30 @@ local latest_coroutine = nil
 local global_fb_state = getmetatable(fb.get_state()).__original
 
 local function compare(name, query)
-    if name:find(query) then return true end
-    if name:lower():find(query) then return true end
-    if name:upper():find(query) then return true end
+    if name:find(query) then
+        return true
+    end
+    if name:lower():find(query) then
+        return true
+    end
+    if name:upper():find(query) then
+        return true
+    end
 
     return false
 end
 
-local function main(key, state, co)
-    if not state.list then return false end
+local function main(key, state)
+    if not state.list then
+        return false
+    end
 
     local text
-    if key.name == "find/find" then text = "Find: enter search string"
-    else text = "Find: enter advanced search string" end
+    if key.name == "find/find" then
+        text = "Find: enter search string"
+    else
+        text = "Find: enter advanced search string"
+    end
 
     if input_loaded then
         input.get({
@@ -33,12 +44,16 @@ local function main(key, state, co)
             submit = fb.coroutine.callback(),
         })
     elseif user_input_loaded then
-        user_input.get_user_input( fb.coroutine.callback(), { text = text, id = "find", replace = true } )
+        user_input.get_user_input(fb.coroutine.callback(), { text = text, id = "find", replace = true })
     end
 
     local query, error = coroutine.yield()
-    if input_loaded then input.terminate() end
-    if not query then return msg.debug(error) end
+    if input_loaded then
+        input.terminate()
+    end
+    if not query then
+        return msg.debug(error)
+    end
 
     local list = fb.get_list()
     local parse_id = global_fb_state.co
@@ -55,18 +70,20 @@ local function main(key, state, co)
         end
     end
 
-    if (#results < 1) then
-        msg.warn("No matching items for '"..query.."'")
+    if #results < 1 then
+        msg.warn("No matching items for '" .. query .. "'")
         return
     end
 
     fb.coroutine.run(function()
         latest_coroutine = coroutine.running()
         local rindex = 1
-        while (true) do
-
-            if rindex == 0 then rindex = #results
-            elseif rindex == #results + 1 then rindex = 1 end
+        while true do
+            if rindex == 0 then
+                rindex = #results
+            elseif rindex == #results + 1 then
+                rindex = 1
+            end
 
             fb.set_selected_index(results[rindex])
             local direction = coroutine.yield(true)
@@ -81,18 +98,23 @@ local function main(key, state, co)
 end
 
 local function step_find(key)
-    if not latest_coroutine then return false end
+    if not latest_coroutine then
+        return false
+    end
     local direction = 0
-    if key.name == "find/next" then direction = 1
-    elseif key.name == "find/prev" then direction = -1 end
+    if key.name == "find/next" then
+        direction = 1
+    elseif key.name == "find/prev" then
+        direction = -1
+    end
     return fb.coroutine.resume_err(latest_coroutine, direction)
 end
 
 find.keybinds = {
-    {"Ctrl+f", "find", main, {}},
-    {"Ctrl+F", "find_advanced", main, {}},
-    {"n", "next", step_find, {}},
-    {"N", "prev", step_find, {}},
+    { "Ctrl+f", "find", main, {} },
+    { "Ctrl+F", "find_advanced", main, {} },
+    { "n", "next", step_find, {} },
+    { "N", "prev", step_find, {} },
 }
 
 return find

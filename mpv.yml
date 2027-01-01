@@ -1,0 +1,146 @@
+globals:
+  mp.abort_async_command:
+    args: [{ type: number }]
+  mp.add_forced_key_binding:
+    args: [{ type: any }, { type: any }, { type: function, required: false }, { type: any, required: false }]
+  mp.add_hook:
+    args: [{ type: string }, { type: number }, { type: function }]
+  mp.add_key_binding:
+    args: [{ type: any }, { type: any }, { type: function, required: false }, { type: any, required: false }]
+  mp.add_periodic_timer:
+    args: [{ type: number }, { type: function }, { type: bool, required: false }]
+  mp.add_timeout:
+    args: [{ type: number }, { type: function }, { type: bool, required: false }]
+  mp.command:
+    args: [{ type: string }]
+  mp.command_native:
+    args: [{ type: table }, { type: any, required: false }]
+  mp.command_native_async:
+    args: [{ type: table }, { type: function, required: false }]
+  mp.commandv:
+    args: [{ type: string }, { type: ..., required: false }]
+  mp.create_osd_overlay:
+    args: [{ type: string }]
+  mp.del_property:
+    args: [{ type: string }]
+  mp.disable_key_bindings:
+    args: [{ type: string, required: false }]
+  mp.enable_key_bindings:
+    args: [{ type: string, required: false }, { type: string, required: false }]
+  mp.enable_messages:
+    args: [{ type: string }]
+  mp.find_config_file:
+    args: [{ type: string }]
+  mp.format_time:
+    args: [{ type: number }, { type: string, required: false }]
+  mp.get_mouse_pos:
+    args: []
+  mp.get_osd_size:
+    args: []
+  mp.get_property:
+    args: [{ type: string }, { type: any, required: false }]
+  mp.get_property_bool:
+    args: [{ type: string }, { type: any, required: false }]
+  mp.get_property_native:
+    args: [{ type: string }, { type: any, required: false }]
+  mp.get_property_number:
+    args: [{ type: string }, { type: any, required: false }]
+  mp.get_property_osd:
+    args: [{ type: string }, { type: any, required: false }]
+  mp.get_script_directory:
+    args: []
+  mp.get_script_name:
+    args: []
+  mp.get_time:
+    args: []
+  mp.msg.debug:
+    args: [{ type: ..., required: false }]
+  mp.msg.error:
+    args: [{ type: ..., required: false }]
+  mp.msg.fatal:
+    args: [{ type: ..., required: false }]
+  mp.msg.info:
+    args: [{ type: ..., required: false }]
+  mp.msg.log:
+    args: [{ type: ..., required: false }]
+  mp.msg.trace:
+    args: [{ type: ..., required: false }]
+  mp.msg.verbose:
+    args: [{ type: ..., required: false }]
+  mp.msg.warn:
+    args: [{ type: ..., required: false }]
+  mp.observe_property:
+    args: [{ type: string }, { type: any }, { type: function }]
+  mp.osd_message:
+    args: [{ type: string }, { type: number, required: false }]
+  mp.register_event:
+    args: [{ type: string }, { type: function }]
+  mp.register_idle:
+    args: [{ type: function }]
+  mp.register_script_message:
+    args: [{ type: string }, { type: function }]
+  mp.remove_key_binding:
+    args: [{ type: string }]
+  mp.set_key_bindings:
+    args: [{ type: table }, { type: string, required: false }, { type: string, required: false }]
+  mp.set_mouse_area:
+    args: [{ type: number }, { type: number }, { type: number }, { type: number }, { type: string, required: false }]
+  mp.set_osd_ass:
+    args: [{ type: number }, { type: number }, { type: string }]
+  mp.set_property:
+    args: [{ type: string }, { type: string }]
+  mp.set_property_bool:
+    args: [{ type: string }, { type: bool }]
+  mp.set_property_native:
+    args: [{ type: string }, { type: any }]
+  mp.set_property_number:
+    args: [{ type: string }, { type: number }]
+  mp.unobserve_property:
+    args: [{ type: function }]
+  mp.unregister_event:
+    args: [{ type: function }]
+  jit.os:
+    property: read-only
+  jit.arch:
+    property: read-only
+  _ENV:
+    property: read-only
+  io.open:
+    args:
+      - type: string
+      - type: ["r", "rb", "w", "wb", "a", "ab", "r+", "r+b", "rb+", "w+", "w+b", "wb+", "a+", "a+b", "ab+"]
+        required: false
+  mp.options.read_options:
+    args: [{ type: table }, { type: string, required: false }, { type: function, required: false }]
+  mp.utils.file_info:
+    args: [{ type: string }]
+  mp.utils.format_json:
+    args: [{ type: any }]
+  mp.utils.getcwd:
+    args: []
+  mp.utils.getpid:
+    args: []
+  mp.utils.join_path:
+    args: [{ type: string }, { type: string }]
+  mp.utils.parse_json:
+    args: [{ type: string }, { type: bool, required: false }]
+  mp.utils.readdir:
+    args: [{ type: string }, { type: ["files", "dirs", "normal", "all"], required: false }]
+  mp.utils.shared_script_property_set:
+    args: [{ type: string }, { type: any }]
+  mp.utils.split_path:
+    args: [{ type: string }]
+  mp.utils.subprocess:
+    args: [{ type: table }]
+  mp.utils.subprocess_detached:
+    args: [{ type: table }]
+  mp.utils.to_string:
+    args: [{ type: any }]
+  mp.input.get:
+    args: [{ type: table }]
+  mp.input.select:
+    args: [{ type: table }]
+  mp.input.terminate:
+    args: []
+  mp.assdraw.ass_new:
+    args: []

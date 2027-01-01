@@ -1,6 +1,5 @@
-local assdraw = require 'mp.assdraw'
-local opt = require 'mp.options'
-local msg = require 'mp.msg'
+local assdraw = require("mp.assdraw")
+local opt = require("mp.options")
 
 local user_opts = {
     enable = true,
@@ -38,7 +37,9 @@ local hide_timer = nil
 local is_visible = false
 
 local function format_time(seconds)
-    if not seconds or seconds < 0 then return "00:00:00" end
+    if not seconds or seconds < 0 then
+        return "00:00:00"
+    end
     local h = math.floor(seconds / 3600)
     local m = math.floor((seconds % 3600) / 60)
     local s = math.floor(seconds % 60)
@@ -96,7 +97,9 @@ local function render()
             if rx2 > rx1 then
                 ass:new_event()
                 ass:pos(0, 0)
-                ass:append(string.format("{\\blur0\\bord0\\1c&H%s&\\1a&H%02X&}", user_opts.cache_color, user_opts.cache_alpha))
+                ass:append(
+                    string.format("{\\blur0\\bord0\\1c&H%s&\\1a&H%02X&}", user_opts.cache_color, user_opts.cache_alpha)
+                )
                 ass:draw_start()
                 ass:rect_cw(rx1, y1 + 1, rx2, y2 - 1)
                 ass:draw_stop()
@@ -171,20 +174,37 @@ local function render()
 
     if user_opts.show_status_text then
         local text_y = y2 + 8
-        local status_str = string.format("%s %s / %s (%.0f%%)", play_icon, format_time(pos), format_time(duration), percent)
+        local status_str =
+            string.format("%s %s / %s (%.0f%%)", play_icon, format_time(pos), format_time(duration), percent)
         ass:new_event()
         ass:pos(x1, text_y)
         ass:an(7)
-        ass:append(string.format("{\\fn%s\\fs%d\\blur1\\bord2\\3c&H%s&\\1c&H%s&}%s",
-            user_opts.font, user_opts.font_size, user_opts.border_color, user_opts.text_color, status_str))
+        ass:append(
+            string.format(
+                "{\\fn%s\\fs%d\\blur1\\bord2\\3c&H%s&\\1c&H%s&}%s",
+                user_opts.font,
+                user_opts.font_size,
+                user_opts.border_color,
+                user_opts.text_color,
+                status_str
+            )
+        )
 
         if user_opts.show_cache_text and cache_duration and cache_duration > 0 then
             local cache_str = string.format("Cache: %.0fs", cache_duration)
             ass:new_event()
             ass:pos(x2, text_y)
             ass:an(9)
-            ass:append(string.format("{\\fn%s\\fs%d\\blur1\\bord2\\3c&H%s&\\1c&H%s&}%s",
-                user_opts.font, math.floor(user_opts.font_size * 0.9), user_opts.border_color, user_opts.cache_text_color, cache_str))
+            ass:append(
+                string.format(
+                    "{\\fn%s\\fs%d\\blur1\\bord2\\3c&H%s&\\1c&H%s&}%s",
+                    user_opts.font,
+                    math.floor(user_opts.font_size * 0.9),
+                    user_opts.border_color,
+                    user_opts.cache_text_color,
+                    cache_str
+                )
+            )
         end
     end
 
@@ -193,19 +213,25 @@ local function render()
 end
 
 local function hide_bar()
-    if user_opts.persistent then return end
+    if user_opts.persistent then
+        return
+    end
     is_visible = false
     overlay.data = ""
     overlay:update()
 end
 
 local function show_bar()
-    if not user_opts.enable then return end
+    if not user_opts.enable then
+        return
+    end
     is_visible = true
     render()
 
     if not user_opts.persistent then
-        if hide_timer then hide_timer:kill() end
+        if hide_timer then
+            hide_timer:kill()
+        end
         hide_timer = mp.add_timeout(user_opts.duration, hide_bar)
     end
 end
@@ -245,8 +271,16 @@ end
 
 mp.register_script_message("show-topbar", show_bar)
 mp.register_script_message("toggle-topbar", toggle_topbar)
-mp.register_script_message("topbar-enable", function() user_opts.enable = true show_bar() mp.osd_message("Top bar: enabled") end)
-mp.register_script_message("topbar-disable", function() user_opts.enable = false hide_bar() mp.osd_message("Top bar: disabled") end)
+mp.register_script_message("topbar-enable", function()
+    user_opts.enable = true
+    show_bar()
+    mp.osd_message("Top bar: enabled")
+end)
+mp.register_script_message("topbar-disable", function()
+    user_opts.enable = false
+    hide_bar()
+    mp.osd_message("Top bar: disabled")
+end)
 
 mp.add_key_binding(nil, "show-topbar", show_bar)
 mp.add_key_binding(nil, "toggle-topbar", toggle_topbar)

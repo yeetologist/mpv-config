@@ -1,14 +1,18 @@
-local msg = require 'mp.msg'
+local msg = require("mp.msg")
 
-local g = require 'modules.globals'
-local scanning = require 'modules.navigation.scanning'
-local fb = require 'modules.apis.fb'
+local g = require("modules.globals")
+local scanning = require("modules.navigation.scanning")
+local fb = require("modules.apis.fb")
 
-local parser_api = setmetatable({}, { __index = fb })
+local parser_api = {}
 
-function parser_api:get_index() return g.parsers[self].index end
+function parser_api:get_index()
+    return g.parsers[self].index
+end
 
-function parser_api:get_id() return g.parsers[self].id end
+function parser_api:get_id()
+    return g.parsers[self].id
+end
 
 function parser_api:register_root_item(item, priority)
     return fb.register_root_item(item, priority or g.parsers[self:get_id()].priority)
@@ -21,4 +25,4 @@ function parser_api:defer(directory)
     return list, opts
 end
 
-return parser_api
+return setmetatable(parser_api, { __index = fb })

@@ -1,574 +1,612 @@
-local mp = require 'mp'
-local utils = require 'mp.utils'
-local assdraw = require 'mp.assdraw'
+local mp = require("mp")
+local utils = require("mp.utils")
+local assdraw = require("mp.assdraw")
 
 local em = {
 
-  loop_when_navigating = false,
-  lines_to_show = 17,
-  pause_on_open = true,
-  resume_on_exit = "only-if-was-paused",
+    loop_when_navigating = false,
+    lines_to_show = 17,
+    pause_on_open = true,
+    resume_on_exit = "only-if-was-paused",
 
-  font_size = 21,
-  scale_by_window = false,
-  cursor_x_border = 0.3,
-  line_bottom_margin = 1,
-  text_color = {
-    default = 'ffffff',
-    accent = 'd8a07b',
-    current = 'aaaaaa',
-    comment = '636363',
-  },
-  menu_x_padding = 5,
-  menu_y_padding = 2,
+    font_size = 21,
+    scale_by_window = false,
+    cursor_x_border = 0.3,
+    line_bottom_margin = 1,
+    text_color = {
+        default = "ffffff",
+        accent = "d8a07b",
+        current = "aaaaaa",
+        comment = "636363",
+    },
+    menu_x_padding = 5,
+    menu_y_padding = 2,
 
-  search_heading = 'Default search heading',
-  list = {
-    full = {}, filtered = {}, current_i = nil, pointer_i = 1, show_from_to = {}
-  },
-  index_field = 'index',
-  filter_by_fields = {},
+    search_heading = "Default search heading",
+    list = {
+        full = {},
+        filtered = {},
+        current_i = nil,
+        pointer_i = 1,
+        show_from_to = {},
+    },
+    index_field = "index",
+    filter_by_fields = {},
 
-  is_active = false,
-  ass = mp.create_osd_overlay("ass-events"),
-  was_paused = false,
+    is_active = false,
+    ass = mp.create_osd_overlay("ass-events"),
+    was_paused = false,
 
-  line = '',
-  prev_line = '',
-  cursor = 1,
-  history = {},
-  history_pos = 1,
-  key_bindings = {},
-  insert_mode = false,
+    line = "",
+    prev_line = "",
+    cursor = 1,
+    history = {},
+    history_pos = 1,
+    key_bindings = {},
+    insert_mode = false,
 
-  error_codes = {
-    no_match = 'Match required',
-    no_submit_provided = 'No submit function provided'
-  }
+    error_codes = {
+        no_match = "Match required",
+        no_submit_provided = "No submit function provided",
+    },
 }
 
 local ime_active = mp.get_property_native("input-ime")
 
 function em:new(o)
-  o = o or {}
-  setmetatable(o, self)
-  self.__index = self
+    o = o or {}
+    setmetatable(o, self)
+    self.__index = self
 
-  if type(o.filter_by_fields) == 'string' then
-    o.filter_by_fields = utils.parse_json(o.filter_by_fields)
-  end
+    if type(o.filter_by_fields) == "string" then
+        o.filter_by_fields = utils.parse_json(o.filter_by_fields)
+    end
 
-  if type(o.text_color) == 'string' then
-    o.text_color = utils.parse_json(o.text_color)
-  end
+    if type(o.text_color) == "string" then
+        o.text_color = utils.parse_json(o.text_color)
+    end
 
-  return o
+    return o
 end
 
 function em:current()
-  return self.line == '' and self.list.full or self.list.filtered
+    return self.line == "" and self.list.full or self.list.filtered
 end
 
 function em:filter_wrapper()
+    self.list.filtered = self:filter(self.line)
 
-  self.list.filtered = self:filter(self.line)
-
-  self.prev_line = self.line
-  self.list.pointer_i = 1
-  self:set_from_to(true)
+    self.prev_line = self.line
+    self.list.pointer_i = 1
+    self:set_from_to(true)
 end
 
 function em:set_from_to(reset_flag)
-  local i = self.list.pointer_i
-  local to_show = self.lines_to_show
-  local total = #self:current()
+    local i = self.list.pointer_i
+    local to_show = self.lines_to_show
+    local total = #self:current()
 
-  if reset_flag or to_show >= total then
-    self.list.show_from_to = { 1, math.min(to_show, total) }
-    return
-  end
+    if reset_flag or to_show >= total then
+        self.list.show_from_to = { 1, math.min(to_show, total) }
+        return
+    end
 
-  if #self.list.show_from_to == 0 then
-    local half_list = math.ceil(to_show / 2)
-    if i < half_list then
-      self.list.show_from_to = { 1, to_show }
-    elseif total - i < half_list then
-      self.list.show_from_to = { total - to_show + 1, total }
+    if #self.list.show_from_to == 0 then
+        local half_list = math.ceil(to_show / 2)
+        if i < half_list then
+            self.list.show_from_to = { 1, to_show }
+        elseif total - i < half_list then
+            self.list.show_from_to = { total - to_show + 1, total }
+        else
+            self.list.show_from_to = { i - half_list + 1, i - half_list + to_show }
+        end
     else
-      self.list.show_from_to = { i - half_list + 1, i - half_list + to_show }
-    end
-  else
-    table.unpack = table.unpack or unpack
-    local first, last = table.unpack(self.list.show_from_to)
+        local unpack_values = table.unpack or unpack
+        local first, last = unpack_values(self.list.show_from_to)
 
-    if first ~= 1 and i - first < 2 then
-      self.list.show_from_to = { first - 1, last - 1 }
-    end
-    if last ~= total and last - i < 2 then
-      self.list.show_from_to = { first + 1, last + 1 }
-    end
+        if first ~= 1 and i - first < 2 then
+            self.list.show_from_to = { first - 1, last - 1 }
+        end
+        if last ~= total and last - i < 2 then
+            self.list.show_from_to = { first + 1, last + 1 }
+        end
 
-    if i > last then
-      self.list.show_from_to = { i - to_show + 1, i }
+        if i > last then
+            self.list.show_from_to = { i - to_show + 1, i }
+        end
+        if i < first then
+            self.list.show_from_to = { 1, to_show }
+        end
     end
-    if i < first then self.list.show_from_to = { 1, to_show } end
-  end
 end
 
 function em:change_selected_index(num)
-  self.list.pointer_i = self.list.pointer_i + num
-  if self.loop_when_navigating then
-    if self.list.pointer_i < 1 then
-      self.list.pointer_i = #self:current()
-    elseif self.list.pointer_i > #self:current() then
-      self.list.pointer_i = 1
+    self.list.pointer_i = self.list.pointer_i + num
+    if self.loop_when_navigating then
+        if self.list.pointer_i < 1 then
+            self.list.pointer_i = #self:current()
+        elseif self.list.pointer_i > #self:current() then
+            self.list.pointer_i = 1
+        end
+    else
+        if self.list.pointer_i < 1 then
+            self.list.pointer_i = 1
+        elseif self.list.pointer_i > #self:current() then
+            self.list.pointer_i = #self:current()
+        end
     end
-  else
-    if self.list.pointer_i < 1 then
-      self.list.pointer_i = 1
-    elseif self.list.pointer_i > #self:current() then
-      self.list.pointer_i = #self:current()
-    end
-  end
-  self:set_from_to()
-  self:update()
+    self:set_from_to()
+    self:update()
 end
 
 function em:update(err_code)
-
-  if not self.is_active then
-    em.ass:remove()
-    return
-  end
-
-  local line_height = self.font_size + self.line_bottom_margin
-  local _, h, aspect = mp.get_osd_size()
-  local wh = self.scale_by_window and 720 or h
-  local ww = wh * aspect
-
-  local menu_y_pos =
-      wh - (line_height * (self.lines_to_show + 1) + self.menu_y_padding * 2)
-
-  if self.line ~= self.prev_line then self:filter_wrapper() end
-
-  local function get_background()
-    local a = self:ass_new_wrapper()
-    a:append('{\\1c&H1c1c1c\\1a&H19}')
-    a:pos(0, 0)
-    a:draw_start()
-    a:rect_cw(0, menu_y_pos, ww, wh)
-    a:draw_stop()
-    return a.text
-  end
-
-  local function get_search_header()
-    local a = self:ass_new_wrapper()
-
-    a:pos(self.menu_x_padding, menu_y_pos + self.menu_y_padding)
-
-    local search_prefix = table.concat({
-      self:get_font_color('accent'),
-      (#self:current() ~= 0 and self.list.pointer_i or '!'),
-      '/', #self:current(), '\\h\\h', self.search_heading, ':\\h'
-    });
-
-    a:append(search_prefix)
-    a:append(self:get_font_color 'default')
-
-    local cheight = self.font_size * 8
-    local cglyph = '{\\r' ..
-        '\\1c&Hffffff&\\3c&Hffffff' ..
-        '\\xbord' .. self.cursor_x_border .. '\\p4\\pbo24}' ..
-        'm 0 0 l 0 ' .. cheight ..
-        '{\\p0\\r}'
-    local before_cur = self:ass_escape(self.line:sub(1, self.cursor - 1))
-    local after_cur = self:ass_escape(self.line:sub(self.cursor))
-
-    a:append(table.concat({
-      before_cur, cglyph, self:reset_styles(),
-      self:get_font_color('default'), after_cur,
-      (err_code and '\\h' .. self.error_codes[err_code] or "")
-    }))
-
-    return a.text
-
-  end
-
-  local function get_list()
-    local a = assdraw.ass_new()
-
-    local function apply_highlighting(y)
-      a:new_event()
-      a:append(self:reset_styles())
-      a:append('{\\1c&Hffffff\\1a&HE6}')
-      a:pos(0, 0)
-      a:draw_start()
-      a:rect_cw(0, y, ww, y + self.font_size)
-      a:draw_stop()
+    if not self.is_active then
+        em.ass:remove()
+        return
     end
 
-    for i = self.list.show_from_to[1], self.list.show_from_to[2] do
-      local value = assert(self:current()[i], 'no value with index ' .. i)
-      local y_offset = menu_y_pos + self.menu_y_padding +
-          (line_height * (i - self.list.show_from_to[1] + 1))
+    local line_height = self.font_size + self.line_bottom_margin
+    local _, h, aspect = mp.get_osd_size()
+    local wh = self.scale_by_window and 720 or h
+    local ww = wh * aspect
 
-      if i == self.list.pointer_i then apply_highlighting(y_offset) end
+    local menu_y_pos = wh - (line_height * (self.lines_to_show + 1) + self.menu_y_padding * 2)
 
-      a:new_event()
-      a:append(self:reset_styles())
-      a:pos(self.menu_x_padding, y_offset)
-      a:append(self:get_line(i, value))
+    if self.line ~= self.prev_line then
+        self:filter_wrapper()
     end
 
-    return a.text
-  end
+    local function get_background()
+        local a = self:ass_new_wrapper()
+        a:append("{\\1c&H1c1c1c\\1a&H19}")
+        a:pos(0, 0)
+        a:draw_start()
+        a:rect_cw(0, menu_y_pos, ww, wh)
+        a:draw_stop()
+        return a.text
+    end
 
-  em.ass.res_x = ww
-  em.ass.res_y = wh
-  em.ass.data = table.concat({
-    get_background(),
-    get_search_header(),
-    get_list()
-  }, "\n")
+    local function get_search_header()
+        local a = self:ass_new_wrapper()
 
-  em.ass:update()
+        a:pos(self.menu_x_padding, menu_y_pos + self.menu_y_padding)
+
+        local search_prefix = table.concat({
+            self:get_font_color("accent"),
+            (#self:current() ~= 0 and self.list.pointer_i or "!"),
+            "/",
+            #self:current(),
+            "\\h\\h",
+            self.search_heading,
+            ":\\h",
+        })
+
+        a:append(search_prefix)
+        a:append(self:get_font_color("default"))
+
+        local cheight = self.font_size * 8
+        local cglyph = "{\\r"
+            .. "\\1c&Hffffff&\\3c&Hffffff"
+            .. "\\xbord"
+            .. self.cursor_x_border
+            .. "\\p4\\pbo24}"
+            .. "m 0 0 l 0 "
+            .. cheight
+            .. "{\\p0\\r}"
+        local before_cur = self:ass_escape(self.line:sub(1, self.cursor - 1))
+        local after_cur = self:ass_escape(self.line:sub(self.cursor))
+
+        a:append(table.concat({
+            before_cur,
+            cglyph,
+            self:reset_styles(),
+            self:get_font_color("default"),
+            after_cur,
+            (err_code and "\\h" .. self.error_codes[err_code] or ""),
+        }))
+
+        return a.text
+    end
+
+    local function get_list()
+        local a = assdraw.ass_new()
+
+        local function apply_highlighting(y)
+            a:new_event()
+            a:append(self:reset_styles())
+            a:append("{\\1c&Hffffff\\1a&HE6}")
+            a:pos(0, 0)
+            a:draw_start()
+            a:rect_cw(0, y, ww, y + self.font_size)
+            a:draw_stop()
+        end
+
+        for i = self.list.show_from_to[1], self.list.show_from_to[2] do
+            local value = assert(self:current()[i], "no value with index " .. i)
+            local y_offset = menu_y_pos + self.menu_y_padding + (line_height * (i - self.list.show_from_to[1] + 1))
+
+            if i == self.list.pointer_i then
+                apply_highlighting(y_offset)
+            end
+
+            a:new_event()
+            a:append(self:reset_styles())
+            a:pos(self.menu_x_padding, y_offset)
+            a:append(self:get_line(i, value))
+        end
+
+        return a.text
+    end
+
+    em.ass.res_x = ww
+    em.ass.res_y = wh
+    em.ass.data = table.concat({
+        get_background(),
+        get_search_header(),
+        get_list(),
+    }, "\n")
+
+    em.ass:update()
 end
 
 function em:init(data)
-  self.list.full = data.list or {}
-  self.list.current_i = data.current_i or nil
-  self.list.pointer_i = data.current_i or 1
-  self:set_active(true)
+    self.list.full = data.list or {}
+    self.list.current_i = data.current_i or nil
+    self.list.pointer_i = data.current_i or 1
+    self:set_active(true)
 end
 
 function em:exit()
-  self:undefine_key_bindings()
-  collectgarbage()
+    self:undefine_key_bindings()
+    collectgarbage()
 end
 
-function em:filter()
-  local result = {}
+function em:filter(_)
+    local result = {}
 
-  local function get_full_search_str(v)
-    local str = ''
-    for _, key in ipairs(self.filter_by_fields) do str = str .. (v[key] or '') end
-    return str
-  end
-
-  for _, v in ipairs(self.list.full) do
-    if #self.filter_by_fields == 0 then
-      if self:search_method(v) then table.insert(result, v) end
-    else
-      if self:search_method(get_full_search_str(v)) then
-        table.insert(result, v)
-      end
+    local function get_full_search_str(v)
+        local str = ""
+        for _, key in ipairs(self.filter_by_fields) do
+            str = str .. (v[key] or "")
+        end
+        return str
     end
-  end
-  return result
+
+    for _, v in ipairs(self.list.full) do
+        if #self.filter_by_fields == 0 then
+            if self:search_method(v) then
+                table.insert(result, v)
+            end
+        else
+            if self:search_method(get_full_search_str(v)) then
+                table.insert(result, v)
+            end
+        end
+    end
+    return result
 end
 
 function em:search_method(str)
-
-  return tostring(str):lower():find(self.line:lower(), 1, true)
+    return tostring(str):lower():find(self.line:lower(), 1, true)
 end
 
-function em:submit() self:update('no_submit_provided') end
+function em:submit(_)
+    self:update("no_submit_provided")
+end
 
 function em:update_list(list)
-  self.list.full = list
-  if self.line ~= self.prev_line then self:filter_wrapper() end
+    self.list.full = list
+    if self.line ~= self.prev_line then
+        self:filter_wrapper()
+    end
 end
 
 function em:get_line(_, v)
-  local a = assdraw.ass_new()
-  local style = (self.list.current_i == v[self.index_field])
-      and 'current' or 'default'
+    local a = assdraw.ass_new()
+    local style = (self.list.current_i == v[self.index_field]) and "current" or "default"
 
-  a:append(self:reset_styles())
-  a:append(self:get_font_color(style))
-  a:append(v.content or 'Something is off in `get_line` func')
-  return a.text
+    a:append(self:reset_styles())
+    a:append(self:get_font_color(style))
+    a:append(v.content or "Something is off in `get_line` func")
+    return a.text
 end
 
 function em:reset_styles()
-  local a = assdraw.ass_new()
-  a:append('{\\an7\\q2\\bord0\\shad0}')
-  a:append('{\\fs' .. self.font_size .. '}')
-  return a.text
+    local a = assdraw.ass_new()
+    a:append("{\\an7\\q2\\bord0\\shad0}")
+    a:append("{\\fs" .. self.font_size .. "}")
+    return a.text
 end
 
 function em:ass_new_wrapper()
-  local a = assdraw.ass_new()
-  a:new_event()
-  a:append(self:reset_styles())
-  return a
+    local a = assdraw.ass_new()
+    a:new_event()
+    a:append(self:reset_styles())
+    return a
 end
 
 function em:get_font_color(style)
-  return '{\\1c&H' .. self.text_color[style] .. '}'
+    return "{\\1c&H" .. self.text_color[style] .. "}"
 end
 
 function em:detect_platform()
-  local o = {}
-  if mp.get_property_native('options/vo-mmcss-profile', o) ~= o then
-    return 'windows'
-  elseif mp.get_property_native('options/macos-force-dedicated-gpu', o) ~= o then
-    return 'macos'
-  elseif os.getenv('WAYLAND_DISPLAY') then
-    return 'wayland'
-  end
-  return 'x11'
+    local o = {}
+    if mp.get_property_native("options/vo-mmcss-profile", o) ~= o then
+        return "windows"
+    elseif mp.get_property_native("options/macos-force-dedicated-gpu", o) ~= o then
+        return "macos"
+    elseif os.getenv("WAYLAND_DISPLAY") then
+        return "wayland"
+    end
+    return "x11"
 end
 
 function em:ass_escape(str)
-  str = str:gsub('\\', '\\\239\187\191')
-  str = str:gsub('{', '\\{')
-  str = str:gsub('}', '\\}')
-  str = str:gsub('\n', '\239\187\191\\N')
-  str = str:gsub('\\N ', '\\N\\h')
-  str = str:gsub('^ ', '\\h')
-  return str
+    str = str:gsub("\\", "\\\239\187\191")
+    str = str:gsub("{", "\\{")
+    str = str:gsub("}", "\\}")
+    str = str:gsub("\n", "\239\187\191\\N")
+    str = str:gsub("\\N ", "\\N\\h")
+    str = str:gsub("^ ", "\\h")
+    return str
 end
 
 function em:set_active(active)
-  if active == self.is_active then return end
-  if active then
-    if ime_active == false then
-      mp.set_property_bool("input-ime", true)
+    if active == self.is_active then
+        return
     end
-    self.is_active = true
-    self.insert_mode = false
-    mp.enable_messages('terminal-default')
-    self:define_key_bindings()
+    if active then
+        if ime_active == false then
+            mp.set_property_bool("input-ime", true)
+        end
+        self.is_active = true
+        self.insert_mode = false
+        mp.enable_messages("terminal-default")
+        self:define_key_bindings()
 
-    if self.pause_on_open and not mp.get_property_bool("pause", false) then
-      mp.set_property_bool("pause", true)
-      self.was_paused = true
+        if self.pause_on_open and not mp.get_property_bool("pause", false) then
+            mp.set_property_bool("pause", true)
+            self.was_paused = true
+        end
+
+        self:set_from_to()
+        self:update()
+    else
+        if ime_active == false then
+            mp.set_property_bool("input-ime", false)
+        end
+        self.is_active = false
+        self:undefine_key_bindings()
+
+        if self.resume_on_exit == true or (self.resume_on_exit == "only-if-was-paused" and self.was_paused) then
+            mp.set_property_bool("pause", false)
+        end
+
+        self:clear()
+        collectgarbage()
     end
-
-    self:set_from_to()
-    self:update()
-  else
-    if ime_active == false then
-      mp.set_property_bool("input-ime", false)
-    end
-    self.is_active = false
-    self:undefine_key_bindings()
-
-    if self.resume_on_exit == true or
-        (self.resume_on_exit == "only-if-was-paused" and self.was_paused) then
-      mp.set_property_bool("pause", false)
-    end
-
-    self:clear()
-    collectgarbage()
-  end
 end
 
 function em:next_utf8(str, pos)
-  if pos > str:len() then return pos end
-  repeat
-    pos = pos + 1
-  until pos > str:len() or str:byte(pos) < 0x80 or str:byte(pos) > 0xbf
-  return pos
+    if pos > str:len() then
+        return pos
+    end
+    repeat
+        pos = pos + 1
+    until pos > str:len() or str:byte(pos) < 0x80 or str:byte(pos) > 0xbf
+    return pos
 end
 
 function em:prev_utf8(str, pos)
-  if pos <= 1 then return pos end
-  repeat
-    pos = pos - 1
-  until pos <= 1 or str:byte(pos) < 0x80 or str:byte(pos) > 0xbf
-  return pos
+    if pos <= 1 then
+        return pos
+    end
+    repeat
+        pos = pos - 1
+    until pos <= 1 or str:byte(pos) < 0x80 or str:byte(pos) > 0xbf
+    return pos
 end
 
 function em:handle_char_input(c)
-  if self.insert_mode then
-    self.line = self.line:sub(1, self.cursor - 1) .. c .. self.line:sub(self:next_utf8(self.line, self.cursor))
-  else
-    self.line = self.line:sub(1, self.cursor - 1) .. c .. self.line:sub(self.cursor)
-  end
-  self.cursor = self.cursor + #c
-  self:update()
+    if self.insert_mode then
+        self.line = self.line:sub(1, self.cursor - 1) .. c .. self.line:sub(self:next_utf8(self.line, self.cursor))
+    else
+        self.line = self.line:sub(1, self.cursor - 1) .. c .. self.line:sub(self.cursor)
+    end
+    self.cursor = self.cursor + #c
+    self:update()
 end
 
 function em:handle_backspace()
-  if self.cursor <= 1 then return end
-  local prev = self:prev_utf8(self.line, self.cursor)
-  self.line = self.line:sub(1, prev - 1) .. self.line:sub(self.cursor)
-  self.cursor = prev
-  self:update()
+    if self.cursor <= 1 then
+        return
+    end
+    local prev = self:prev_utf8(self.line, self.cursor)
+    self.line = self.line:sub(1, prev - 1) .. self.line:sub(self.cursor)
+    self.cursor = prev
+    self:update()
 end
 
 function em:handle_del()
-  if self.cursor > self.line:len() then return end
-  self.line = self.line:sub(1, self.cursor - 1) .. self.line:sub(self:next_utf8(self.line, self.cursor))
-  self:update()
+    if self.cursor > self.line:len() then
+        return
+    end
+    self.line = self.line:sub(1, self.cursor - 1) .. self.line:sub(self:next_utf8(self.line, self.cursor))
+    self:update()
 end
 
 function em:handle_ins()
-  self.insert_mode = not self.insert_mode
+    self.insert_mode = not self.insert_mode
 end
 
 function em:next_char()
-  self.cursor = self:next_utf8(self.line, self.cursor)
-  self:update()
+    self.cursor = self:next_utf8(self.line, self.cursor)
+    self:update()
 end
 
 function em:prev_char()
-  self.cursor = self:prev_utf8(self.line, self.cursor)
-  self:update()
+    self.cursor = self:prev_utf8(self.line, self.cursor)
+    self:update()
 end
 
 function em:clear()
-  self.line = ''
-  self.prev_line = ''
+    self.line = ""
+    self.prev_line = ""
 
-  self.list.current_i = nil
-  self.list.pointer_i = 1
-  self.list.filtered = {}
-  self.list.show_from_to = {}
+    self.list.current_i = nil
+    self.list.pointer_i = 1
+    self.list.filtered = {}
+    self.list.show_from_to = {}
 
-  self.was_paused = false
+    self.was_paused = false
 
-  self.cursor = 1
-  self.insert_mode = false
-  self.history_pos = #self.history + 1
+    self.cursor = 1
+    self.insert_mode = false
+    self.history_pos = #self.history + 1
 
-  self:update()
+    self:update()
 end
 
 function em:handle_enter()
-  if #self:current() == 0 then
-    self:update('no_match')
-    return
-  end
+    if #self:current() == 0 then
+        self:update("no_match")
+        return
+    end
 
-  if self.history[#self.history] ~= self.line then
-    self.history[#self.history + 1] = self.line
-  end
+    if self.history[#self.history] ~= self.line then
+        self.history[#self.history + 1] = self.line
+    end
 
-  self:submit(self:current()[self.list.pointer_i])
-  self:set_active(false)
+    self:submit(self:current()[self.list.pointer_i])
+    self:set_active(false)
 end
 
 function em:go_history(new_pos)
-  local old_pos = self.history_pos
-  self.history_pos = new_pos
+    local old_pos = self.history_pos
+    self.history_pos = new_pos
 
-  if self.history_pos > #self.history + 1 then
-    self.history_pos = #self.history + 1
-  elseif self.history_pos < 1 then
-    self.history_pos = 1
-  end
+    if self.history_pos > #self.history + 1 then
+        self.history_pos = #self.history + 1
+    elseif self.history_pos < 1 then
+        self.history_pos = 1
+    end
 
-  if self.history_pos == old_pos then
-    return
-  end
+    if self.history_pos == old_pos then
+        return
+    end
 
-  if old_pos == #self.history + 1 and self.line ~= '' and self.history[#self.history] ~= self.line then
-    self.history[#self.history + 1] = self.line
-  end
+    if old_pos == #self.history + 1 and self.line ~= "" and self.history[#self.history] ~= self.line then
+        self.history[#self.history + 1] = self.line
+    end
 
-  if self.history_pos <= #self.history then
-    self.line = self.history[self.history_pos]
-  else
-    self.line = ''
-  end
-  self.cursor = self.line:len() + 1
-  self.insert_mode = false
-  self:update()
+    if self.history_pos <= #self.history then
+        self.line = self.history[self.history_pos]
+    else
+        self.line = ""
+    end
+    self.cursor = self.line:len() + 1
+    self.insert_mode = false
+    self:update()
 end
 
 function em:move_history(amount)
-  self:go_history(self.history_pos + amount)
+    self:go_history(self.history_pos + amount)
 end
 
 function em:handle_pgup()
-  local half_page = math.ceil(self.lines_to_show / 2)
+    local half_page = math.ceil(self.lines_to_show / 2)
 
-  self:change_selected_index(-half_page)
+    self:change_selected_index(-half_page)
 end
 
 function em:handle_pgdown()
-  local half_page = math.ceil(self.lines_to_show / 2)
+    local half_page = math.ceil(self.lines_to_show / 2)
 
-  self:change_selected_index(half_page)
+    self:change_selected_index(half_page)
 end
 
 function em:prev_word()
-  self.cursor = self.line:len() - select(2, self.line:reverse():find('%s*[^%s]*', self.line:len() - self.cursor + 2)) + 1
-  self:update()
+    self.cursor = self.line:len()
+        - select(2, self.line:reverse():find("%s*[^%s]*", self.line:len() - self.cursor + 2))
+        + 1
+    self:update()
 end
 
 function em:next_word()
-  self.cursor = select(2, self.line:find('%s*[^%s]*', self.cursor)) + 1
-  self:update()
+    self.cursor = select(2, self.line:find("%s*[^%s]*", self.cursor)) + 1
+    self:update()
 end
 
 function em:go_home()
-  self.cursor = 1
-  self:update()
+    self.cursor = 1
+    self:update()
 end
 
 function em:go_end()
-  self.cursor = self.line:len() + 1
-  self:update()
+    self.cursor = self.line:len() + 1
+    self:update()
 end
 
 function em:del_word()
-  local before_cur = self.line:sub(1, self.cursor - 1)
-  local after_cur = self.line:sub(self.cursor)
+    local before_cur = self.line:sub(1, self.cursor - 1)
+    local after_cur = self.line:sub(self.cursor)
 
-  before_cur = before_cur:gsub('[^%s]+%s*$', '', 1)
-  self.line = before_cur .. after_cur
-  self.cursor = before_cur:len() + 1
-  self:update()
+    before_cur = before_cur:gsub("[^%s]+%s*$", "", 1)
+    self.line = before_cur .. after_cur
+    self.cursor = before_cur:len() + 1
+    self:update()
 end
 
 function em:del_next_word()
-  if self.cursor > self.line:len() then return end
+    if self.cursor > self.line:len() then
+        return
+    end
 
-  local before_cur = self.line:sub(1, self.cursor - 1)
-  local after_cur = self.line:sub(self.cursor)
+    local before_cur = self.line:sub(1, self.cursor - 1)
+    local after_cur = self.line:sub(self.cursor)
 
-  after_cur = after_cur:gsub('^%s*[^%s]+', '', 1)
-  self.line = before_cur .. after_cur
-  self:update()
+    after_cur = after_cur:gsub("^%s*[^%s]+", "", 1)
+    self.line = before_cur .. after_cur
+    self:update()
 end
 
 function em:del_to_eol()
-  self.line = self.line:sub(1, self.cursor - 1)
-  self:update()
+    self.line = self.line:sub(1, self.cursor - 1)
+    self:update()
 end
 
 function em:del_to_start()
-  self.line = self.line:sub(self.cursor)
-  self.cursor = 1
-  self:update()
+    self.line = self.line:sub(self.cursor)
+    self.cursor = 1
+    self:update()
 end
 
 function em:get_clipboard(clip)
-  local platform = self:detect_platform()
+    local platform = self:detect_platform()
 
-  if platform == 'x11' then
-    local res = utils.subprocess({
-      args = { 'xclip', '-selection', clip and 'clipboard' or 'primary', '-out' },
-      playback_only = false,
-    })
-    if not res.error then
-      return res.stdout
-    end
-  elseif platform == 'wayland' then
-    local res = utils.subprocess({
-      args = { 'wl-paste', clip and '-n' or '-np' },
-      playback_only = false,
-    })
-    if not res.error then
-      return res.stdout
-    end
-  elseif platform == 'windows' then
-    local res = utils.subprocess({
-      args = { 'powershell', '-NoProfile', '-Command', [[& {
+    if platform == "x11" then
+        local res = utils.subprocess({
+            args = { "xclip", "-selection", clip and "clipboard" or "primary", "-out" },
+            playback_only = false,
+        })
+        if not res.error then
+            return res.stdout
+        end
+    elseif platform == "wayland" then
+        local res = utils.subprocess({
+            args = { "wl-paste", clip and "-n" or "-np" },
+            playback_only = false,
+        })
+        if not res.error then
+            return res.stdout
+        end
+    elseif platform == "windows" then
+        local res = utils.subprocess({
+            args = {
+                "powershell",
+                "-NoProfile",
+                "-Command",
+                [[& {
                 Trap {
                     Write-Error -ErrorRecord $_
                     Exit 1
@@ -585,125 +623,378 @@ function em:get_clipboard(clip)
                 $clip = $clip -Replace "`r",""
                 $u8clip = [System.Text.Encoding]::UTF8.GetBytes($clip)
                 [Console]::OpenStandardOutput().Write($u8clip, 0, $u8clip.Length)
-            }]] },
-      playback_only = false,
-    })
-    if not res.error then
-      return res.stdout
+            }]],
+            },
+            playback_only = false,
+        })
+        if not res.error then
+            return res.stdout
+        end
+    elseif platform == "macos" then
+        local res = utils.subprocess({
+            args = { "pbpaste" },
+            playback_only = false,
+        })
+        if not res.error then
+            return res.stdout
+        end
     end
-  elseif platform == 'macos' then
-    local res = utils.subprocess({
-      args = { 'pbpaste' },
-      playback_only = false,
-    })
-    if not res.error then
-      return res.stdout
-    end
-  end
-  return ''
+    return ""
 end
 
 function em:paste(clip)
-  local text = self:get_clipboard(clip)
-  local before_cur = self.line:sub(1, self.cursor - 1)
-  local after_cur = self.line:sub(self.cursor)
-  self.line = before_cur .. text .. after_cur
-  self.cursor = self.cursor + text:len()
-  self:update()
+    local text = self:get_clipboard(clip)
+    local before_cur = self.line:sub(1, self.cursor - 1)
+    local after_cur = self.line:sub(self.cursor)
+    self.line = before_cur .. text .. after_cur
+    self.cursor = self.cursor + text:len()
+    self:update()
 end
 
 function em:get_bindings()
-  local bindings = {
-    { 'ctrl+[',      function() self:set_active(false) end },
-    { 'ctrl+g',      function() self:set_active(false) end },
-    { 'esc',         function() self:set_active(false) end },
-    { 'enter',       function() self:handle_enter() end },
-    { 'kp_enter',    function() self:handle_enter() end },
-    { 'ctrl+m',      function() self:handle_enter() end },
-    { 'bs',          function() self:handle_backspace() end },
-    { 'shift+bs',    function() self:handle_backspace() end },
-    { 'ctrl+h',      function() self:handle_backspace() end },
-    { 'del',         function() self:handle_del() end },
-    { 'shift+del',   function() self:handle_del() end },
-    { 'ins',         function() self:handle_ins() end },
-    { 'shift+ins',   function() self:paste(false) end },
-    { 'mbtn_mid',    function() self:paste(false) end },
-    { 'left',        function() self:prev_char() end },
-    { 'ctrl+b',      function() self:prev_char() end },
-    { 'right',       function() self:next_char() end },
-    { 'ctrl+f',      function() self:next_char() end },
-    { 'ctrl+k',      function() self:change_selected_index(-1) end },
-    { 'ctrl+p',      function() self:change_selected_index(-1) end },
-    { 'ctrl+j',      function() self:change_selected_index(1) end },
-    { 'ctrl+n',      function() self:change_selected_index(1) end },
-    { 'up',          function() self:move_history(-1) end },
-    { 'alt+p',       function() self:move_history(-1) end },
-    { 'wheel_up',    function() self:move_history(-1) end },
-    { 'down',        function() self:move_history(1) end },
-    { 'alt+n',       function() self:move_history(1) end },
-    { 'wheel_down',  function() self:move_history(1) end },
-    { 'wheel_left',  function() end },
-    { 'wheel_right', function() end },
-    { 'ctrl+left',   function() self:prev_word() end },
-    { 'alt+b',       function() self:prev_word() end },
-    { 'ctrl+right',  function() self:next_word() end },
-    { 'alt+f',       function() self:next_word() end },
-    { 'ctrl+a',      function() self:go_home() end },
-    { 'home',        function() self:go_home() end },
-    { 'ctrl+e',      function() self:go_end() end },
-    { 'end',         function() self:go_end() end },
-    { 'ctrl+shift+f',function() self:handle_pgdown() end },
-    { 'ctrl+shift+b',function() self:handle_pgup() end },
-    { 'pgdwn',       function() self:handle_pgdown() end },
-    { 'pgup',        function() self:handle_pgup() end },
-    { 'ctrl+c',      function() self:clear() end },
-    { 'ctrl+d',      function() self:handle_del() end },
-    { 'ctrl+u',      function() self:del_to_start() end },
-    { 'ctrl+v',      function() self:paste(true) end },
-    { 'meta+v',      function() self:paste(true) end },
-    { 'ctrl+bs',     function() self:del_word() end },
-    { 'ctrl+w',      function() self:del_word() end },
-    { 'ctrl+del',    function() self:del_next_word() end },
-    { 'alt+d',       function() self:del_next_word() end },
-    { 'kp_dec',      function() self:handle_char_input('.') end },
-  }
+    local bindings = {
+        {
+            "ctrl+[",
+            function()
+                self:set_active(false)
+            end,
+        },
+        {
+            "ctrl+g",
+            function()
+                self:set_active(false)
+            end,
+        },
+        {
+            "esc",
+            function()
+                self:set_active(false)
+            end,
+        },
+        {
+            "enter",
+            function()
+                self:handle_enter()
+            end,
+        },
+        {
+            "kp_enter",
+            function()
+                self:handle_enter()
+            end,
+        },
+        {
+            "ctrl+m",
+            function()
+                self:handle_enter()
+            end,
+        },
+        {
+            "bs",
+            function()
+                self:handle_backspace()
+            end,
+        },
+        {
+            "shift+bs",
+            function()
+                self:handle_backspace()
+            end,
+        },
+        {
+            "ctrl+h",
+            function()
+                self:handle_backspace()
+            end,
+        },
+        {
+            "del",
+            function()
+                self:handle_del()
+            end,
+        },
+        {
+            "shift+del",
+            function()
+                self:handle_del()
+            end,
+        },
+        {
+            "ins",
+            function()
+                self:handle_ins()
+            end,
+        },
+        {
+            "shift+ins",
+            function()
+                self:paste(false)
+            end,
+        },
+        {
+            "mbtn_mid",
+            function()
+                self:paste(false)
+            end,
+        },
+        {
+            "left",
+            function()
+                self:prev_char()
+            end,
+        },
+        {
+            "ctrl+b",
+            function()
+                self:prev_char()
+            end,
+        },
+        {
+            "right",
+            function()
+                self:next_char()
+            end,
+        },
+        {
+            "ctrl+f",
+            function()
+                self:next_char()
+            end,
+        },
+        {
+            "ctrl+k",
+            function()
+                self:change_selected_index(-1)
+            end,
+        },
+        {
+            "ctrl+p",
+            function()
+                self:change_selected_index(-1)
+            end,
+        },
+        {
+            "ctrl+j",
+            function()
+                self:change_selected_index(1)
+            end,
+        },
+        {
+            "ctrl+n",
+            function()
+                self:change_selected_index(1)
+            end,
+        },
+        {
+            "up",
+            function()
+                self:move_history(-1)
+            end,
+        },
+        {
+            "alt+p",
+            function()
+                self:move_history(-1)
+            end,
+        },
+        {
+            "wheel_up",
+            function()
+                self:move_history(-1)
+            end,
+        },
+        {
+            "down",
+            function()
+                self:move_history(1)
+            end,
+        },
+        {
+            "alt+n",
+            function()
+                self:move_history(1)
+            end,
+        },
+        {
+            "wheel_down",
+            function()
+                self:move_history(1)
+            end,
+        },
+        { "wheel_left", function() end },
+        { "wheel_right", function() end },
+        {
+            "ctrl+left",
+            function()
+                self:prev_word()
+            end,
+        },
+        {
+            "alt+b",
+            function()
+                self:prev_word()
+            end,
+        },
+        {
+            "ctrl+right",
+            function()
+                self:next_word()
+            end,
+        },
+        {
+            "alt+f",
+            function()
+                self:next_word()
+            end,
+        },
+        {
+            "ctrl+a",
+            function()
+                self:go_home()
+            end,
+        },
+        {
+            "home",
+            function()
+                self:go_home()
+            end,
+        },
+        {
+            "ctrl+e",
+            function()
+                self:go_end()
+            end,
+        },
+        {
+            "end",
+            function()
+                self:go_end()
+            end,
+        },
+        {
+            "ctrl+shift+f",
+            function()
+                self:handle_pgdown()
+            end,
+        },
+        {
+            "ctrl+shift+b",
+            function()
+                self:handle_pgup()
+            end,
+        },
+        {
+            "pgdwn",
+            function()
+                self:handle_pgdown()
+            end,
+        },
+        {
+            "pgup",
+            function()
+                self:handle_pgup()
+            end,
+        },
+        {
+            "ctrl+c",
+            function()
+                self:clear()
+            end,
+        },
+        {
+            "ctrl+d",
+            function()
+                self:handle_del()
+            end,
+        },
+        {
+            "ctrl+u",
+            function()
+                self:del_to_start()
+            end,
+        },
+        {
+            "ctrl+v",
+            function()
+                self:paste(true)
+            end,
+        },
+        {
+            "meta+v",
+            function()
+                self:paste(true)
+            end,
+        },
+        {
+            "ctrl+bs",
+            function()
+                self:del_word()
+            end,
+        },
+        {
+            "ctrl+w",
+            function()
+                self:del_word()
+            end,
+        },
+        {
+            "ctrl+del",
+            function()
+                self:del_next_word()
+            end,
+        },
+        {
+            "alt+d",
+            function()
+                self:del_next_word()
+            end,
+        },
+        {
+            "kp_dec",
+            function()
+                self:handle_char_input(".")
+            end,
+        },
+    }
 
-  for i = 0, 9 do
-    bindings[#bindings + 1] =
-    { 'kp' .. i, function() self:handle_char_input('' .. i) end }
-  end
+    for i = 0, 9 do
+        bindings[#bindings + 1] = {
+            "kp" .. i,
+            function()
+                self:handle_char_input("" .. i)
+            end,
+        }
+    end
 
-  return bindings
+    return bindings
 end
 
 function em:text_input(info)
-  if info.key_text and (info.event == "press" or info.event == "down"
-        or info.event == "repeat")
-  then
-    self:handle_char_input(info.key_text)
-  end
+    if info.key_text and (info.event == "press" or info.event == "down" or info.event == "repeat") then
+        self:handle_char_input(info.key_text)
+    end
 end
 
 function em:define_key_bindings()
-  if #self.key_bindings > 0 then
-    return
-  end
-  for _, bind in ipairs(self:get_bindings()) do
-    local name = "search_" .. (#self.key_bindings + 1)
-    self.key_bindings[#self.key_bindings + 1] = name
-    mp.add_forced_key_binding(bind[1], name, bind[2], { repeatable = true })
-  end
-  mp.add_forced_key_binding("any_unicode", "search_input", function(...)
-    self:text_input(...)
-  end, { repeatable = true, complex = true })
-  self.key_bindings[#self.key_bindings + 1] = "search_input"
+    if #self.key_bindings > 0 then
+        return
+    end
+    for _, bind in ipairs(self:get_bindings()) do
+        local name = "search_" .. (#self.key_bindings + 1)
+        self.key_bindings[#self.key_bindings + 1] = name
+        mp.add_forced_key_binding(bind[1], name, bind[2], { repeatable = true })
+    end
+    mp.add_forced_key_binding("any_unicode", "search_input", function(...)
+        self:text_input(...)
+    end, { repeatable = true, complex = true })
+    self.key_bindings[#self.key_bindings + 1] = "search_input"
 end
 
 function em:undefine_key_bindings()
-  for _, name in ipairs(self.key_bindings) do
-    mp.remove_key_binding(name)
-  end
-  self.key_bindings = {}
+    for _, name in ipairs(self.key_bindings) do
+        mp.remove_key_binding(name)
+    end
+    self.key_bindings = {}
 end
 
 return em

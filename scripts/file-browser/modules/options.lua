@@ -1,5 +1,5 @@
-local utils = require 'mp.utils'
-local opt = require 'mp.options'
+local utils = require("mp.utils")
+local opt = require("mp.options")
 
 local o = {
     root = "~/",
@@ -31,12 +31,12 @@ local o = {
 
     subtitle_extensions = "etf,etf8,utf-8,idx,sub,srt,rt,ssa,ass,mks,vtt,sup,scc,smi,lrc,pgs",
 
-    filter_dot_dirs = 'auto',
-    filter_dot_files = 'auto',
+    filter_dot_dirs = "auto",
+    filter_dot_files = "auto",
 
     substitute_backslash = false,
 
-    normalise_backslash = 'auto',
+    normalise_backslash = "auto",
 
     cache = false,
 
@@ -49,7 +49,7 @@ local o = {
     default_to_last_opened_directory = false,
 
     save_last_opened_directory = false,
-    last_opened_directory_file = '~~state/file_browser-last_opened_directory',
+    last_opened_directory_file = "~~state/file_browser-last_opened_directory",
 
     skip_protocol_schemes = true,
 
@@ -82,12 +82,12 @@ local o = {
 
     set_shared_script_properties = false,
 
-    align_x = 'left',
-    align_y = 'top',
+    align_x = "left",
+    align_y = "top",
 
     format_string_header = [[{\fnMonospace}[%i/%x]%^ %q\N------------------------------------------------------------------]],
-    format_string_topwrapper = '...',
-    format_string_bottomwrapper = '...',
+    format_string_topwrapper = "...",
+    format_string_bottomwrapper = "...",
 
     font_bold_header = true,
     font_opacity_selection_marker = "99",
@@ -111,11 +111,10 @@ local o = {
     font_colour_multiselect = "fcad88",
     font_colour_selected = "fce788",
     font_colour_playing = "33ff66",
-    font_colour_playing_multiselected = "22b547"
-
+    font_colour_playing_multiselected = "22b547",
 }
 
-opt.read_options(o, 'file_browser')
+opt.read_options(o, "file_browser")
 
 o.set_shared_script_properties = o.set_shared_script_properties and utils.shared_script_property_set
 

@@ -1,33 +1,47 @@
-local mp = require 'mp'
-local msg = require 'mp.msg'
-local utils = require 'mp.utils'
+local compat = require("modules.compat")
+local mp = require("mp")
+local msg = require("mp.msg")
+local utils = require("mp.utils")
 
-local o = require 'modules.options'
-local g = require 'modules.globals'
-local fb_utils = require 'modules.utils'
-local parser_API = require 'modules.apis.parser'
+local o = require("modules.options")
+local g = require("modules.globals")
+local fb_utils = require("modules.utils")
+local parser_API = require("modules.apis.parser")
 
 local API_MAJOR, API_MINOR, API_PATCH = g.API_VERSION:match("(%d+)%.(%d+)%.(%d+)")
 API_MAJOR, API_MINOR, API_PATCH = tonumber(API_MAJOR), tonumber(API_MINOR), tonumber(API_PATCH)
 
 local function check_api_version(parser, id)
     if parser.version then
-        msg.warn(('%s: use of the `version` field is deprecated - use `api_version` instead'):format(id))
+        msg.warn(("%s: use of the `version` field is deprecated - use `api_version` instead"):format(id))
         parser.api_version = parser.version
     end
 
     local version = parser.api_version
-    if type(version) ~= 'string' then return msg.error(("%s: field `api_version` must be a string, got %s"):format(id, tostring(version))) end
+    if type(version) ~= "string" then
+        return msg.error(("%s: field `api_version` must be a string, got %s"):format(id, tostring(version)))
+    end
 
     local major, minor = version:match("(%d+)%.(%d+)")
     major, minor = tonumber(major), tonumber(minor)
 
     if not major or not minor then
-        return msg.error(("%s: invalid version number, expected v%d.%d.x, got v%s"):format(id, API_MAJOR, API_MINOR, version))
+        return msg.error(
+            ("%s: invalid version number, expected v%d.%d.x, got v%s"):format(id, API_MAJOR, API_MINOR, version)
+        )
     elseif major ~= API_MAJOR then
-        return msg.error(("%s has wrong major version number, expected v%d.x.x, got, v%s"):format(id, API_MAJOR, version))
+        return msg.error(
+            ("%s has wrong major version number, expected v%d.x.x, got, v%s"):format(id, API_MAJOR, version)
+        )
     elseif minor > API_MINOR then
-        msg.warn(("%s has newer minor version number than API, expected v%d.%d.x, got v%s"):format(id, API_MAJOR, API_MINOR, version))
+        msg.warn(
+            ("%s has newer minor version number than API, expected v%d.%d.x, got v%s"):format(
+                id,
+                API_MAJOR,
+                API_MINOR,
+                version
+            )
+        )
     end
     return true
 end
@@ -36,10 +50,10 @@ local function set_parser_id(parser)
     local name = parser.name
     if g.parsers[name] then
         local n = 2
-        name = parser.name.."_"..n
+        name = parser.name .. "_" .. n
         while g.parsers[name] do
             n = n + 1
-            name = parser.name.."_"..n
+            name = parser.name .. "_" .. n
         end
     end
 
@@ -49,36 +63,58 @@ end
 
 local function run_addon(path)
     local name_sqbr = string.format("[%s]", path:match("/([^/]*)%.lua$"))
-    local addon_environment = fb_utils.redirect_table(_G)
+    local addon_environment = fb_utils.redirect_table(compat.environment)
     addon_environment._G = addon_environment
 
     addon_environment.package = fb_utils.redirect_table(addon_environment.package)
     addon_environment.package.loaded = fb_utils.redirect_table(addon_environment.package.loaded)
     local msg_module = {
-        log = function(level, ...) msg.log(level, name_sqbr, ...) end,
-        fatal = function(...) return msg.fatal(name_sqbr, ...) end,
-        error = function(...) return msg.error(name_sqbr, ...) end,
-        warn = function(...) return msg.warn(name_sqbr, ...) end,
-        info = function(...) return msg.info(name_sqbr, ...) end,
-        verbose = function(...) return msg.verbose(name_sqbr, ...) end,
-        debug = function(...) return msg.debug(name_sqbr, ...) end,
-        trace = function(...) return msg.trace(name_sqbr, ...) end,
+        log = function(level, ...)
+            msg.log(level, name_sqbr, ...)
+        end,
+        fatal = function(...)
+            return msg.fatal(name_sqbr, ...)
+        end,
+        error = function(...)
+            return msg.error(name_sqbr, ...)
+        end,
+        warn = function(...)
+            return msg.warn(name_sqbr, ...)
+        end,
+        info = function(...)
+            return msg.info(name_sqbr, ...)
+        end,
+        verbose = function(...)
+            return msg.verbose(name_sqbr, ...)
+        end,
+        debug = function(...)
+            return msg.debug(name_sqbr, ...)
+        end,
+        trace = function(...)
+            return msg.trace(name_sqbr, ...)
+        end,
     }
     addon_environment.print = msg_module.info
 
     addon_environment.require = function(module)
-        if module == "mp.msg" then return msg_module end
+        if module == "mp.msg" then
+            return msg_module
+        end
         return require(module)
     end
 
     local chunk, err
     if setfenv then
-        chunk, err = _G.loadfile(path)
-        if not chunk then return msg.error(err) end
+        chunk, err = loadfile(path)
+        if not chunk then
+            return msg.error(err)
+        end
         setfenv(chunk, addon_environment)
     else
-        chunk, err = _G.loadfile(path, "bt", addon_environment)
-        if not chunk then return msg.error(err) end
+        chunk, err = compat.environment.loadfile(path, "bt", addon_environment)
+        if not chunk then
+            return msg.error(err)
+        end
     end
 
     local success, result = xpcall(chunk, fb_utils.traceback)
@@ -90,31 +126,52 @@ local function setup_parser(parser, file)
     parser.name = parser.name or file:gsub("%-browser%.lua$", ""):gsub("%.lua$", "")
 
     set_parser_id(parser)
-    if not check_api_version(parser, file) then return msg.error("aborting load of parser", parser:get_id(), "from", file) end
+    if not check_api_version(parser, file) then
+        return msg.error("aborting load of parser", parser:get_id(), "from", file)
+    end
 
     msg.verbose("imported parser", parser:get_id(), "from", file)
 
     if not parser.can_parse then
-        if parser.parse then parser.can_parse = function() return true end
-        else parser.can_parse = function() return false end end
+        if parser.parse then
+            parser.can_parse = function()
+                return true
+            end
+        else
+            parser.can_parse = function()
+                return false
+            end
+        end
     end
 
-    if parser.priority == nil then parser.priority = 0 end
-    if type(parser.priority) ~= "number" then return msg.error("parser", parser:get_id(), "needs a numeric priority") end
+    if parser.priority == nil then
+        parser.priority = 0
+    end
+    if type(parser.priority) ~= "number" then
+        return msg.error("parser", parser:get_id(), "needs a numeric priority")
+    end
 
     table.insert(g.parsers, parser)
 end
 
 local function setup_addon(file, path)
-    if file:sub(-4) ~= ".lua" then return msg.verbose(path, "is not a lua file - aborting addon setup") end
+    if file:sub(-4) ~= ".lua" then
+        return msg.verbose(path, "is not a lua file - aborting addon setup")
+    end
 
     local addon_parsers = run_addon(path)
-    if addon_parsers and not next(addon_parsers) then return msg.verbose('addon', path, 'returned empry table - special case, ignoring') end
-    if not addon_parsers or type(addon_parsers) ~= "table" then return msg.error("addon", path, "did not return a table") end
+    if addon_parsers and not next(addon_parsers) then
+        return msg.verbose("addon", path, "returned empry table - special case, ignoring")
+    end
+    if not addon_parsers or type(addon_parsers) ~= "table" then
+        return msg.error("addon", path, "did not return a table")
+    end
 
-    if not addon_parsers[1] then addon_parsers = {addon_parsers} end
+    if not addon_parsers[1] then
+        addon_parsers = { addon_parsers }
+    end
 
-    for _, parser in ipairs(addon_parsers ) do
+    for _, parser in ipairs(addon_parsers) do
         setup_parser(parser, file)
     end
 end
@@ -123,36 +180,52 @@ local function load_addons(directory)
     directory = fb_utils.fix_path(directory, true)
 
     local files = utils.readdir(directory)
-    if not files then return msg.verbose('not loading external addons - could not read', o.addon_directory) end
+    if not files then
+        return msg.verbose("not loading external addons - could not read", o.addon_directory)
+    end
 
     for _, file in ipairs(files) do
-        setup_addon(file, directory..file)
+        setup_addon(file, directory .. file)
     end
 end
 
 local function load_internal_addons()
     local script_dir = mp.get_script_directory()
-    if not script_dir then return msg.error('script is not being run as a directory script!') end
-    local internal_addon_dir = script_dir..'/modules/addons/'
+    if not script_dir then
+        return msg.error("script is not being run as a directory script!")
+    end
+    local internal_addon_dir = script_dir .. "/modules/addons/"
     load_addons(internal_addon_dir)
 end
 
 local function load_external_addons()
-    local addon_dir = mp.command_native({"expand-path", o.addon_directory..'/'})
-    if not addon_dir then return msg.verbose('not loading external addons - could not resolve', o.addon_directory) end
+    local addon_dir = mp.command_native({ "expand-path", o.addon_directory .. "/" })
+    if not addon_dir then
+        return msg.verbose("not loading external addons - could not resolve", o.addon_directory)
+    end
     load_addons(addon_dir)
 end
 
 local function setup_addons()
-    table.sort(g.parsers, function(a, b) return a.priority < b.priority end)
+    table.sort(g.parsers, function(a, b)
+        return a.priority < b.priority
+    end)
 
-    for i = #g.parsers, 1, -1 do g.parsers[ g.parsers[i] ].index = i end
+    for i = #g.parsers, 1, -1 do
+        g.parsers[g.parsers[i]].index = i
+    end
 
     for index, parser in ipairs(g.parsers) do
         if parser.setup then
-            local success = xpcall(function() parser:setup() end, fb_utils.traceback)
+            local success = xpcall(function()
+                parser:setup()
+            end, fb_utils.traceback)
             if not success then
-                msg.error("parser", parser:get_id(), "threw an error in the setup method - removing from list of parsers")
+                msg.error(
+                    "parser",
+                    parser:get_id(),
+                    "threw an error in the setup method - removing from list of parsers"
+                )
                 table.remove(g.parsers, index)
             end
         end

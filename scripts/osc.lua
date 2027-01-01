@@ -1,3 +1,4 @@
+local update_options, tick, get_hidetimeout
 mp.set_property("osc", "no")
 if mp.get_script_name() ~= "osc" then
     local script_path = debug.getinfo(1, "S").source:match("^@?(.*[\\/]osc%.lua)$")
@@ -8,10 +9,10 @@ if mp.get_script_name() ~= "osc" then
         return
     end
 end
-local assdraw = require 'mp.assdraw'
-local msg = require 'mp.msg'
-local opt = require 'mp.options'
-local utils = require 'mp.utils'
+local assdraw = require("mp.assdraw")
+local log = require("mp.msg")
+local mp_options = require("mp.options")
+local utils = require("mp.utils")
 
 local user_opts = {
     showwindowed = true,
@@ -60,7 +61,9 @@ local user_opts = {
     unicodeminus = false,
 }
 
-opt.read_options(user_opts, "osc", function(list) update_options(list) end)
+mp_options.read_options(user_opts, "osc", function()
+    update_options()
+end)
 
 local osc_param = {
     playresy = 0,
@@ -69,7 +72,10 @@ local osc_param = {
     unscaled_y = 0,
     areas = {},
     video_margins = {
-        l = 0, r = 0, t = 0, b = 0,
+        l = 0,
+        r = 0,
+        t = 0,
+        b = 0,
     },
 }
 
@@ -88,7 +94,7 @@ local osc_styles = {
     topButtonsBar = "{\\blur1\\bord1\\shad1.5\\1c&H27EAEA\\3c&H000000\\4c&H000000\\fs18\\fnmpv-osd-symbols}",
     smallButtonsBar = "{\\blur1\\bord1\\shad1.5\\1c&H27EAEA\\3c&H000000\\4c&H000000\\fs28\\fnmpv-osd-symbols}",
     timecodesBar = "{\\blur1\\bord1\\shad1.5\\1c&H27EAEA\\3c&H000000\\4c&H000000\\fs27}",
-    timePosBar = "{\\blur1\\bord".. user_opts.tooltipborder .."\\shad1.5\\1c&H27EAEA\\3c&H000000\\4c&H000000\\fs30}",
+    timePosBar = "{\\blur1\\bord" .. user_opts.tooltipborder .. "\\shad1.5\\1c&H27EAEA\\3c&H000000\\4c&H000000\\fs30}",
     vidtitleBar = "{\\blur1\\bord1\\shad1.5\\1c&H27EAEA\\3c&H000000\\4c&H000000\\fs18\\q2}",
 
     wcButtons = "{\\blur1\\bord1\\shad1.5\\1c&H27EAEA\\3c&H000000\\4c&H000000\\fs24\\fnmpv-osd-symbols}",
@@ -97,33 +103,27 @@ local osc_styles = {
 }
 
 local function create_osd_overlay(...)
-    if not mp.create_osd_overlay then return end
+    if not mp.create_osd_overlay then
+        return
+    end
     return mp.create_osd_overlay(...)
 end
 
 local state = {
-    showtime,
     pre_pause_visibility = nil,
     osc_visible = false,
-    anistart,
-    anitype,
-    animation,
     mouse_down_counter = 0,
     active_element = nil,
     active_event_source = nil,
     rightTC_trem = not user_opts.timetotal,
     tc_ms = user_opts.timems,
-    mp_screen_sizeX, mp_screen_sizeY,
     initREQ = false,
     marginsREQ = false,
-    last_mouseX, last_mouseY,
     mouse_in_window = false,
-    message_text,
-    message_hide_timer,
     fullscreen = false,
-    tick_timer = nil,
+
     tick_last_time = 0,
-    hide_timer = nil,
+
     cache_state = nil,
     idle = false,
     enabled = true,
@@ -141,7 +141,7 @@ local state = {
 local thumbfast = {
     width = 0,
     height = 0,
-    disabled = false
+    disabled = false,
 }
 
 local window_control_box_width = 80
@@ -152,13 +152,11 @@ local is_december = os.date("*t").month == 12
 function kill_animation()
     state.anistart = nil
     state.animation = nil
-    state.anitype =  nil
+    state.anitype = nil
 end
 
-function set_osd(res_x, res_y, text, z)
-    if state.osd.res_x == res_x and
-       state.osd.res_y == res_y and
-       state.osd.data == text then
+local function set_osd(res_x, res_y, text, z)
+    if state.osd.res_x == res_x and state.osd.res_y == res_y and state.osd.data == text then
         return
     end
     state.osd.res_x = res_x
@@ -171,10 +169,10 @@ end
 set_osd = state.osd and set_osd or mp.set_osd_ass
 
 local margins_opts = {
-    {"l", "video-margin-ratio-left"},
-    {"r", "video-margin-ratio-right"},
-    {"t", "video-margin-ratio-top"},
-    {"b", "video-margin-ratio-bottom"},
+    { "l", "video-margin-ratio-left" },
+    { "r", "video-margin-ratio-right" },
+    { "t", "video-margin-ratio-top" },
+    { "b", "video-margin-ratio-bottom" },
 }
 
 function get_virt_scale_factor()
@@ -207,32 +205,47 @@ function scale_value(x0, x1, y0, y1, val)
 end
 
 function get_hitbox_coords(x, y, an, w, h)
-
     local alignments = {
-      [1] = function () return x, y-h, x+w, y end,
-      [2] = function () return x-(w/2), y-h, x+(w/2), y end,
-      [3] = function () return x-w, y-h, x, y end,
+        [1] = function()
+            return x, y - h, x + w, y
+        end,
+        [2] = function()
+            return x - (w / 2), y - h, x + (w / 2), y
+        end,
+        [3] = function()
+            return x - w, y - h, x, y
+        end,
 
-      [4] = function () return x, y-(h/2), x+w, y+(h/2) end,
-      [5] = function () return x-(w/2), y-(h/2), x+(w/2), y+(h/2) end,
-      [6] = function () return x-w, y-(h/2), x, y+(h/2) end,
+        [4] = function()
+            return x, y - (h / 2), x + w, y + (h / 2)
+        end,
+        [5] = function()
+            return x - (w / 2), y - (h / 2), x + (w / 2), y + (h / 2)
+        end,
+        [6] = function()
+            return x - w, y - (h / 2), x, y + (h / 2)
+        end,
 
-      [7] = function () return x, y, x+w, y+h end,
-      [8] = function () return x-(w/2), y, x+(w/2), y+h end,
-      [9] = function () return x-w, y, x, y+h end,
+        [7] = function()
+            return x, y, x + w, y + h
+        end,
+        [8] = function()
+            return x - (w / 2), y, x + (w / 2), y + h
+        end,
+        [9] = function()
+            return x - w, y, x, y + h
+        end,
     }
 
     return alignments[an]()
 end
 
 function get_hitbox_coords_geo(geometry)
-    return get_hitbox_coords(geometry.x, geometry.y, geometry.an,
-        geometry.w, geometry.h)
+    return get_hitbox_coords(geometry.x, geometry.y, geometry.an, geometry.w, geometry.h)
 end
 
 function get_element_hitbox(element)
-    return element.hitbox.x1, element.hitbox.y1,
-        element.hitbox.x2, element.hitbox.y2
+    return element.hitbox.x1, element.hitbox.y1, element.hitbox.x2, element.hitbox.y2
 end
 
 function mouse_hit(element)
@@ -254,27 +267,27 @@ function limit_range(min, max, val)
 end
 
 function get_slider_ele_pos_for(element, val)
-
     local ele_pos = scale_value(
-        element.slider.min.value, element.slider.max.value,
-        element.slider.min.ele_pos, element.slider.max.ele_pos,
-        val)
+        element.slider.min.value,
+        element.slider.max.value,
+        element.slider.min.ele_pos,
+        element.slider.max.ele_pos,
+        val
+    )
 
-    return limit_range(
-        element.slider.min.ele_pos, element.slider.max.ele_pos,
-        ele_pos)
+    return limit_range(element.slider.min.ele_pos, element.slider.max.ele_pos, ele_pos)
 end
 
 function get_slider_value_at(element, glob_pos)
-
     local val = scale_value(
-        element.slider.min.glob_pos, element.slider.max.glob_pos,
-        element.slider.min.value, element.slider.max.value,
-        glob_pos)
+        element.slider.min.glob_pos,
+        element.slider.max.glob_pos,
+        element.slider.min.value,
+        element.slider.max.value,
+        glob_pos
+    )
 
-    return limit_range(
-        element.slider.min.value, element.slider.max.value,
-        val)
+    return limit_range(element.slider.min.value, element.slider.max.value, val)
 end
 
 function get_slider_value(element)
@@ -282,7 +295,7 @@ function get_slider_value(element)
 end
 
 function countone(val)
-    if not (user_opts.iamaprogrammer) then
+    if not user_opts.iamaprogrammer then
         val = val + 1
     end
     return val
@@ -293,14 +306,14 @@ function get_align(align, frame, obj, margin)
 end
 
 function mult_alpha(alphaA, alphaB)
-    return 255 - (((1-(alphaA/255)) * (1-(alphaB/255))) * 255)
+    return 255 - (((1 - (alphaA / 255)) * (1 - (alphaB / 255))) * 255)
 end
 
 function add_area(name, x1, y1, x2, y2)
-    if (osc_param.areas[name] == nil) then
+    if osc_param.areas[name] == nil then
         osc_param.areas[name] = {}
     end
-    table.insert(osc_param.areas[name], {x1=x1, y1=y1, x2=x2, y2=y2})
+    table.insert(osc_param.areas[name], { x1 = x1, y1 = y1, x2 = x2, y2 = y2 })
 end
 
 function ass_append_alpha(ass, alpha, modifier)
@@ -314,8 +327,7 @@ function ass_append_alpha(ass, alpha, modifier)
         ar[ai] = av
     end
 
-    ass:append(string.format("{\\1a&H%X&\\2a&H%X&\\3a&H%X&\\4a&H%X&}",
-               ar[1], ar[2], ar[3], ar[4]))
+    ass:append(string.format("{\\1a&H%X&\\2a&H%X&\\3a&H%X&\\4a&H%X&}", ar[1], ar[2], ar[3], ar[4]))
 end
 
 local c = 0.551915024494
@@ -417,8 +429,9 @@ function ass_draw_rr_h_ccw(ass, x0, y0, x1, y1, r1, hexagon, r2)
     end
 end
 
-local nicetypes = {video = "Video", audio = "Audio", sub = "Subtitle"}
+local nicetypes = { video = "Video", audio = "Audio", sub = "Subtitle" }
 
+local tracks_osc, tracks_mpv
 function update_tracklist()
     local tracktable = mp.get_property_native("track-list", {})
 
@@ -427,9 +440,9 @@ function update_tracklist()
     tracks_mpv = {}
     tracks_mpv.video, tracks_mpv.audio, tracks_mpv.sub = {}, {}, {}
     for n = 1, #tracktable do
-        if not (tracktable[n].type == "unknown") then
+        local mpv_id = tonumber(tracktable[n].id)
+        if mpv_id and tracks_mpv[tracktable[n].type] then
             local type = tracktable[n].type
-            local mpv_id = tonumber(tracktable[n].id)
 
             table.insert(tracks_osc[type], tracktable[n])
 
@@ -447,12 +460,16 @@ function get_tracklist(type)
         for n = 1, #tracks_osc[type] do
             local track = tracks_osc[type][n]
             local lang, title, selected = "unknown", "", "○"
-            if not(track.lang == nil) then lang = track.lang end
-            if not(track.title == nil) then title = track.title end
-            if (track.id == tonumber(mp.get_property(type))) then
+            if not (track.lang == nil) then
+                lang = track.lang
+            end
+            if not (track.title == nil) then
+                title = track.title
+            end
+            if track.id == tonumber(mp.get_property(type)) then
                 selected = "●"
             end
-            msg = msg.."\n"..selected.." "..n..": ["..lang.."] "..title
+            msg = msg .. "\n" .. selected .. " " .. n .. ": [" .. lang .. "] " .. title
         end
     end
     return msg
@@ -460,7 +477,7 @@ end
 
 function set_track(type, next)
     local current_track_mpv, current_track_osc
-    if (mp.get_property(type) == "no") then
+    if mp.get_property(type) == "no" then
         current_track_osc = 0
     else
         current_track_mpv = tonumber(mp.get_property(type))
@@ -476,13 +493,20 @@ function set_track(type, next)
 
     mp.commandv("set", type, new_track_mpv)
 
-        if (new_track_osc == 0) then
+    if new_track_osc == 0 then
         show_message(nicetypes[type] .. " Track: none")
     else
-        show_message(nicetypes[type]  .. " Track: "
-            .. new_track_osc .. "/" .. #tracks_osc[type]
-            .. " [".. (tracks_osc[type][new_track_osc].lang or "unknown") .."] "
-            .. (tracks_osc[type][new_track_osc].title or ""))
+        show_message(
+            nicetypes[type]
+                .. " Track: "
+                .. new_track_osc
+                .. "/"
+                .. #tracks_osc[type]
+                .. " ["
+                .. (tracks_osc[type][new_track_osc].lang or "unknown")
+                .. "] "
+                .. (tracks_osc[type][new_track_osc].title or "")
+        )
     end
 end
 
@@ -498,7 +522,7 @@ function get_track(type)
 end
 
 function window_controls_enabled()
-    val = user_opts.windowcontrols
+    local val = user_opts.windowcontrols
     if val == "auto" then
         return not state.border
     else
@@ -513,27 +537,25 @@ end
 local elements = {}
 
 function prepare_elements()
-
     local elements2 = {}
-    for n, element in pairs(elements) do
-        if not (element.layout == nil) and (element.visible) then
+    for _, element in pairs(elements) do
+        if not (element.layout == nil) and element.visible then
             table.insert(elements2, element)
         end
     end
     elements = elements2
 
-    function elem_compare (a, b)
+    local function elem_compare(a, b)
         return a.layout.layer < b.layout.layer
     end
 
     table.sort(elements, elem_compare)
 
-    for _,element in pairs(elements) do
-
+    for _, element in pairs(elements) do
         local elem_geo = element.layout.geometry
 
         local bX1, bY1, bX2, bY2 = get_hitbox_coords_geo(elem_geo)
-        element.hitbox = {x1 = bX1, y1 = bY1, x2 = bX2, y2 = bY2}
+        element.hitbox = { x1 = bX1, y1 = bY1, x2 = bX2, y2 = bY2 }
 
         local style_ass = assdraw.ass_new()
 
@@ -547,86 +569,87 @@ function prepare_elements()
 
         local static_ass = assdraw.ass_new()
 
-        if (element.type == "box") then
+        if element.type == "box" then
             static_ass:draw_start()
-            ass_draw_rr_h_cw(static_ass, 0, 0, elem_geo.w, elem_geo.h,
-                             element.layout.box.radius, element.layout.box.hexagon)
+            ass_draw_rr_h_cw(
+                static_ass,
+                0,
+                0,
+                elem_geo.w,
+                elem_geo.h,
+                element.layout.box.radius,
+                element.layout.box.hexagon
+            )
             static_ass:draw_stop()
-
-        elseif (element.type == "slider") then
-
+        elseif element.type == "slider" then
             local r1 = 0
             local r2 = 0
             local slider_lo = element.layout.slider
             local foV = slider_lo.border + slider_lo.gap
 
-            if (slider_lo.stype ~= "bar") then
+            if slider_lo.stype ~= "bar" then
                 r1 = elem_geo.h / 2
                 element.slider.min.ele_pos = elem_geo.h / 2
                 element.slider.max.ele_pos = elem_geo.w - (elem_geo.h / 2)
-                if (slider_lo.stype == "diamond") then
+                if slider_lo.stype == "diamond" then
                     r2 = (elem_geo.h - 2 * slider_lo.border) / 2
-                elseif (slider_lo.stype == "knob") then
+                elseif slider_lo.stype == "knob" then
                     r2 = r1
                 end
             else
-                element.slider.min.ele_pos =
-                    slider_lo.border + slider_lo.gap
-                element.slider.max.ele_pos =
-                    elem_geo.w - (slider_lo.border + slider_lo.gap)
+                element.slider.min.ele_pos = slider_lo.border + slider_lo.gap
+                element.slider.max.ele_pos = elem_geo.w - (slider_lo.border + slider_lo.gap)
             end
 
-            element.slider.min.glob_pos =
-                element.hitbox.x1 + element.slider.min.ele_pos
-            element.slider.max.glob_pos =
-                element.hitbox.x1 + element.slider.max.ele_pos
+            element.slider.min.glob_pos = element.hitbox.x1 + element.slider.min.ele_pos
+            element.slider.max.glob_pos = element.hitbox.x1 + element.slider.max.ele_pos
 
             static_ass:draw_start()
 
             ass_draw_rr_h_cw(static_ass, 0, 0, elem_geo.w, elem_geo.h, r1, slider_lo.stype == "diamond")
 
-            ass_draw_rr_h_ccw(static_ass, slider_lo.border, slider_lo.border,
-                              elem_geo.w - slider_lo.border, elem_geo.h - slider_lo.border,
-                              r2, slider_lo.stype == "diamond")
+            ass_draw_rr_h_ccw(
+                static_ass,
+                slider_lo.border,
+                slider_lo.border,
+                elem_geo.w - slider_lo.border,
+                elem_geo.h - slider_lo.border,
+                r2,
+                slider_lo.stype == "diamond"
+            )
 
             if not (element.slider.markerF == nil) and (slider_lo.gap > 0) then
                 local markers = element.slider.markerF()
-                for _,marker in pairs(markers) do
-                    if (marker > element.slider.min.value) and
-                        (marker < element.slider.max.value) then
-
+                for _, marker in pairs(markers) do
+                    if (marker > element.slider.min.value) and (marker < element.slider.max.value) then
                         local s = get_slider_ele_pos_for(element, marker)
 
-                        if (slider_lo.gap > 1) then
-
+                        if slider_lo.gap > 1 then
                             local a = slider_lo.gap / 0.5
 
-                            if (slider_lo.nibbles_top) then
-                                static_ass:move_to(s - (a/2), slider_lo.border)
-                                static_ass:line_to(s + (a/2), slider_lo.border)
+                            if slider_lo.nibbles_top then
+                                static_ass:move_to(s - (a / 2), slider_lo.border)
+                                static_ass:line_to(s + (a / 2), slider_lo.border)
                                 static_ass:line_to(s, foV)
                             end
 
-                            if (slider_lo.nibbles_bottom) then
-                                static_ass:move_to(s - (a/2),
-                                    elem_geo.h - slider_lo.border)
-                                static_ass:line_to(s,
-                                    elem_geo.h - foV)
-                                static_ass:line_to(s + (a/2),
-                                    elem_geo.h - slider_lo.border)
+                            if slider_lo.nibbles_bottom then
+                                static_ass:move_to(s - (a / 2), elem_geo.h - slider_lo.border)
+                                static_ass:line_to(s, elem_geo.h - foV)
+                                static_ass:line_to(s + (a / 2), elem_geo.h - slider_lo.border)
                             end
-
                         else
-
-                            if (slider_lo.nibbles_top) then
-                                static_ass:rect_cw(s - 1, slider_lo.border,
-                                    s + 1, slider_lo.border + slider_lo.gap);
+                            if slider_lo.nibbles_top then
+                                static_ass:rect_cw(s - 1, slider_lo.border, s + 1, slider_lo.border + slider_lo.gap)
                             end
 
-                            if (slider_lo.nibbles_bottom) then
-                                static_ass:rect_cw(s - 1,
-                                    elem_geo.h -slider_lo.border -slider_lo.gap,
-                                    s + 1, elem_geo.h - slider_lo.border);
+                            if slider_lo.nibbles_bottom then
+                                static_ass:rect_cw(
+                                    s - 1,
+                                    elem_geo.h - slider_lo.border - slider_lo.gap,
+                                    s + 1,
+                                    elem_geo.h - slider_lo.border
+                                )
                             end
                         end
                     end
@@ -636,7 +659,7 @@ function prepare_elements()
 
         element.static_ass = static_ass
 
-        if not (element.enabled) then
+        if not element.enabled then
             element.layout.alpha[1] = 136
             element.eventresponder = nil
         end
@@ -646,7 +669,7 @@ end
 function get_chapter(possec)
     local cl = state.chapter_list
 
-    for n=#cl,1,-1 do
+    for n = #cl, 1, -1 do
         if possec >= cl[n].time then
             return cl[n]
         end
@@ -654,7 +677,6 @@ function get_chapter(possec)
 end
 
 function render_elements(master_ass)
-
     state.forced_title = nil
     local se, ae = state.slider_element, elements[state.active_element]
     if user_opts.chapter_fmt ~= "no" and se and (ae == se or (not ae and mouse_hit(se))) then
@@ -668,7 +690,7 @@ function render_elements(master_ass)
         end
     end
 
-    for n=1, #elements do
+    for n = 1, #elements do
         local element = elements[n]
 
         local style_ass = assdraw.ass_new()
@@ -676,24 +698,20 @@ function render_elements(master_ass)
         ass_append_alpha(style_ass, element.layout.alpha, 0)
 
         if element.eventresponder and (state.active_element == n) then
-
             if not (element.eventresponder.render == nil) then
                 element.eventresponder.render(element)
             end
 
             if mouse_hit(element) then
-                if (element.styledown) then
+                if element.styledown then
                     style_ass:append(osc_styles.elementDown)
                 end
 
-                if (element.softrepeat) and (state.mouse_down_counter >= 15
-                    and state.mouse_down_counter % 5 == 0) then
-
-                    element.eventresponder[state.active_event_source.."_down"](element)
+                if element.softrepeat and (state.mouse_down_counter >= 15 and state.mouse_down_counter % 5 == 0) then
+                    element.eventresponder[state.active_event_source .. "_down"](element)
                 end
                 state.mouse_down_counter = state.mouse_down_counter + 1
             end
-
         end
 
         local elem_ass = assdraw.ass_new()
@@ -704,8 +722,7 @@ function render_elements(master_ass)
             elem_ass:merge(element.static_ass)
         end
 
-        if (element.type == "slider") then
-
+        if element.type == "slider" then
             local slider_lo = element.layout.slider
             local elem_geo = element.layout.geometry
             local s_min = element.slider.min.value
@@ -729,9 +746,7 @@ function render_elements(master_ass)
 
                 if slider_lo.stype ~= "bar" then
                     local r = (user_opts.seekbarhandlesize * innerH) / 2
-                    ass_draw_rr_h_cw(elem_ass, xp - r, foH - r,
-                                     xp + r, foH + r,
-                                     r, slider_lo.stype == "diamond")
+                    ass_draw_rr_h_cw(elem_ass, xp - r, foH - r, xp + r, foH + r, r, slider_lo.stype == "diamond")
                 else
                     local h = 0
                     if seekRanges and user_opts.seekrangeseparate and slider_lo.rtype ~= "inverted" then
@@ -740,7 +755,7 @@ function render_elements(master_ass)
                     elem_ass:rect_cw(foH, foV, xp, elem_geo.h - foV - h)
 
                     if seekRanges and not user_opts.seekrangeseparate and slider_lo.rtype ~= "inverted" then
-                        for _,range in pairs(seekRanges) do
+                        for _, range in pairs(seekRanges) do
                             if range["start"] < pos then
                                 local pstart = get_slider_ele_pos_for(element, range["start"])
                                 local pend = xp
@@ -748,25 +763,50 @@ function render_elements(master_ass)
                                 if pos > range["end"] then
                                     pend = get_slider_ele_pos_for(element, range["end"])
                                 end
-                                elem_ass:rect_ccw(pstart, elem_geo.h - foV - seekRangeLineHeight, pend, elem_geo.h - foV)
+                                elem_ass:rect_ccw(
+                                    pstart,
+                                    elem_geo.h - foV - seekRangeLineHeight,
+                                    pend,
+                                    elem_geo.h - foV
+                                )
                             end
                         end
                     end
                 end
 
                 if slider_lo.rtype == "slider" then
-                    ass_draw_rr_h_cw(elem_ass, foH - innerH / 6, foH - innerH / 6,
-                                     xp, foH + innerH / 6,
-                                     innerH / 6, slider_lo.stype == "diamond", 0)
-                    ass_draw_rr_h_cw(elem_ass, xp, foH - innerH / 15,
-                                     elem_geo.w - foH + innerH / 15, foH + innerH / 15,
-                                     0, slider_lo.stype == "diamond", innerH / 15)
-                    for _,range in pairs(seekRanges or {}) do
+                    ass_draw_rr_h_cw(
+                        elem_ass,
+                        foH - innerH / 6,
+                        foH - innerH / 6,
+                        xp,
+                        foH + innerH / 6,
+                        innerH / 6,
+                        slider_lo.stype == "diamond",
+                        0
+                    )
+                    ass_draw_rr_h_cw(
+                        elem_ass,
+                        xp,
+                        foH - innerH / 15,
+                        elem_geo.w - foH + innerH / 15,
+                        foH + innerH / 15,
+                        0,
+                        slider_lo.stype == "diamond",
+                        innerH / 15
+                    )
+                    for _, range in pairs(seekRanges or {}) do
                         local pstart = get_slider_ele_pos_for(element, range["start"])
                         local pend = get_slider_ele_pos_for(element, range["end"])
-                        ass_draw_rr_h_ccw(elem_ass, pstart, foH - innerH / 21,
-                                          pend, foH + innerH / 21,
-                                          innerH / 21, slider_lo.stype == "diamond")
+                        ass_draw_rr_h_ccw(
+                            elem_ass,
+                            pstart,
+                            foH - innerH / 21,
+                            pend,
+                            foH + innerH / 21,
+                            innerH / 21,
+                            slider_lo.stype == "diamond"
+                        )
                     end
                 end
             end
@@ -779,27 +819,45 @@ function render_elements(master_ass)
                     elem_ass:merge(element.static_ass)
                 end
 
-                for _,range in pairs(seekRanges) do
+                for _, range in pairs(seekRanges) do
                     local pstart = get_slider_ele_pos_for(element, range["start"])
                     local pend = get_slider_ele_pos_for(element, range["end"])
 
                     if slider_lo.rtype == "slider" then
-                        ass_draw_rr_h_cw(elem_ass, pstart, foH - innerH / 21,
-                                         pend, foH + innerH / 21,
-                                         innerH / 21, slider_lo.stype == "diamond")
+                        ass_draw_rr_h_cw(
+                            elem_ass,
+                            pstart,
+                            foH - innerH / 21,
+                            pend,
+                            foH + innerH / 21,
+                            innerH / 21,
+                            slider_lo.stype == "diamond"
+                        )
                     elseif slider_lo.rtype == "line" then
                         if slider_lo.stype == "bar" then
                             elem_ass:rect_cw(pstart, elem_geo.h - foV - seekRangeLineHeight, pend, elem_geo.h - foV)
                         else
-                            ass_draw_rr_h_cw(elem_ass, pstart - innerH / 8, foH - innerH / 8,
-                                             pend + innerH / 8, foH + innerH / 8,
-                                             innerH / 8, slider_lo.stype == "diamond")
+                            ass_draw_rr_h_cw(
+                                elem_ass,
+                                pstart - innerH / 8,
+                                foH - innerH / 8,
+                                pend + innerH / 8,
+                                foH + innerH / 8,
+                                innerH / 8,
+                                slider_lo.stype == "diamond"
+                            )
                         end
                     elseif slider_lo.rtype == "bar" then
                         if slider_lo.stype ~= "bar" then
-                            ass_draw_rr_h_cw(elem_ass, pstart - innerH / 2, foV,
-                                             pend + innerH / 2, foV + innerH,
-                                             innerH / 2, slider_lo.stype == "diamond")
+                            ass_draw_rr_h_cw(
+                                elem_ass,
+                                pstart - innerH / 2,
+                                foV,
+                                pend + innerH / 2,
+                                foV + innerH,
+                                innerH / 2,
+                                slider_lo.stype == "diamond"
+                            )
                         elseif range["end"] >= (pos or 0) then
                             elem_ass:rect_cw(pstart, foV, pend, elem_geo.h - foV)
                         else
@@ -807,9 +865,15 @@ function render_elements(master_ass)
                         end
                     elseif slider_lo.rtype == "inverted" then
                         if slider_lo.stype ~= "bar" then
-                            ass_draw_rr_h_ccw(elem_ass, pstart, (elem_geo.h / 2) - 1, pend,
-                                              (elem_geo.h / 2) + 1,
-                                              1, slider_lo.stype == "diamond")
+                            ass_draw_rr_h_ccw(
+                                elem_ass,
+                                pstart,
+                                (elem_geo.h / 2) - 1,
+                                pend,
+                                (elem_geo.h / 2) + 1,
+                                1,
+                                slider_lo.stype == "diamond"
+                            )
                         else
                             elem_ass:rect_ccw(pstart, (elem_geo.h / 2) - 1, pend, (elem_geo.h / 2) + 1)
                         end
@@ -820,7 +884,6 @@ function render_elements(master_ass)
             elem_ass:draw_stop()
 
             if not (element.slider.tooltipF == nil) then
-
                 if mouse_hit(element) then
                     local sliderpos = get_slider_value(element)
                     local tooltiplabel = element.slider.tooltipF(sliderpos)
@@ -829,22 +892,22 @@ function render_elements(master_ass)
 
                     local ty
 
-                    if (an == 2) then
+                    if an == 2 then
                         ty = element.hitbox.y1 - slider_lo.border
                     else
-                        ty = element.hitbox.y1 + elem_geo.h/2
+                        ty = element.hitbox.y1 + elem_geo.h / 2
                     end
 
                     local tx = get_virt_mouse_pos()
                     local thumb_tx = tx
-                    if (slider_lo.adjust_tooltip) then
-                        if (an == 2) then
-                            if (sliderpos < (s_min + 3)) then
+                    if slider_lo.adjust_tooltip then
+                        if an == 2 then
+                            if sliderpos < (s_min + 3) then
                                 an = an - 1
-                            elseif (sliderpos > (s_max - 3)) then
+                            elseif sliderpos > (s_max - 3) then
                                 an = an + 1
                             end
-                        elseif (sliderpos > (s_max+s_min)/2) then
+                        elseif sliderpos > (s_max + s_min) / 2 then
                             an = an + 1
                             tx = tx - 5
                         else
@@ -865,14 +928,21 @@ function render_elements(master_ass)
                         if osd_w then
                             local r_w, r_h = get_virt_scale_factor()
 
-                            local tooltip_font_size = (user_opts.layout == "box" or user_opts.layout == "slimbox") and 2 or 12
-                            local thumb_ty = user_opts.layout ~= "topbar" and element.hitbox.y1 - 8 or element.hitbox.y2 + tooltip_font_size + 8
+                            local tooltip_font_size = (user_opts.layout == "box" or user_opts.layout == "slimbox") and 2
+                                or 12
+                            local thumb_ty = user_opts.layout ~= "topbar" and element.hitbox.y1 - 8
+                                or element.hitbox.y2 + tooltip_font_size + 8
 
                             local thumb_pad = 2
                             local thumb_margin_x = 20 / r_w
                             local thumb_margin_y = (4 + user_opts.tooltipborder) / r_h + thumb_pad
-                            local thumb_x = math.min(osd_w - thumbfast.width - thumb_margin_x, math.max(thumb_margin_x, thumb_tx / r_w - thumbfast.width / 2))
-                            local thumb_y = user_opts.layout ~= "topbar" and thumb_ty / r_h - thumbfast.height - tooltip_font_size / r_h - thumb_margin_y or thumb_ty / r_h + thumb_margin_y
+                            local thumb_x = math.min(
+                                osd_w - thumbfast.width - thumb_margin_x,
+                                math.max(thumb_margin_x, thumb_tx / r_w - thumbfast.width / 2)
+                            )
+                            local thumb_y = user_opts.layout ~= "topbar"
+                                    and thumb_ty / r_h - thumbfast.height - tooltip_font_size / r_h - thumb_margin_y
+                                or thumb_ty / r_h + thumb_margin_y
 
                             thumb_x = math.floor(thumb_x + 0.5)
                             thumb_y = math.floor(thumb_y + 0.5)
@@ -883,10 +953,18 @@ function render_elements(master_ass)
                             elem_ass:append(osc_styles.timePosBar)
                             elem_ass:append("{\\1a&H20&}")
                             elem_ass:draw_start()
-                            elem_ass:rect_cw(-thumb_pad * r_w, -thumb_pad * r_h, (thumbfast.width + thumb_pad) * r_w, (thumbfast.height + thumb_pad) * r_h)
+                            elem_ass:rect_cw(
+                                -thumb_pad * r_w,
+                                -thumb_pad * r_h,
+                                (thumbfast.width + thumb_pad) * r_w,
+                                (thumbfast.height + thumb_pad) * r_h
+                            )
                             elem_ass:draw_stop()
 
-                            mp.commandv("script-message-to", "thumbfast", "thumb",
+                            mp.commandv(
+                                "script-message-to",
+                                "thumbfast",
+                                "thumb",
                                 mp.get_property_number("duration", 0) * (sliderpos / 100),
                                 thumb_x,
                                 thumb_y
@@ -899,9 +977,7 @@ function render_elements(master_ass)
                     end
                 end
             end
-
-        elseif (element.type == "button") then
-
+        elseif element.type == "button" then
             local buttontext
             if type(element.content) == "function" then
                 buttontext = element.content()
@@ -913,16 +989,13 @@ function render_elements(master_ass)
             if not (maxchars == nil) and (#buttontext > maxchars) then
                 local max_ratio = 1.25
                 local limit = math.max(0, math.floor(maxchars * max_ratio) - 3)
-                if (#buttontext > limit) then
-                    while (#buttontext > limit) do
+                if #buttontext > limit then
+                    while #buttontext > limit do
                         buttontext = buttontext:gsub(".[\128-\191]*$", "")
                     end
                     buttontext = buttontext .. "..."
                 end
-                local _, nchars2 = buttontext:gsub(".[\128-\191]*", "")
-                local stretch = (maxchars/#buttontext)*100
-                buttontext = string.format("{\\fscx%f}",
-                    (maxchars/#buttontext)*100) .. buttontext
+                buttontext = string.format("{\\fscx%f}", (maxchars / #buttontext) * 100) .. buttontext
             end
 
             elem_ass:append(buttontext)
@@ -939,8 +1012,8 @@ function limited_list(prop, pos)
         return count, proplist
     end
 
-    local fs = tonumber(mp.get_property('options/osd-font-size'))
-    local max = math.ceil(osc_param.unscaled_y*0.75 / fs)
+    local fs = tonumber(mp.get_property("options/osd-font-size"))
+    local max = math.ceil(osc_param.unscaled_y * 0.75 / fs)
     if max % 2 == 0 then
         max = max - 1
     end
@@ -949,7 +1022,7 @@ function limited_list(prop, pos)
     local endi = math.min(begi + max - 1, count)
 
     local reslist = {}
-    for i=begi, endi do
+    for i = begi, endi do
         local item = proplist[i]
         item.current = (i == pos) and true or nil
         table.insert(reslist, item)
@@ -958,47 +1031,44 @@ function limited_list(prop, pos)
 end
 
 function get_playlist()
-    local pos = mp.get_property_number('playlist-pos', 0) + 1
-    local count, limlist = limited_list('playlist', pos)
+    local pos = mp.get_property_number("playlist-pos", 0) + 1
+    local count, limlist = limited_list("playlist", pos)
     if count == 0 then
-        return 'Empty playlist.'
+        return "Empty playlist."
     end
 
-    local message = string.format('Playlist [%d/%d]:\n', pos, count)
-    for i, v in ipairs(limlist) do
+    local message = string.format("Playlist [%d/%d]:\n", pos, count)
+    for _, v in ipairs(limlist) do
         local title = v.title
         local _, filename = utils.split_path(v.filename)
         if title == nil then
             title = filename
         end
-        message = string.format('%s %s %s\n', message,
-            (v.current and '●' or '○'), title)
+        message = string.format("%s %s %s\n", message, (v.current and "●" or "○"), title)
     end
     return message
 end
 
 function get_chapterlist()
-    local pos = mp.get_property_number('chapter', 0) + 1
-    local count, limlist = limited_list('chapter-list', pos)
+    local pos = mp.get_property_number("chapter", 0) + 1
+    local count, limlist = limited_list("chapter-list", pos)
     if count == 0 then
-        return 'No chapters.'
+        return "No chapters."
     end
 
-    local message = string.format('Chapters [%d/%d]:\n', pos, count)
+    local message = string.format("Chapters [%d/%d]:\n", pos, count)
     for i, v in ipairs(limlist) do
         local time = mp.format_time(v.time)
         local title = v.title
         if title == nil then
-            title = string.format('Chapter %02d', i)
+            title = string.format("Chapter %02d", i)
         end
-        message = string.format('%s[%s] %s %s\n', message, time,
-            (v.current and '●' or '○'), title)
+        message = string.format("%s[%s] %s %s\n", message, time, (v.current and "●" or "○"), title)
     end
     return message
 end
 
 function show_message(text, duration)
-
     if duration == nil then
         duration = tonumber(mp.get_property("options/osd-duration")) / 1000
     elseif not type(duration) == "number" then
@@ -1021,18 +1091,16 @@ function show_message(text, duration)
 end
 
 function render_message(ass)
-    if state.message_hide_timer and state.message_hide_timer:is_enabled() and
-       state.message_text
-    then
+    if state.message_hide_timer and state.message_hide_timer:is_enabled() and state.message_text then
         local _, lines = string.gsub(state.message_text, "\\N", "")
 
         local fontsize = tonumber(mp.get_property("options/osd-font-size"))
         local outline = tonumber(mp.get_property("options/osd-border-size"))
-        local maxlines = math.ceil(osc_param.unscaled_y*0.75 / fontsize)
+        local maxlines = math.ceil(osc_param.unscaled_y * 0.75 / fontsize)
         local counterscale = osc_param.playresy / osc_param.unscaled_y
 
-        fontsize = fontsize * counterscale / math.max(0.65 + math.min(lines/maxlines, 1), 1)
-        outline = outline * counterscale / math.max(0.75 + math.min(lines/maxlines, 1)/2, 1)
+        fontsize = fontsize * counterscale / math.max(0.65 + math.min(lines / maxlines, 1), 1)
+        outline = outline * counterscale / math.max(0.75 + math.min(lines / maxlines, 1) / 2, 1)
 
         local style = "{\\bord" .. outline .. "\\fs" .. fontsize .. "}"
 
@@ -1054,8 +1122,8 @@ function new_element(name, type)
     elements[name].styledown = (type == "button")
     elements[name].state = {}
 
-    if (type == "slider") then
-        elements[name].slider = {min = {value = 0}, max = {value = 100}}
+    if type == "slider" then
+        elements[name].slider = { min = { value = 0 }, max = { value = 100 } }
     end
 
     return elements[name]
@@ -1066,13 +1134,13 @@ function add_layout(name)
         elements[name].layout = {}
 
         elements[name].layout.layer = 50
-        elements[name].layout.alpha = {[1] = 0, [2] = 255, [3] = 255, [4] = 255}
+        elements[name].layout.alpha = { [1] = 0, [2] = 255, [3] = 255, [4] = 255 }
 
-        if (elements[name].type == "button") then
+        if elements[name].type == "button" then
             elements[name].layout.button = {
                 maxchars = nil,
             }
-        elseif (elements[name].type == "slider") then
+        elseif elements[name].type == "slider" then
             elements[name].layout.slider = {
                 border = 1,
                 gap = 1,
@@ -1082,15 +1150,15 @@ function add_layout(name)
                 adjust_tooltip = true,
                 tooltip_style = "",
                 tooltip_an = 2,
-                alpha = {[1] = 0, [2] = 255, [3] = 88, [4] = 255},
+                alpha = { [1] = 0, [2] = 255, [3] = 88, [4] = 255 },
             }
-        elseif (elements[name].type == "box") then
-            elements[name].layout.box = {radius = 0, hexagon = false}
+        elseif elements[name].type == "box" then
+            elements[name].layout.box = { radius = 0, hexagon = false }
         end
 
         return elements[name].layout
     else
-        msg.error("Can't add_layout to element \""..name.."\", doesn't exist.")
+        log.error("Can't add_layout to element \"" .. name .. "\", doesn't exist.")
     end
 end
 
@@ -1117,9 +1185,7 @@ function window_controls(topbar)
         titlebox_right = wc_geo.w
     end
 
-    add_area("window-controls",
-             get_hitbox_coords(controlbox_left, wc_geo.y, wc_geo.an,
-                               controlbox_w, wc_geo.h))
+    add_area("window-controls", get_hitbox_coords(controlbox_left, wc_geo.y, wc_geo.an, controlbox_w, wc_geo.h))
 
     local lo
 
@@ -1131,51 +1197,48 @@ function window_controls(topbar)
     lo.alpha[1] = user_opts.boxalpha
 
     local button_y = wc_geo.y - (wc_geo.h / 2)
-    local first_geo =
-        {x = controlbox_left + 5, y = button_y, an = 4, w = 25, h = 25}
-    local second_geo =
-        {x = controlbox_left + 30, y = button_y, an = 4, w = 25, h = 25}
-    local third_geo =
-        {x = controlbox_left + 55, y = button_y, an = 4, w = 25, h = 25}
+    local first_geo = { x = controlbox_left + 5, y = button_y, an = 4, w = 25, h = 25 }
+    local second_geo = { x = controlbox_left + 30, y = button_y, an = 4, w = 25, h = 25 }
+    local third_geo = { x = controlbox_left + 55, y = button_y, an = 4, w = 25, h = 25 }
 
-    ne = new_element("close", "button")
-    ne.content = "\238\132\149"
-    ne.eventresponder["mbtn_left_up"] =
-        function () mp.commandv("quit") end
+    local close_element = new_element("close", "button")
+    close_element.content = "\238\132\149"
+    close_element.eventresponder["mbtn_left_up"] = function()
+        mp.commandv("quit")
+    end
     lo = add_layout("close")
     lo.geometry = alignment == "left" and first_geo or third_geo
     lo.style = osc_styles.wcButtons
 
-    ne = new_element("minimize", "button")
-    ne.content = "\238\132\146"
-    ne.eventresponder["mbtn_left_up"] =
-        function () mp.commandv("cycle", "window-minimized") end
+    local minimize_element = new_element("minimize", "button")
+    minimize_element.content = "\238\132\146"
+    minimize_element.eventresponder["mbtn_left_up"] = function()
+        mp.commandv("cycle", "window-minimized")
+    end
     lo = add_layout("minimize")
     lo.geometry = alignment == "left" and second_geo or first_geo
     lo.style = osc_styles.wcButtons
 
-    ne = new_element("maximize", "button")
+    local maximize_element = new_element("maximize", "button")
     if state.maximized or state.fullscreen then
-        ne.content = "\238\132\148"
+        maximize_element.content = "\238\132\148"
     else
-        ne.content = "\238\132\147"
+        maximize_element.content = "\238\132\147"
     end
-    ne.eventresponder["mbtn_left_up"] =
-        function ()
-            if state.fullscreen then
-                mp.commandv("cycle", "fullscreen")
-            else
-                mp.commandv("cycle", "window-maximized")
-            end
+    maximize_element.eventresponder["mbtn_left_up"] = function()
+        if state.fullscreen then
+            mp.commandv("cycle", "fullscreen")
+        else
+            mp.commandv("cycle", "window-maximized")
         end
+    end
     lo = add_layout("maximize")
     lo.geometry = alignment == "left" and third_geo or second_geo
     lo.style = osc_styles.wcButtons
 
     local sh_area_y0, sh_area_y1
     sh_area_y0 = user_opts.barmargin
-    sh_area_y1 = wc_geo.y + get_align(1 - (2 * user_opts.deadzonesize),
-                                      osc_param.playresy - wc_geo.y, 0, 0)
+    sh_area_y1 = wc_geo.y + get_align(1 - (2 * user_opts.deadzonesize), osc_param.playresy - wc_geo.y, 0, 0)
     add_area("showhide_wc", wc_geo.x, sh_area_y0, wc_geo.w, sh_area_y1)
 
     if topbar then
@@ -1184,31 +1247,31 @@ function window_controls(topbar)
         osc_param.video_margins.t = wc_geo.h / osc_param.playresy
     end
 
-    ne = new_element("wctitle", "button")
-    ne.content = function ()
-        local title = mp.command_native({"expand-text", user_opts.title})
-        title = title:gsub("\\n", " "):gsub("\\$", ""):gsub("{","\\{")
+    local wctitle_element = new_element("wctitle", "button")
+    wctitle_element.content = function()
+        local title = mp.command_native({ "expand-text", user_opts.title })
+        title = title:gsub("\\n", " "):gsub("\\$", ""):gsub("{", "\\{")
         return not (title == "") and title or "mpv"
     end
     local left_pad = 5
     local right_pad = 10
     lo = add_layout("wctitle")
-    lo.geometry =
-        { x = titlebox_left + left_pad, y = wc_geo.y - 3, an = 1,
-          w = titlebox_w, h = wc_geo.h }
-    lo.style = string.format("%s{\\clip(%f,%f,%f,%f)}",
+    lo.geometry = { x = titlebox_left + left_pad, y = wc_geo.y - 3, an = 1, w = titlebox_w, h = wc_geo.h }
+    lo.style = string.format(
+        "%s{\\clip(%f,%f,%f,%f)}",
         osc_styles.wcTitle,
-        titlebox_left + left_pad, wc_geo.y - wc_geo.h,
-        titlebox_right - right_pad , wc_geo.y + wc_geo.h)
+        titlebox_left + left_pad,
+        wc_geo.y - wc_geo.h,
+        titlebox_right - right_pad,
+        wc_geo.y + wc_geo.h
+    )
 
-    add_area("window-controls-title",
-             titlebox_left, 0, titlebox_right, wc_geo.h)
+    add_area("window-controls-title", titlebox_left, 0, titlebox_right, wc_geo.h)
 end
 
 local layouts = {}
 
-layouts["box"] = function ()
-
+layouts["box"] = function()
     local osc_geo = {
         w = 550,
         h = 138,
@@ -1216,18 +1279,16 @@ layouts["box"] = function ()
         p = 15,
     }
 
-    if (osc_param.playresx < (osc_geo.w + (2 * osc_geo.p))) then
-        osc_param.playresy = (osc_geo.w+(2*osc_geo.p))/osc_param.display_aspect
+    if osc_param.playresx < (osc_geo.w + (2 * osc_geo.p)) then
+        osc_param.playresy = (osc_geo.w + (2 * osc_geo.p)) / osc_param.display_aspect
         osc_param.playresx = osc_param.playresy * osc_param.display_aspect
     end
 
-    local posX = math.floor(get_align(user_opts.halign, osc_param.playresx,
-        osc_geo.w, 0))
-    local posY = math.floor(get_align(user_opts.valign, osc_param.playresy,
-        osc_geo.h, 0))
+    local posX = math.floor(get_align(user_opts.halign, osc_param.playresx, osc_geo.w, 0))
+    local posY = math.floor(get_align(user_opts.valign, osc_param.playresy, osc_geo.h, 0))
 
-    local pos_offsetX = (osc_geo.w - (2*osc_geo.p)) / 2
-    local pos_offsetY = (osc_geo.h - (2*osc_geo.p)) / 2
+    local pos_offsetX = (osc_geo.w - (2 * osc_geo.p)) / 2
+    local pos_offsetY = (osc_geo.h - (2 * osc_geo.p)) / 2
 
     osc_param.areas = {}
 
@@ -1235,26 +1296,23 @@ layouts["box"] = function ()
 
     local sh_area_y0, sh_area_y1
     if user_opts.valign > 0 then
-        sh_area_y0 = get_align(-1 + (2*user_opts.deadzonesize),
-            posY - (osc_geo.h / 2), 0, 0)
+        sh_area_y0 = get_align(-1 + (2 * user_opts.deadzonesize), posY - (osc_geo.h / 2), 0, 0)
         sh_area_y1 = osc_param.playresy
     else
         sh_area_y0 = 0
-        sh_area_y1 = (posY + (osc_geo.h / 2)) +
-            get_align(1 - (2*user_opts.deadzonesize),
-            osc_param.playresy - (posY + (osc_geo.h / 2)), 0, 0)
+        sh_area_y1 = (posY + (osc_geo.h / 2))
+            + get_align(1 - (2 * user_opts.deadzonesize), osc_param.playresy - (posY + (osc_geo.h / 2)), 0, 0)
     end
     add_area("showhide", 0, sh_area_y0, osc_param.playresx, sh_area_y1)
 
-    local osc_w, osc_h, osc_r, osc_p =
-        osc_geo.w, osc_geo.h, osc_geo.r, osc_geo.p
+    local osc_w, osc_h, osc_r = osc_geo.w, osc_geo.h, osc_geo.r
 
     local lo
 
     new_element("bgbox", "box")
     lo = add_layout("bgbox")
 
-    lo.geometry = {x = posX, y = posY, an = 5, w = osc_w, h = osc_h}
+    lo.geometry = { x = posX, y = posY, an = 5, w = osc_w, h = osc_h }
     lo.layer = 10
     lo.style = osc_styles.box
     lo.alpha[1] = user_opts.boxalpha
@@ -1264,72 +1322,59 @@ layouts["box"] = function ()
     local titlerowY = posY - pos_offsetY - 10
 
     lo = add_layout("title")
-    lo.geometry = {x = posX, y = titlerowY, an = 8, w = 496, h = 12}
+    lo.geometry = { x = posX, y = titlerowY, an = 8, w = 496, h = 12 }
     lo.style = osc_styles.vidtitle
     lo.button.maxchars = user_opts.boxmaxchars
 
     lo = add_layout("pl_prev")
-    lo.geometry =
-        {x = (posX - pos_offsetX), y = titlerowY, an = 7, w = 12, h = 12}
+    lo.geometry = { x = (posX - pos_offsetX), y = titlerowY, an = 7, w = 12, h = 12 }
     lo.style = osc_styles.topButtons
 
     lo = add_layout("pl_next")
-    lo.geometry =
-        {x = (posX + pos_offsetX), y = titlerowY, an = 9, w = 12, h = 12}
+    lo.geometry = { x = (posX + pos_offsetX), y = titlerowY, an = 9, w = 12, h = 12 }
     lo.style = osc_styles.topButtons
 
     local bigbtnrowY = posY - pos_offsetY + 35
     local bigbtndist = 60
 
     lo = add_layout("playpause")
-    lo.geometry =
-        {x = posX, y = bigbtnrowY, an = 5, w = 40, h = 40}
+    lo.geometry = { x = posX, y = bigbtnrowY, an = 5, w = 40, h = 40 }
     lo.style = osc_styles.bigButtons
 
     lo = add_layout("skipback")
-    lo.geometry =
-        {x = posX - bigbtndist, y = bigbtnrowY, an = 5, w = 40, h = 40}
+    lo.geometry = { x = posX - bigbtndist, y = bigbtnrowY, an = 5, w = 40, h = 40 }
     lo.style = osc_styles.bigButtons
 
     lo = add_layout("skipfrwd")
-    lo.geometry =
-        {x = posX + bigbtndist, y = bigbtnrowY, an = 5, w = 40, h = 40}
+    lo.geometry = { x = posX + bigbtndist, y = bigbtnrowY, an = 5, w = 40, h = 40 }
     lo.style = osc_styles.bigButtons
 
     lo = add_layout("ch_prev")
-    lo.geometry =
-        {x = posX - (bigbtndist * 2), y = bigbtnrowY, an = 5, w = 40, h = 40}
+    lo.geometry = { x = posX - (bigbtndist * 2), y = bigbtnrowY, an = 5, w = 40, h = 40 }
     lo.style = osc_styles.bigButtons
 
     lo = add_layout("ch_next")
-    lo.geometry =
-        {x = posX + (bigbtndist * 2), y = bigbtnrowY, an = 5, w = 40, h = 40}
+    lo.geometry = { x = posX + (bigbtndist * 2), y = bigbtnrowY, an = 5, w = 40, h = 40 }
     lo.style = osc_styles.bigButtons
 
     lo = add_layout("cy_audio")
-    lo.geometry =
-        {x = posX - pos_offsetX, y = bigbtnrowY, an = 1, w = 70, h = 18}
+    lo.geometry = { x = posX - pos_offsetX, y = bigbtnrowY, an = 1, w = 70, h = 18 }
     lo.style = osc_styles.smallButtonsL
 
     lo = add_layout("cy_sub")
-    lo.geometry =
-        {x = posX - pos_offsetX, y = bigbtnrowY, an = 7, w = 70, h = 18}
+    lo.geometry = { x = posX - pos_offsetX, y = bigbtnrowY, an = 7, w = 70, h = 18 }
     lo.style = osc_styles.smallButtonsL
 
     lo = add_layout("tog_fs")
-    lo.geometry =
-        {x = posX+pos_offsetX - 25, y = bigbtnrowY, an = 4, w = 25, h = 25}
+    lo.geometry = { x = posX + pos_offsetX - 25, y = bigbtnrowY, an = 4, w = 25, h = 25 }
     lo.style = osc_styles.smallButtonsR
 
     lo = add_layout("volume")
-    lo.geometry =
-        {x = posX+pos_offsetX - (25 * 2) - osc_geo.p,
-         y = bigbtnrowY, an = 4, w = 25, h = 25}
+    lo.geometry = { x = posX + pos_offsetX - (25 * 2) - osc_geo.p, y = bigbtnrowY, an = 4, w = 25, h = 25 }
     lo.style = osc_styles.smallButtonsR
 
     lo = add_layout("seekbar")
-    lo.geometry =
-        {x = posX, y = posY+pos_offsetY-22, an = 2, w = pos_offsetX*2, h = 15}
+    lo.geometry = { x = posX, y = posY + pos_offsetY - 22, an = 2, w = pos_offsetX * 2, h = 15 }
     lo.style = osc_styles.timecodes
     lo.slider.tooltip_style = osc_styles.vidtitle
     lo.slider.stype = user_opts["seekbarstyle"]
@@ -1338,39 +1383,32 @@ layouts["box"] = function ()
     local bottomrowY = posY + pos_offsetY - 5
 
     lo = add_layout("tc_left")
-    lo.geometry =
-        {x = posX - pos_offsetX, y = bottomrowY, an = 4, w = 110, h = 18}
+    lo.geometry = { x = posX - pos_offsetX, y = bottomrowY, an = 4, w = 110, h = 18 }
     lo.style = osc_styles.timecodes
 
     lo = add_layout("tc_right")
-    lo.geometry =
-        {x = posX + pos_offsetX, y = bottomrowY, an = 6, w = 110, h = 18}
+    lo.geometry = { x = posX + pos_offsetX, y = bottomrowY, an = 6, w = 110, h = 18 }
     lo.style = osc_styles.timecodes
 
     lo = add_layout("cache")
-    lo.geometry =
-        {x = posX, y = bottomrowY, an = 5, w = 110, h = 18}
+    lo.geometry = { x = posX, y = bottomrowY, an = 5, w = 110, h = 18 }
     lo.style = osc_styles.timecodes
-
 end
 
-layouts["slimbox"] = function ()
-
+layouts["slimbox"] = function()
     local osc_geo = {
         w = 660,
         h = 70,
         r = 10,
     }
 
-    if (osc_param.playresx < (osc_geo.w)) then
-        osc_param.playresy = (osc_geo.w)/osc_param.display_aspect
+    if osc_param.playresx < osc_geo.w then
+        osc_param.playresy = osc_geo.w / osc_param.display_aspect
         osc_param.playresx = osc_param.playresy * osc_param.display_aspect
     end
 
-    local posX = math.floor(get_align(user_opts.halign, osc_param.playresx,
-        osc_geo.w, 0))
-    local posY = math.floor(get_align(user_opts.valign, osc_param.playresy,
-        osc_geo.h, 0))
+    local posX = math.floor(get_align(user_opts.halign, osc_param.playresx, osc_geo.w, 0))
+    local posY = math.floor(get_align(user_opts.valign, osc_param.playresy, osc_geo.h, 0))
 
     osc_param.areas = {}
 
@@ -1378,14 +1416,12 @@ layouts["slimbox"] = function ()
 
     local sh_area_y0, sh_area_y1
     if user_opts.valign > 0 then
-        sh_area_y0 = get_align(-1 + (2*user_opts.deadzonesize),
-            posY - (osc_geo.h / 2), 0, 0)
+        sh_area_y0 = get_align(-1 + (2 * user_opts.deadzonesize), posY - (osc_geo.h / 2), 0, 0)
         sh_area_y1 = osc_param.playresy
     else
         sh_area_y0 = 0
-        sh_area_y1 = (posY + (osc_geo.h / 2)) +
-            get_align(1 - (2*user_opts.deadzonesize),
-            osc_param.playresy - (posY + (osc_geo.h / 2)), 0, 0)
+        sh_area_y1 = (posY + (osc_geo.h / 2))
+            + get_align(1 - (2 * user_opts.deadzonesize), osc_param.playresy - (posY + (osc_geo.h / 2)), 0, 0)
     end
     add_area("showhide", 0, sh_area_y0, osc_param.playresx, sh_area_y1)
 
@@ -1402,7 +1438,7 @@ layouts["slimbox"] = function ()
     new_element("bgbox", "box")
     lo = add_layout("bgbox")
 
-    lo.geometry = {x = posX, y = posY - 1, an = 2, w = inner_w, h = ele_h}
+    lo.geometry = { x = posX, y = posY - 1, an = 2, w = inner_w, h = ele_h }
     lo.layer = 10
     lo.style = osc_styles.box
     lo.alpha[1] = user_opts.boxalpha
@@ -1413,8 +1449,7 @@ layouts["slimbox"] = function ()
     end
 
     lo = add_layout("seekbar")
-    lo.geometry =
-        {x = posX, y = posY - 1, an = 2, w = inner_w, h = ele_h}
+    lo.geometry = { x = posX, y = posY - 1, an = 2, w = inner_w, h = ele_h }
     lo.style = osc_styles.timecodes
     lo.slider.border = 0
     lo.slider.gap = 1.5
@@ -1424,47 +1459,38 @@ layouts["slimbox"] = function ()
     lo.slider.adjust_tooltip = false
 
     lo = add_layout("tc_left")
-    lo.geometry =
-        {x = posX - (inner_w/2) + osc_geo.r, y = posY + 1,
-        an = 7, w = tc_w, h = ele_h}
+    lo.geometry = { x = posX - (inner_w / 2) + osc_geo.r, y = posY + 1, an = 7, w = tc_w, h = ele_h }
     lo.style = styles.timecodes
     lo.alpha[3] = user_opts.boxalpha
 
     lo = add_layout("tc_right")
-    lo.geometry =
-        {x = posX + (inner_w/2) - osc_geo.r, y = posY + 1,
-        an = 9, w = tc_w, h = ele_h}
+    lo.geometry = { x = posX + (inner_w / 2) - osc_geo.r, y = posY + 1, an = 9, w = tc_w, h = ele_h }
     lo.style = styles.timecodes
     lo.alpha[3] = user_opts.boxalpha
 
     lo = add_layout("cache")
-    lo.geometry =
-        {x = posX, y = posY + 1,
-        an = 8, w = tc_w, h = ele_h}
+    lo.geometry = { x = posX, y = posY + 1, an = 8, w = tc_w, h = ele_h }
     lo.style = styles.timecodes
     lo.alpha[3] = user_opts.boxalpha
-
 end
 
 function bar_layout(direction)
     local osc_geo = {
         x = -2,
-        y,
         an = (direction < 0) and 7 or 1,
-        w,
         h = 56,
     }
 
     local padX = 9
     local padY = 3
     local buttonW = 27
-    local tcW = (state.tc_ms) and 170 or 110
+    local tcW = state.tc_ms and 170 or 110
     if user_opts.tcspace >= 50 and user_opts.tcspace <= 200 then
         tcW = tcW * user_opts.tcspace / 100
     end
 
     local tsW = 90
-    local minW = (buttonW + padX)*5 + (tcW + padX)*4 + (tsW + padX)*2
+    local minW = (buttonW + padX) * 5 + (tcW + padX) * 4 + (tsW + padX) * 2
 
     local padwc_l
     local padwc_r
@@ -1479,7 +1505,7 @@ function bar_layout(direction)
         padwc_r = window_control_box_width
     end
 
-    if ((osc_param.display_aspect > 0) and (osc_param.playresx < minW)) then
+    if (osc_param.display_aspect > 0) and (osc_param.playresx < minW) then
         osc_param.playresy = minW / osc_param.display_aspect
         osc_param.playresx = osc_param.playresy * osc_param.display_aspect
     end
@@ -1495,14 +1521,12 @@ function bar_layout(direction)
 
     osc_param.areas = {}
 
-    add_area("input", get_hitbox_coords(osc_geo.x, osc_geo.y, osc_geo.an,
-                                        osc_geo.w, osc_geo.h))
+    add_area("input", get_hitbox_coords(osc_geo.x, osc_geo.y, osc_geo.an, osc_geo.w, osc_geo.h))
 
     local sh_area_y0, sh_area_y1
     if direction > 0 then
         sh_area_y0 = user_opts.barmargin
-        sh_area_y1 = osc_geo.y + get_align(1 - (2 * user_opts.deadzonesize),
-                                           osc_param.playresy - osc_geo.y, 0, 0)
+        sh_area_y1 = osc_geo.y + get_align(1 - (2 * user_opts.deadzonesize), osc_param.playresy - osc_geo.y, 0, 0)
     else
         sh_area_y0 = get_align(-1 + (2 * user_opts.deadzonesize), osc_geo.y, 0, 0)
         sh_area_y1 = osc_param.playresy - user_opts.barmargin
@@ -1519,8 +1543,7 @@ function bar_layout(direction)
     lo.style = osc_styles.box
     lo.alpha[1] = user_opts.boxalpha
 
-    geo = { x = osc_geo.x + padX, y = line1,
-            an = 4, w = 18, h = 18 - padY }
+    geo = { x = osc_geo.x + padX, y = line1, an = 4, w = 18, h = 18 - padY }
     lo = add_layout("pl_prev")
     lo.geometry = geo
     lo.style = osc_styles.topButtonsBar
@@ -1532,24 +1555,20 @@ function bar_layout(direction)
 
     local t_l = geo.x + geo.w + padX
 
-    geo = { x = osc_geo.x + osc_geo.w - padX, y = geo.y,
-            an = 6, w = 150, h = geo.h }
+    geo = { x = osc_geo.x + osc_geo.w - padX, y = geo.y, an = 6, w = 150, h = geo.h }
     lo = add_layout("cache")
     lo.geometry = geo
     lo.style = osc_styles.vidtitleBar
 
-    local t_r = geo.x - geo.w - padX*2
+    local t_r = geo.x - geo.w - padX * 2
 
-    geo = { x = t_l, y = geo.y, an = 4,
-            w = t_r - t_l, h = geo.h }
+    geo = { x = t_l, y = geo.y, an = 4, w = t_r - t_l, h = geo.h }
     lo = add_layout("title")
     lo.geometry = geo
-    lo.style = string.format("%s{\\clip(%f,%f,%f,%f)}",
-        osc_styles.vidtitleBar,
-        geo.x, geo.y-geo.h, geo.w, geo.y+geo.h)
+    lo.style =
+        string.format("%s{\\clip(%f,%f,%f,%f)}", osc_styles.vidtitleBar, geo.x, geo.y - geo.h, geo.w, geo.y + geo.h)
 
-    geo = { x = osc_geo.x + padX + padwc_l, y = line2, an = 4,
-            w = buttonW, h = 36 - padY*2}
+    geo = { x = osc_geo.x + padX + padwc_l, y = line2, an = 4, w = buttonW, h = 36 - padY * 2 }
     lo = add_layout("playpause")
     lo.geometry = geo
     lo.style = osc_styles.smallButtonsBar
@@ -1564,16 +1583,14 @@ function bar_layout(direction)
     lo.geometry = geo
     lo.style = osc_styles.smallButtonsBar
 
-    geo = { x = geo.x + geo.w + padX + tcW, y = geo.y, an = 6,
-            w = tcW, h = geo.h }
+    geo = { x = geo.x + geo.w + padX + tcW, y = geo.y, an = 6, w = tcW, h = geo.h }
     lo = add_layout("tc_left")
     lo.geometry = geo
     lo.style = osc_styles.timecodesBar
 
     local sb_l = geo.x + padX
 
-    geo = { x = osc_geo.x + osc_geo.w - buttonW - padX - padwc_r, y = geo.y, an = 4,
-            w = buttonW, h = geo.h }
+    geo = { x = osc_geo.x + osc_geo.w - buttonW - padX - padwc_r, y = geo.y, an = 4, w = buttonW, h = geo.h }
     lo = add_layout("tog_fs")
     lo.geometry = geo
     lo.style = osc_styles.smallButtonsBar
@@ -1593,24 +1610,21 @@ function bar_layout(direction)
     lo.geometry = geo
     lo.style = osc_styles.smallButtonsBar
 
-    geo = { x = geo.x - padX - tcW - 10, y = geo.y, an = geo.an,
-            w = tcW, h = geo.h }
+    geo = { x = geo.x - padX - tcW - 10, y = geo.y, an = geo.an, w = tcW, h = geo.h }
     lo = add_layout("tc_right")
     lo.geometry = geo
     lo.style = osc_styles.timecodesBar
 
     local sb_r = geo.x - padX
 
-    geo = { x = sb_l, y = geo.y, an = geo.an,
-            w = math.max(0, sb_r - sb_l), h = geo.h }
+    geo = { x = sb_l, y = geo.y, an = geo.an, w = math.max(0, sb_r - sb_l), h = geo.h }
     new_element("bgbar1", "box")
     lo = add_layout("bgbar1")
 
     lo.geometry = geo
     lo.layer = 15
     lo.style = osc_styles.timecodesBar
-    lo.alpha[1] =
-        math.min(255, user_opts.boxalpha + (255 - user_opts.boxalpha)*0.8)
+    lo.alpha[1] = math.min(255, user_opts.boxalpha + (255 - user_opts.boxalpha) * 0.8)
     if not (user_opts["seekbarstyle"] == "bar") then
         lo.box.radius = geo.h / 2
         lo.box.hexagon = user_opts["seekbarstyle"] == "diamond"
@@ -1643,50 +1657,46 @@ end
 
 function validate_user_opts()
     if layouts[user_opts.layout] == nil then
-        msg.warn("Invalid setting \""..user_opts.layout.."\" for layout")
+        log.warn('Invalid setting "' .. user_opts.layout .. '" for layout')
         user_opts.layout = "bottombar"
     end
 
-    if user_opts.seekbarstyle ~= "bar" and
-       user_opts.seekbarstyle ~= "diamond" and
-       user_opts.seekbarstyle ~= "knob" then
-        msg.warn("Invalid setting \"" .. user_opts.seekbarstyle
-            .. "\" for seekbarstyle")
+    if user_opts.seekbarstyle ~= "bar" and user_opts.seekbarstyle ~= "diamond" and user_opts.seekbarstyle ~= "knob" then
+        log.warn('Invalid setting "' .. user_opts.seekbarstyle .. '" for seekbarstyle')
         user_opts.seekbarstyle = "bar"
     end
 
-    if user_opts.seekrangestyle ~= "bar" and
-       user_opts.seekrangestyle ~= "line" and
-       user_opts.seekrangestyle ~= "slider" and
-       user_opts.seekrangestyle ~= "inverted" and
-       user_opts.seekrangestyle ~= "none" then
-        msg.warn("Invalid setting \"" .. user_opts.seekrangestyle
-            .. "\" for seekrangestyle")
+    if
+        user_opts.seekrangestyle ~= "bar"
+        and user_opts.seekrangestyle ~= "line"
+        and user_opts.seekrangestyle ~= "slider"
+        and user_opts.seekrangestyle ~= "inverted"
+        and user_opts.seekrangestyle ~= "none"
+    then
+        log.warn('Invalid setting "' .. user_opts.seekrangestyle .. '" for seekrangestyle')
         user_opts.seekrangestyle = "inverted"
     end
 
-    if user_opts.seekrangestyle == "slider" and
-       user_opts.seekbarstyle == "bar" then
-        msg.warn("Using \"slider\" seekrangestyle together with \"bar\" seekbarstyle is not supported")
+    if user_opts.seekrangestyle == "slider" and user_opts.seekbarstyle == "bar" then
+        log.warn('Using "slider" seekrangestyle together with "bar" seekbarstyle is not supported')
         user_opts.seekrangestyle = "inverted"
     end
 
-    if user_opts.windowcontrols ~= "auto" and
-       user_opts.windowcontrols ~= "yes" and
-       user_opts.windowcontrols ~= "no" then
-        msg.warn("windowcontrols cannot be \"" ..
-                user_opts.windowcontrols .. "\". Ignoring.")
+    if
+        user_opts.windowcontrols ~= "auto"
+        and user_opts.windowcontrols ~= "yes"
+        and user_opts.windowcontrols ~= "no"
+    then
+        log.warn('windowcontrols cannot be "' .. user_opts.windowcontrols .. '". Ignoring.')
         user_opts.windowcontrols = "auto"
     end
-    if user_opts.windowcontrols_alignment ~= "right" and
-       user_opts.windowcontrols_alignment ~= "left" then
-        msg.warn("windowcontrols_alignment cannot be \"" ..
-                user_opts.windowcontrols_alignment .. "\". Ignoring.")
+    if user_opts.windowcontrols_alignment ~= "right" and user_opts.windowcontrols_alignment ~= "left" then
+        log.warn('windowcontrols_alignment cannot be "' .. user_opts.windowcontrols_alignment .. '". Ignoring.')
         user_opts.windowcontrols_alignment = "right"
     end
 end
 
-function update_options(list)
+function update_options()
     validate_user_opts()
     request_tick()
     visibility_mode(user_opts.visibility, true)
@@ -1697,13 +1707,13 @@ end
 local UNICODE_MINUS = string.char(0xe2, 0x88, 0x92)
 
 function osc_init()
-    msg.debug("osc_init")
+    log.debug("osc_init")
 
     local baseResY = 720
-    local display_w, display_h, display_aspect = mp.get_osd_size()
+    local _, display_h, display_aspect = mp.get_osd_size()
     local scale = 1
 
-    if (mp.get_property("video") == "no") then
+    if mp.get_property("video") == "no" then
         scale = user_opts.scaleforcedwindow
     elseif state.fullscreen then
         scale = user_opts.scalefullscreen
@@ -1717,14 +1727,14 @@ function osc_init()
         osc_param.unscaled_y = display_h
     end
     osc_param.playresy = osc_param.unscaled_y / scale
-    if (display_aspect > 0) then
+    if display_aspect > 0 then
         osc_param.display_aspect = display_aspect
     end
     osc_param.playresx = osc_param.playresy * osc_param.display_aspect
 
     state.active_element = nil
 
-    osc_param.video_margins = {l = 0, r = 0, t = 0, b = 0}
+    osc_param.video_margins = { l = 0, r = 0, t = 0, b = 0 }
 
     elements = {}
 
@@ -1734,195 +1744,212 @@ function osc_init()
     local have_ch = (mp.get_property_number("chapters", 0) > 0)
     local loop = mp.get_property("loop-playlist", "no")
 
-    local ne
+    local title_element = new_element("title", "button")
 
-    ne = new_element("title", "button")
-
-    ne.content = function ()
-        local title = state.forced_title or
-                      mp.command_native({"expand-text", user_opts.title})
-        title = title:gsub("\\n", " "):gsub("\\$", ""):gsub("{","\\{")
+    title_element.content = function()
+        local title = state.forced_title or mp.command_native({ "expand-text", user_opts.title })
+        title = title:gsub("\\n", " "):gsub("\\$", ""):gsub("{", "\\{")
         return not (title == "") and title or "mpv"
     end
 
-    ne.eventresponder["mbtn_left_up"] = function ()
+    title_element.eventresponder["mbtn_left_up"] = function()
         local title = mp.get_property_osd("media-title")
-        if (have_pl) then
-            title = string.format("[%d/%d] %s", countone(pl_pos - 1),
-                                  pl_count, title)
+        if have_pl then
+            title = string.format("[%d/%d] %s", countone(pl_pos - 1), pl_count, title)
         end
         show_message(title)
     end
 
-    ne.eventresponder["mbtn_right_up"] =
-        function () show_message(mp.get_property_osd("filename")) end
+    title_element.eventresponder["mbtn_right_up"] = function()
+        show_message(mp.get_property_osd("filename"))
+    end
 
-    ne = new_element("pl_prev", "button")
+    local pl_prev_element = new_element("pl_prev", "button")
 
-    ne.content = "\238\132\144"
-    ne.enabled = (pl_pos > 1) or (loop ~= "no")
-    ne.eventresponder["mbtn_left_up"] =
-        function ()
-            mp.commandv("playlist-prev", "weak")
-            if user_opts.playlist_osd then
-                show_message(get_playlist(), 3)
-            end
-        end
-    ne.eventresponder["shift+mbtn_left_up"] =
-        function () show_message(get_playlist(), 3) end
-    ne.eventresponder["mbtn_right_up"] =
-        function () show_message(get_playlist(), 3) end
-
-    ne = new_element("pl_next", "button")
-
-    ne.content = "\238\132\129"
-    ne.enabled = (have_pl and (pl_pos < pl_count)) or (loop ~= "no")
-    ne.eventresponder["mbtn_left_up"] =
-        function ()
-            mp.commandv("playlist-next", "weak")
-            if user_opts.playlist_osd then
-                show_message(get_playlist(), 3)
-            end
-        end
-    ne.eventresponder["shift+mbtn_left_up"] =
-        function () show_message(get_playlist(), 3) end
-    ne.eventresponder["mbtn_right_up"] =
-        function () show_message(get_playlist(), 3) end
-
-    ne = new_element("playpause", "button")
-
-    ne.content = function ()
-        if mp.get_property("pause") == "yes" then
-            return ("\238\132\129")
-        else
-            return ("\238\128\130")
+    pl_prev_element.content = "\238\132\144"
+    pl_prev_element.enabled = (pl_pos > 1) or (loop ~= "no")
+    pl_prev_element.eventresponder["mbtn_left_up"] = function()
+        mp.commandv("playlist-prev", "weak")
+        if user_opts.playlist_osd then
+            show_message(get_playlist(), 3)
         end
     end
-    ne.eventresponder["mbtn_left_up"] =
-        function () mp.commandv("cycle", "pause") end
+    pl_prev_element.eventresponder["shift+mbtn_left_up"] = function()
+        show_message(get_playlist(), 3)
+    end
+    pl_prev_element.eventresponder["mbtn_right_up"] = function()
+        show_message(get_playlist(), 3)
+    end
 
-    ne = new_element("skipback", "button")
+    local pl_next_element = new_element("pl_next", "button")
 
-    ne.softrepeat = true
-    ne.content = "\238\128\132"
-    ne.eventresponder["mbtn_left_down"] =
-        function () mp.commandv("seek", -5, "relative", "keyframes") end
-    ne.eventresponder["shift+mbtn_left_down"] =
-        function () mp.commandv("frame-back-step") end
-    ne.eventresponder["mbtn_right_down"] =
-        function () mp.commandv("seek", -30, "relative", "keyframes") end
-
-    ne = new_element("skipfrwd", "button")
-
-    ne.softrepeat = true
-    ne.content = "\238\128\133"
-    ne.eventresponder["mbtn_left_down"] =
-        function () mp.commandv("seek", 10, "relative", "keyframes") end
-    ne.eventresponder["shift+mbtn_left_down"] =
-        function () mp.commandv("frame-step") end
-    ne.eventresponder["mbtn_right_down"] =
-        function () mp.commandv("seek", 60, "relative", "keyframes") end
-
-    ne = new_element("ch_prev", "button")
-
-    ne.enabled = have_ch
-    ne.content = "\238\132\132"
-    ne.eventresponder["mbtn_left_up"] =
-        function ()
-            mp.commandv("add", "chapter", -1)
-            if user_opts.chapters_osd then
-                show_message(get_chapterlist(), 3)
-            end
+    pl_next_element.content = "\238\132\129"
+    pl_next_element.enabled = (have_pl and (pl_pos < pl_count)) or (loop ~= "no")
+    pl_next_element.eventresponder["mbtn_left_up"] = function()
+        mp.commandv("playlist-next", "weak")
+        if user_opts.playlist_osd then
+            show_message(get_playlist(), 3)
         end
-    ne.eventresponder["shift+mbtn_left_up"] =
-        function () show_message(get_chapterlist(), 3) end
-    ne.eventresponder["mbtn_right_up"] =
-        function () show_message(get_chapterlist(), 3) end
+    end
+    pl_next_element.eventresponder["shift+mbtn_left_up"] = function()
+        show_message(get_playlist(), 3)
+    end
+    pl_next_element.eventresponder["mbtn_right_up"] = function()
+        show_message(get_playlist(), 3)
+    end
 
-    ne = new_element("ch_next", "button")
+    local playpause_element = new_element("playpause", "button")
 
-    ne.enabled = have_ch
-    ne.content = "\238\132\133"
-    ne.eventresponder["mbtn_left_up"] =
-        function ()
-            mp.commandv("add", "chapter", 1)
-            if user_opts.chapters_osd then
-                show_message(get_chapterlist(), 3)
-            end
+    playpause_element.content = function()
+        if mp.get_property("pause") == "yes" then
+            return "\238\132\129"
+        else
+            return "\238\128\130"
         end
-    ne.eventresponder["shift+mbtn_left_up"] =
-        function () show_message(get_chapterlist(), 3) end
-    ne.eventresponder["mbtn_right_up"] =
-        function () show_message(get_chapterlist(), 3) end
+    end
+    playpause_element.eventresponder["mbtn_left_up"] = function()
+        mp.commandv("cycle", "pause")
+    end
+
+    local skipback_element = new_element("skipback", "button")
+
+    skipback_element.softrepeat = true
+    skipback_element.content = "\238\128\132"
+    skipback_element.eventresponder["mbtn_left_down"] = function()
+        mp.commandv("seek", -5, "relative", "keyframes")
+    end
+    skipback_element.eventresponder["shift+mbtn_left_down"] = function()
+        mp.commandv("frame-back-step")
+    end
+    skipback_element.eventresponder["mbtn_right_down"] = function()
+        mp.commandv("seek", -30, "relative", "keyframes")
+    end
+
+    local skipfrwd_element = new_element("skipfrwd", "button")
+
+    skipfrwd_element.softrepeat = true
+    skipfrwd_element.content = "\238\128\133"
+    skipfrwd_element.eventresponder["mbtn_left_down"] = function()
+        mp.commandv("seek", 10, "relative", "keyframes")
+    end
+    skipfrwd_element.eventresponder["shift+mbtn_left_down"] = function()
+        mp.commandv("frame-step")
+    end
+    skipfrwd_element.eventresponder["mbtn_right_down"] = function()
+        mp.commandv("seek", 60, "relative", "keyframes")
+    end
+
+    local ch_prev_element = new_element("ch_prev", "button")
+
+    ch_prev_element.enabled = have_ch
+    ch_prev_element.content = "\238\132\132"
+    ch_prev_element.eventresponder["mbtn_left_up"] = function()
+        mp.commandv("add", "chapter", -1)
+        if user_opts.chapters_osd then
+            show_message(get_chapterlist(), 3)
+        end
+    end
+    ch_prev_element.eventresponder["shift+mbtn_left_up"] = function()
+        show_message(get_chapterlist(), 3)
+    end
+    ch_prev_element.eventresponder["mbtn_right_up"] = function()
+        show_message(get_chapterlist(), 3)
+    end
+
+    local ch_next_element = new_element("ch_next", "button")
+
+    ch_next_element.enabled = have_ch
+    ch_next_element.content = "\238\132\133"
+    ch_next_element.eventresponder["mbtn_left_up"] = function()
+        mp.commandv("add", "chapter", 1)
+        if user_opts.chapters_osd then
+            show_message(get_chapterlist(), 3)
+        end
+    end
+    ch_next_element.eventresponder["shift+mbtn_left_up"] = function()
+        show_message(get_chapterlist(), 3)
+    end
+    ch_next_element.eventresponder["mbtn_right_up"] = function()
+        show_message(get_chapterlist(), 3)
+    end
 
     update_tracklist()
 
-    ne = new_element("cy_audio", "button")
+    local cy_audio_element = new_element("cy_audio", "button")
 
-    ne.enabled = (#tracks_osc.audio > 0)
-    ne.content = function ()
+    cy_audio_element.enabled = (#tracks_osc.audio > 0)
+    cy_audio_element.content = function()
         local aid = "–"
         if not (get_track("audio") == 0) then
-            aid = get_track("audio")
+            aid = tostring(get_track("audio"))
         end
-        return ("\238\132\134" .. osc_styles.smallButtonsLlabel
-            .. " " .. aid .. "/" .. #tracks_osc.audio)
+        return ("\238\132\134" .. osc_styles.smallButtonsLlabel .. " " .. aid .. "/" .. #tracks_osc.audio)
     end
-    ne.eventresponder["mbtn_left_up"] =
-        function () set_track("audio", 1) end
-    ne.eventresponder["mbtn_right_up"] =
-        function () set_track("audio", -1) end
-    ne.eventresponder["shift+mbtn_left_down"] =
-        function () show_message(get_tracklist("audio"), 2) end
+    cy_audio_element.eventresponder["mbtn_left_up"] = function()
+        set_track("audio", 1)
+    end
+    cy_audio_element.eventresponder["mbtn_right_up"] = function()
+        set_track("audio", -1)
+    end
+    cy_audio_element.eventresponder["shift+mbtn_left_down"] = function()
+        show_message(get_tracklist("audio"), 2)
+    end
 
     if user_opts.scrollcontrols then
-        ne.eventresponder["wheel_down_press"] =
-            function () set_track("audio", 1) end
-        ne.eventresponder["wheel_up_press"] =
-            function () set_track("audio", -1) end
+        cy_audio_element.eventresponder["wheel_down_press"] = function()
+            set_track("audio", 1)
+        end
+        cy_audio_element.eventresponder["wheel_up_press"] = function()
+            set_track("audio", -1)
+        end
     end
 
-    ne = new_element("cy_sub", "button")
+    local cy_sub_element = new_element("cy_sub", "button")
 
-    ne.enabled = (#tracks_osc.sub > 0)
-    ne.content = function ()
+    cy_sub_element.enabled = (#tracks_osc.sub > 0)
+    cy_sub_element.content = function()
         local sid = "–"
         if not (get_track("sub") == 0) then
-            sid = get_track("sub")
+            sid = tostring(get_track("sub"))
         end
-        return ("\238\132\135" .. osc_styles.smallButtonsLlabel
-            .. " " .. sid .. "/" .. #tracks_osc.sub)
+        return ("\238\132\135" .. osc_styles.smallButtonsLlabel .. " " .. sid .. "/" .. #tracks_osc.sub)
     end
-    ne.eventresponder["mbtn_left_up"] =
-        function () set_track("sub", 1) end
-    ne.eventresponder["mbtn_right_up"] =
-        function () set_track("sub", -1) end
-    ne.eventresponder["shift+mbtn_left_down"] =
-        function () show_message(get_tracklist("sub"), 2) end
+    cy_sub_element.eventresponder["mbtn_left_up"] = function()
+        set_track("sub", 1)
+    end
+    cy_sub_element.eventresponder["mbtn_right_up"] = function()
+        set_track("sub", -1)
+    end
+    cy_sub_element.eventresponder["shift+mbtn_left_down"] = function()
+        show_message(get_tracklist("sub"), 2)
+    end
 
     if user_opts.scrollcontrols then
-        ne.eventresponder["wheel_down_press"] =
-            function () set_track("sub", 1) end
-        ne.eventresponder["wheel_up_press"] =
-            function () set_track("sub", -1) end
-    end
-
-    ne = new_element("tog_fs", "button")
-    ne.content = function ()
-        if (state.fullscreen) then
-            return ("\238\132\137")
-        else
-            return ("\238\132\136")
+        cy_sub_element.eventresponder["wheel_down_press"] = function()
+            set_track("sub", 1)
+        end
+        cy_sub_element.eventresponder["wheel_up_press"] = function()
+            set_track("sub", -1)
         end
     end
-    ne.eventresponder["mbtn_left_up"] =
-        function () mp.commandv("cycle", "fullscreen") end
 
-    ne = new_element("seekbar", "slider")
+    local tog_fs_element = new_element("tog_fs", "button")
+    tog_fs_element.content = function()
+        if state.fullscreen then
+            return "\238\132\137"
+        else
+            return "\238\132\136"
+        end
+    end
+    tog_fs_element.eventresponder["mbtn_left_up"] = function()
+        mp.commandv("cycle", "fullscreen")
+    end
 
-    ne.enabled = not (mp.get_property("percent-pos") == nil)
-    state.slider_element = ne.enabled and ne or nil
-    ne.slider.markerF = function ()
+    local seekbar_element = new_element("seekbar", "slider")
+
+    seekbar_element.enabled = not (mp.get_property("percent-pos") == nil)
+    state.slider_element = seekbar_element.enabled and seekbar_element or nil
+    seekbar_element.slider.markerF = function()
         local duration = mp.get_property_number("duration", nil)
         if not (duration == nil) then
             local chapters = mp.get_property_native("chapter-list", {})
@@ -1935,18 +1962,19 @@ function osc_init()
             return {}
         end
     end
-    ne.slider.posF =
-        function () return mp.get_property_number("percent-pos", nil) end
-    ne.slider.tooltipF = function (pos)
+    seekbar_element.slider.posF = function()
+        return mp.get_property_number("percent-pos", nil)
+    end
+    seekbar_element.slider.tooltipF = function(pos)
         local duration = mp.get_property_number("duration", nil)
         if not ((duration == nil) or (pos == nil)) then
-            possec = duration * (pos / 100)
+            local possec = duration * (pos / 100)
             return mp.format_time(possec)
         else
             return ""
         end
     end
-    ne.slider.seekRangesF = function()
+    seekbar_element.slider.seekRangesF = function()
         if user_opts.seekrangestyle == "none" then
             return nil
         end
@@ -1971,59 +1999,58 @@ function osc_init()
         end
         return nranges
     end
-    ne.eventresponder["mouse_move"] =
-        function (element)
-            local seekto = get_slider_value(element)
-            if (element.state.lastseek == nil) or
-                (not (element.state.lastseek == seekto)) then
-                    local flags = "absolute-percent"
-                    if not user_opts.seekbarkeyframes then
-                        flags = flags .. "+exact"
-                    end
-                    mp.commandv("seek", seekto, flags)
-                    element.state.lastseek = seekto
+    seekbar_element.eventresponder["mouse_move"] = function(element)
+        local seekto = get_slider_value(element)
+        if (element.state.lastseek == nil) or not (element.state.lastseek == seekto) then
+            local flags = "absolute-percent"
+            if not user_opts.seekbarkeyframes then
+                flags = flags .. "+exact"
             end
-
+            mp.commandv("seek", seekto, flags)
+            element.state.lastseek = seekto
         end
-    ne.eventresponder["mbtn_left_down"] =
-        function (element) mp.commandv("seek", get_slider_value(element),
-            "absolute-percent", "exact") end
-    ne.eventresponder["reset"] =
-        function (element) element.state.lastseek = nil end
-
-    if user_opts.scrollcontrols then
-        ne.eventresponder["wheel_up_press"] =
-            function () mp.commandv("osd-auto", "seek",  10) end
-        ne.eventresponder["wheel_down_press"] =
-            function () mp.commandv("osd-auto", "seek", -10) end
+    end
+    seekbar_element.eventresponder["mbtn_left_down"] = function(element)
+        mp.commandv("seek", get_slider_value(element), "absolute-percent", "exact")
+    end
+    seekbar_element.eventresponder["reset"] = function(element)
+        element.state.lastseek = nil
     end
 
-    ne = new_element("tc_left", "button")
+    if user_opts.scrollcontrols then
+        seekbar_element.eventresponder["wheel_up_press"] = function()
+            mp.commandv("osd-auto", "seek", 10)
+        end
+        seekbar_element.eventresponder["wheel_down_press"] = function()
+            mp.commandv("osd-auto", "seek", -10)
+        end
+    end
 
-    ne.content = function ()
-        if (state.tc_ms) then
+    local tc_left_element = new_element("tc_left", "button")
+
+    tc_left_element.content = function()
+        if state.tc_ms then
             return (mp.get_property_osd("playback-time/full"))
         else
             return (mp.get_property_osd("playback-time"))
         end
     end
-    ne.eventresponder["mbtn_left_up"] = function ()
+    tc_left_element.eventresponder["mbtn_left_up"] = function()
         state.tc_ms = not state.tc_ms
         request_init()
     end
 
-    ne = new_element("tc_right", "button")
+    local tc_right_element = new_element("tc_right", "button")
 
-    ne.visible = (mp.get_property_number("duration", 0) > 0)
-    ne.content = function ()
-        if (state.rightTC_trem) then
+    tc_right_element.visible = (mp.get_property_number("duration", 0) > 0)
+    tc_right_element.content = function()
+        if state.rightTC_trem then
             local minus = user_opts.unicodeminus and UNICODE_MINUS or "-"
-            local property = user_opts.remaining_playtime and "playtime-remaining"
-                                                           or "time-remaining"
+            local property = user_opts.remaining_playtime and "playtime-remaining" or "time-remaining"
             if state.tc_ms then
-                return (minus..mp.get_property_osd(property .. "/full"))
+                return (minus .. mp.get_property_osd(property .. "/full"))
             else
-                return (minus..mp.get_property_osd(property))
+                return (minus .. mp.get_property_osd(property))
             end
         else
             if state.tc_ms then
@@ -2033,15 +2060,15 @@ function osc_init()
             end
         end
     end
-    ne.eventresponder["mbtn_left_up"] =
-        function () state.rightTC_trem = not state.rightTC_trem end
+    tc_right_element.eventresponder["mbtn_left_up"] = function()
+        state.rightTC_trem = not state.rightTC_trem
+    end
 
-    ne = new_element("cache", "button")
+    local cache_element = new_element("cache", "button")
 
-    ne.content = function ()
+    cache_element.content = function()
         local cache_state = state.cache_state
-        if not (cache_state and cache_state["seekable-ranges"] and
-            #cache_state["seekable-ranges"] > 0) then
+        if not (cache_state and cache_state["seekable-ranges"] and #cache_state["seekable-ranges"] > 0) then
             return ""
         end
         local dmx_cache = cache_state and cache_state["cache-duration"]
@@ -2053,32 +2080,32 @@ function osc_init()
         end
         local min = math.floor(dmx_cache / 60)
         local sec = math.floor(dmx_cache % 60)
-        return "Cache: " .. (min > 0 and
-            string.format("%sm%02.0fs", min, sec) or
-            string.format("%3.0fs", sec))
+        return "Cache: " .. (min > 0 and string.format("%sm%02.0fs", min, sec) or string.format("%3.0fs", sec))
     end
 
-    ne = new_element("volume", "button")
+    local volume_element = new_element("volume", "button")
 
-    ne.content = function()
+    volume_element.content = function()
         local volume = mp.get_property_number("volume", 0)
         local mute = mp.get_property_native("mute")
-        local volicon = {"\238\132\139", "\238\132\140",
-                         "\238\132\141", "\238\132\142"}
+        local volicon = { "\238\132\139", "\238\132\140", "\238\132\141", "\238\132\142" }
         if volume == 0 or mute then
             return "\238\132\138"
         else
-            return volicon[math.min(4,math.ceil(volume / (100/3)))]
+            return volicon[math.min(4, math.ceil(volume / (100 / 3)))]
         end
     end
-    ne.eventresponder["mbtn_left_up"] =
-        function () mp.commandv("cycle", "mute") end
+    volume_element.eventresponder["mbtn_left_up"] = function()
+        mp.commandv("cycle", "mute")
+    end
 
     if user_opts.scrollcontrols then
-        ne.eventresponder["wheel_up_press"] =
-            function () mp.commandv("osd-auto", "add", "volume", 5) end
-        ne.eventresponder["wheel_down_press"] =
-            function () mp.commandv("osd-auto", "add", "volume", -5) end
+        volume_element.eventresponder["wheel_up_press"] = function()
+            mp.commandv("osd-auto", "add", "volume", 5)
+        end
+        volume_element.eventresponder["wheel_down_press"] = function()
+            mp.commandv("osd-auto", "add", "volume", -5)
+        end
     end
 
     layouts[user_opts.layout]()
@@ -2104,11 +2131,13 @@ end
 function update_margins()
     local margins = osc_param.video_margins
 
-    if (not state.osc_visible) or (get_hidetimeout() >= 0) or
-       (state.fullscreen and not user_opts.showfullscreen) or
-       (not state.fullscreen and not user_opts.showwindowed)
+    if
+        not state.osc_visible
+        or (get_hidetimeout() >= 0)
+        or (state.fullscreen and not user_opts.showfullscreen)
+        or (not state.fullscreen and not user_opts.showwindowed)
     then
-        margins = {l = 0, r = 0, t = 0, b = 0}
+        margins = { l = 0, r = 0, t = 0, b = 0 }
     end
 
     if user_opts.boxvideo then
@@ -2136,38 +2165,46 @@ function update_margins()
     end
 
     if mp.del_property then
-    mp.set_property_native("user-data/osc/margins", margins)
+        mp.set_property_native("user-data/osc/margins", margins)
     elseif utils.shared_script_property_set then
-    utils.shared_script_property_set("osc-margins",
-        string.format("%f,%f,%f,%f", margins.l, margins.r, margins.t, margins.b))
+        utils.shared_script_property_set(
+            "osc-margins",
+            string.format("%f,%f,%f,%f", margins.l, margins.r, margins.t, margins.b)
+        )
     end
 end
 
 function shutdown()
     reset_margins()
     if mp.del_property then
-    mp.del_property("user-data/osc")
+        mp.del_property("user-data/osc")
     elseif utils.shared_script_property_set then
-    utils.shared_script_property_set("osc-margins", nil)
+        utils.shared_script_property_set("osc-margins", nil)
     end
 end
 
 function show_osc()
-    if not state.enabled then return end
+    if not state.enabled then
+        return
+    end
 
-    msg.trace("show_osc")
+    log.trace("show_osc")
     state.showtime = mp.get_time()
 
     osc_visible(true)
 
-    if (user_opts.fadeduration > 0) then
+    if user_opts.fadeduration > 0 then
         state.anitype = nil
     end
 end
 
 function show_osc_on_seek()
-    if not user_opts.show_on_seek or not state.enabled then return end
-    if user_opts.visibility == "never" then return end
+    if not user_opts.show_on_seek or not state.enabled then
+        return
+    end
+    if user_opts.visibility == "never" then
+        return
+    end
     show_osc()
     local extra_time = math.max(0, user_opts.seek_hidetimeout - get_hidetimeout())
     state.showtime = mp.get_time() + (extra_time / 1000)
@@ -2175,15 +2212,15 @@ function show_osc_on_seek()
 end
 
 function hide_osc()
-    msg.trace("hide_osc")
+    log.trace("hide_osc")
     if thumbfast.width ~= 0 and thumbfast.height ~= 0 then
         mp.commandv("script-message-to", "thumbfast", "clear")
     end
     if not state.enabled then
         state.osc_visible = false
         render_wipe()
-    elseif (user_opts.fadeduration > 0) then
-        if not(state.osc_visible == false) then
+    elseif user_opts.fadeduration > 0 then
+        if not (state.osc_visible == false) then
             state.anitype = "out"
             request_tick()
         end
@@ -2200,7 +2237,7 @@ function osc_visible(visible)
     request_tick()
 end
 
-function pause_state(name, enabled)
+function pause_state(_, enabled)
     state.paused = enabled
     if user_opts.visibility_on_pause then
         if enabled then
@@ -2219,7 +2256,7 @@ function pause_state(name, enabled)
     request_tick()
 end
 
-function cache_state(name, st)
+function cache_state(_, st)
     state.cache_state = st
     request_tick()
 end
@@ -2261,24 +2298,22 @@ function request_init_resize()
 end
 
 function render_wipe()
-    msg.trace("render_wipe()")
+    log.trace("render_wipe()")
     if state.osd then
-    state.osd.data = ""
-    state.osd:remove()
+        state.osd.data = ""
+        state.osd:remove()
     else
-    set_osd(0, 0, "{}")
+        set_osd(0, 0, "{}")
     end
 end
 
 function render()
-    msg.trace("rendering")
-    local current_screen_sizeX, current_screen_sizeY, aspect = mp.get_osd_size()
+    log.trace("rendering")
+    local current_screen_sizeX, current_screen_sizeY = mp.get_osd_size()
     local mouseX, mouseY = get_virt_mouse_pos()
     local now = mp.get_time()
 
-    if not (state.mp_screen_sizeX == current_screen_sizeX
-        and state.mp_screen_sizeY == current_screen_sizeY) then
-
+    if not (state.mp_screen_sizeX == current_screen_sizeX and state.mp_screen_sizeY == current_screen_sizeY) then
         request_init_resize()
 
         state.mp_screen_sizeX = current_screen_sizeX
@@ -2291,34 +2326,27 @@ function render()
         osc_init()
         state.initREQ = false
 
-        if (state.last_mouseX == nil or state.last_mouseY == nil)
-            and not (mouseX == nil or mouseY == nil) then
-
+        if (state.last_mouseX == nil or state.last_mouseY == nil) and not (mouseX == nil or mouseY == nil) then
             state.last_mouseX, state.last_mouseY = mouseX, mouseY
         end
     end
 
-    if not(state.anitype == nil) then
-
-        if (state.anistart == nil) then
+    if not (state.anitype == nil) then
+        if state.anistart == nil then
             state.anistart = now
         end
 
-        if (now < state.anistart + (user_opts.fadeduration/1000)) then
-
-            if (state.anitype == "in") then
+        if now < state.anistart + (user_opts.fadeduration / 1000) then
+            if state.anitype == "in" then
                 osc_visible(true)
-                state.animation = scale_value(state.anistart,
-                    (state.anistart + (user_opts.fadeduration/1000)),
-                    255, 0, now)
-            elseif (state.anitype == "out") then
-                state.animation = scale_value(state.anistart,
-                    (state.anistart + (user_opts.fadeduration/1000)),
-                    0, 255, now)
+                state.animation =
+                    scale_value(state.anistart, (state.anistart + (user_opts.fadeduration / 1000)), 255, 0, now)
+            elseif state.anitype == "out" then
+                state.animation =
+                    scale_value(state.anistart, (state.anistart + (user_opts.fadeduration / 1000)), 0, 255, now)
             end
-
         else
-            if (state.anitype == "out") then
+            if state.anitype == "out" then
                 osc_visible(false)
             end
             kill_animation()
@@ -2327,11 +2355,11 @@ function render()
         kill_animation()
     end
 
-    for k,cords in pairs(osc_param.areas["showhide"]) do
+    for _, cords in pairs(osc_param.areas["showhide"]) do
         set_virt_mouse_area(cords.x1, cords.y1, cords.x2, cords.y2, "thumbfast-osc-showhide")
     end
     if osc_param.areas["showhide_wc"] then
-        for k,cords in pairs(osc_param.areas["showhide_wc"]) do
+        for _, cords in pairs(osc_param.areas["showhide_wc"]) do
             set_virt_mouse_area(cords.x1, cords.y1, cords.x2, cords.y2, "thumbfast-osc-showhide_wc")
         end
     else
@@ -2341,7 +2369,7 @@ function render()
 
     local mouse_over_osc = false
 
-    for _,cords in ipairs(osc_param.areas["input"]) do
+    for _, cords in ipairs(osc_param.areas["input"]) do
         if state.osc_visible then
             set_virt_mouse_area(cords.x1, cords.y1, cords.x2, cords.y2, "thumbfast-osc-input")
         end
@@ -2354,13 +2382,13 @@ function render()
             state.input_enabled = state.osc_visible
         end
 
-        if (mouse_hit_coords(cords.x1, cords.y1, cords.x2, cords.y2)) then
+        if mouse_hit_coords(cords.x1, cords.y1, cords.x2, cords.y2) then
             mouse_over_osc = true
         end
     end
 
     if osc_param.areas["window-controls"] then
-        for _,cords in ipairs(osc_param.areas["window-controls"]) do
+        for _, cords in ipairs(osc_param.areas["window-controls"]) do
             if state.osc_visible then
                 set_virt_mouse_area(cords.x1, cords.y1, cords.x2, cords.y2, "thumbfast-osc-window-controls")
             end
@@ -2373,24 +2401,24 @@ function render()
                 state.windowcontrols_buttons = state.osc_visible
             end
 
-            if (mouse_hit_coords(cords.x1, cords.y1, cords.x2, cords.y2)) then
+            if mouse_hit_coords(cords.x1, cords.y1, cords.x2, cords.y2) then
                 mouse_over_osc = true
             end
         end
     end
 
     if osc_param.areas["window-controls-title"] then
-        for _,cords in ipairs(osc_param.areas["window-controls-title"]) do
-            if (mouse_hit_coords(cords.x1, cords.y1, cords.x2, cords.y2)) then
+        for _, cords in ipairs(osc_param.areas["window-controls-title"]) do
+            if mouse_hit_coords(cords.x1, cords.y1, cords.x2, cords.y2) then
                 mouse_over_osc = true
             end
         end
     end
 
     if not (state.showtime == nil) and (get_hidetimeout() >= 0) then
-        local timeout = state.showtime + (get_hidetimeout()/1000) - now
+        local timeout = state.showtime + (get_hidetimeout() / 1000) - now
         if timeout <= 0 then
-            if (state.active_element == nil) and not (mouse_over_osc) then
+            if (state.active_element == nil) and not mouse_over_osc then
                 hide_osc()
             end
         else
@@ -2411,28 +2439,23 @@ function render()
         render_elements(ass)
     end
 
-    set_osd(osc_param.playresy * osc_param.display_aspect,
-            osc_param.playresy, ass.text, 1000)
+    set_osd(osc_param.playresy * osc_param.display_aspect, osc_param.playresy, ass.text, 1000)
 end
 
 local function element_has_action(element, action)
-    return element and element.eventresponder and
-        element.eventresponder[action]
+    return element and element.eventresponder and element.eventresponder[action]
 end
 
 function process_event(source, what)
-    local action = string.format("%s%s", source,
-        what and ("_" .. what) or "")
+    local action = string.format("%s%s", source, what and ("_" .. what) or "")
 
     if what == "down" or what == "press" then
-
         for n = 1, #elements do
-
-            if mouse_hit(elements[n]) and
-                elements[n].eventresponder and
-                (elements[n].eventresponder[source .. "_up"] or
-                    elements[n].eventresponder[action]) then
-
+            if
+                mouse_hit(elements[n])
+                and elements[n].eventresponder
+                and (elements[n].eventresponder[source .. "_up"] or elements[n].eventresponder[action])
+            then
                 if what == "down" then
                     state.active_element = n
                     state.active_event_source = source
@@ -2440,41 +2463,36 @@ function process_event(source, what)
                 if element_has_action(elements[n], action) then
                     elements[n].eventresponder[action](elements[n])
                 end
-
             end
         end
-
     elseif what == "up" then
-
         if elements[state.active_element] then
             local n = state.active_element
 
-            if n == 0 then
-            elseif element_has_action(elements[n], action) and
-                mouse_hit(elements[n]) then
-
+            if n ~= 0 and element_has_action(elements[n], action) and mouse_hit(elements[n]) then
                 elements[n].eventresponder[action](elements[n])
             end
 
             if element_has_action(elements[n], "reset") then
                 elements[n].eventresponder["reset"](elements[n])
             end
-
         end
         state.active_element = nil
         state.mouse_down_counter = 0
-
     elseif source == "mouse_move" then
-
         state.mouse_in_window = true
 
         local mouseX, mouseY = get_virt_mouse_pos()
-        if (user_opts.minmousemove == 0) or
-            (not ((state.last_mouseX == nil) or (state.last_mouseY == nil)) and
-                ((math.abs(mouseX - state.last_mouseX) >= user_opts.minmousemove)
+        if
+            (user_opts.minmousemove == 0)
+            or (
+                not ((state.last_mouseX == nil) or (state.last_mouseY == nil))
+                and (
+                    (math.abs(mouseX - state.last_mouseX) >= user_opts.minmousemove)
                     or (math.abs(mouseY - state.last_mouseY) >= user_opts.minmousemove)
                 )
-            ) then
+            )
+        then
             show_osc()
         end
         state.last_mouseX, state.last_mouseY = mouseX, mouseY
@@ -2510,11 +2528,12 @@ function tick()
         state.marginsREQ = false
     end
 
-    if (not state.enabled) then return end
+    if not state.enabled then
+        return
+    end
 
-    if (state.idle) then
-
-        msg.trace("idle message")
+    if state.idle then
+        log.trace("idle message")
         local _, _, display_aspect = mp.get_osd_size()
         if display_aspect == 0 then
             return
@@ -2526,14 +2545,14 @@ function tick()
 
         local ass = assdraw.ass_new()
         if user_opts.idlescreen then
-            for i, line in ipairs(logo_lines) do
+            for _, line in ipairs(logo_lines) do
                 ass:new_event()
                 ass:append(line_prefix .. line)
             end
         end
 
         if is_december and user_opts.idlescreen and not user_opts.greenandgrumpy then
-            for i, line in ipairs(santa_hat_lines) do
+            for _, line in ipairs(santa_hat_lines) do
                 ass:new_event()
                 ass:append(line_prefix .. line)
             end
@@ -2552,10 +2571,7 @@ function tick()
             mp.disable_key_bindings("thumbfast-osc-showhide_wc")
             state.showhide_enabled = false
         end
-
-    elseif (state.fullscreen and user_opts.showfullscreen)
-        or (not state.fullscreen and user_opts.showwindowed) then
-
+    elseif (state.fullscreen and user_opts.showfullscreen) or (not state.fullscreen and user_opts.showwindowed) then
         render()
     else
         render_wipe()
@@ -2564,9 +2580,9 @@ function tick()
     state.tick_last_time = mp.get_time()
 
     if state.anitype ~= nil then
-        if not state.idle and
-           (not state.anistart or
-            mp.get_time() < 1 + state.anistart + user_opts.fadeduration/1000)
+        if
+            not state.idle
+            and (not state.anistart or mp.get_time() < 1 + state.anistart + user_opts.fadeduration / 1000)
         then
             request_tick()
         else
@@ -2599,15 +2615,15 @@ function enable_osc(enable)
     end
 end
 
-function on_duration() request_init() end
+function on_duration()
+    request_init()
+end
 
 local duration_watched = false
 function update_duration_watch()
-    local want_watch = user_opts.livemarkers and
-                       (mp.get_property_number("chapters", 0) or 0) > 0 and
-                       true or false
+    local want_watch = user_opts.livemarkers and (mp.get_property_number("chapters", 0) or 0) > 0 and true or false
 
-    if (want_watch ~= duration_watched) then
+    if want_watch ~= duration_watched then
         if want_watch then
             mp.observe_property("duration", nil, on_duration)
         else
@@ -2626,7 +2642,9 @@ mp.observe_property("track-list", nil, request_init)
 mp.observe_property("playlist", nil, request_init)
 mp.observe_property("chapter-list", "native", function(_, list)
     list = list or {}
-    table.sort(list, function(a, b) return a.time < b.time end)
+    table.sort(list, function(a, b)
+        return a.time < b.time
+    end)
     state.chapter_list = list
     update_duration_watch()
     request_init()
@@ -2641,87 +2659,134 @@ mp.register_script_message("osc-playlist", function(dur)
 end)
 mp.register_script_message("osc-tracklist", function(dur)
     local msg = {}
-    for k,v in pairs(nicetypes) do
+    for k in pairs(nicetypes) do
         table.insert(msg, get_tracklist(k))
     end
-    show_message(table.concat(msg, '\n\n'), dur)
+    show_message(table.concat(msg, "\n\n"), dur)
 end)
 
-mp.observe_property("fullscreen", "bool",
-    function(name, val)
-        state.fullscreen = val
-        state.marginsREQ = true
-        request_init_resize()
-    end
-)
-mp.observe_property("border", "bool",
-    function(name, val)
-        state.border = val
-        request_init_resize()
-    end
-)
-mp.observe_property("window-maximized", "bool",
-    function(name, val)
-        state.maximized = val
-        request_init_resize()
-    end
-)
-mp.observe_property("idle-active", "bool",
-    function(name, val)
-        state.idle = val
-        request_tick()
-    end
-)
+mp.observe_property("fullscreen", "bool", function(_, val)
+    state.fullscreen = val
+    state.marginsREQ = true
+    request_init_resize()
+end)
+mp.observe_property("border", "bool", function(_, val)
+    state.border = val
+    request_init_resize()
+end)
+mp.observe_property("window-maximized", "bool", function(_, val)
+    state.maximized = val
+    request_init_resize()
+end)
+mp.observe_property("idle-active", "bool", function(_, val)
+    state.idle = val
+    request_tick()
+end)
 mp.observe_property("pause", "bool", pause_state)
 mp.observe_property("demuxer-cache-state", "native", cache_state)
 mp.register_event("seek", function()
     show_osc_on_seek()
 end)
-mp.observe_property("speed", "number", function(name, val)
+mp.observe_property("speed", "number", function(_, val)
     if val and val ~= 1.0 then
         show_osc_on_seek()
     end
 end)
-mp.observe_property("vo-configured", "bool", function(name, val)
+mp.observe_property("vo-configured", "bool", function()
     request_tick()
 end)
-mp.observe_property("playback-time", "number", function(name, val)
+mp.observe_property("playback-time", "number", function()
     request_tick()
 end)
-mp.observe_property("osd-dimensions", "native", function(name, val)
+mp.observe_property("osd-dimensions", "native", function()
     request_init_resize()
 end)
 
 mp.set_key_bindings({
-    {"mouse_move",              function(e) process_event("mouse_move", nil) end},
-    {"mouse_leave",             mouse_leave},
+    {
+        "mouse_move",
+        function()
+            process_event("mouse_move", nil)
+        end,
+    },
+    { "mouse_leave", mouse_leave },
 }, "thumbfast-osc-showhide", "force")
 mp.set_key_bindings({
-    {"mouse_move",              function(e) process_event("mouse_move", nil) end},
-    {"mouse_leave",             mouse_leave},
+    {
+        "mouse_move",
+        function()
+            process_event("mouse_move", nil)
+        end,
+    },
+    { "mouse_leave", mouse_leave },
 }, "thumbfast-osc-showhide_wc", "force")
 do_enable_keybindings()
 
 mp.set_key_bindings({
-    {"mbtn_left",           function(e) process_event("mbtn_left", "up") end,
-                            function(e) process_event("mbtn_left", "down")  end},
-    {"shift+mbtn_left",     function(e) process_event("shift+mbtn_left", "up") end,
-                            function(e) process_event("shift+mbtn_left", "down")  end},
-    {"mbtn_right",          function(e) process_event("mbtn_right", "up") end,
-                            function(e) process_event("mbtn_right", "down")  end},
-    {"mbtn_mid",            function(e) process_event("shift+mbtn_left", "up") end,
-                            function(e) process_event("shift+mbtn_left", "down")  end},
-    {"wheel_up",            function(e) process_event("wheel_up", "press") end},
-    {"wheel_down",          function(e) process_event("wheel_down", "press") end},
-    {"mbtn_left_dbl",       "ignore"},
-    {"shift+mbtn_left_dbl", "ignore"},
-    {"mbtn_right_dbl",      "ignore"},
+    {
+        "mbtn_left",
+        function()
+            process_event("mbtn_left", "up")
+        end,
+        function()
+            process_event("mbtn_left", "down")
+        end,
+    },
+    {
+        "shift+mbtn_left",
+        function()
+            process_event("shift+mbtn_left", "up")
+        end,
+        function()
+            process_event("shift+mbtn_left", "down")
+        end,
+    },
+    {
+        "mbtn_right",
+        function()
+            process_event("mbtn_right", "up")
+        end,
+        function()
+            process_event("mbtn_right", "down")
+        end,
+    },
+    {
+        "mbtn_mid",
+        function()
+            process_event("shift+mbtn_left", "up")
+        end,
+        function()
+            process_event("shift+mbtn_left", "down")
+        end,
+    },
+    {
+        "wheel_up",
+        function()
+            process_event("wheel_up", "press")
+        end,
+    },
+    {
+        "wheel_down",
+        function()
+            process_event("wheel_down", "press")
+        end,
+    },
+    { "mbtn_left_dbl", "ignore" },
+    { "shift+mbtn_left_dbl", "ignore" },
+    { "mbtn_right_dbl", "ignore" },
 }, "thumbfast-osc-input", "force")
 mp.enable_key_bindings("thumbfast-osc-input")
 
 mp.set_key_bindings({
-    {"mbtn_left",           function(e) process_event("mbtn_left", "up") end,
-                            function(e) process_event("mbtn_left", "down")  end},
+    {
+        "mbtn_left",
+        function()
+            process_event("mbtn_left", "up")
+        end,
+        function()
+            process_event("mbtn_left", "down")
+        end,
+    },
 }, "thumbfast-osc-window-controls", "force")
 mp.enable_key_bindings("thumbfast-osc-window-controls")
 
@@ -2765,15 +2830,15 @@ function visibility_mode(mode, no_osd)
     elseif mode == "never" then
         enable_osc(false)
     else
-        msg.warn("Ignoring unknown visibility mode '" .. mode .. "'")
+        log.warn("Ignoring unknown visibility mode '" .. mode .. "'")
         return
     end
 
     user_opts.visibility = mode
     if mp.del_property then
-    mp.set_property_native("user-data/osc/visibility", mode)
+        mp.set_property_native("user-data/osc/visibility", mode)
     elseif utils.shared_script_property_set then
-    utils.shared_script_property_set("osc-visibility", mode)
+        utils.shared_script_property_set("osc-visibility", mode)
     end
 
     if not no_osd and tonumber(mp.get_property("osd-level")) >= 1 then
@@ -2804,9 +2869,9 @@ function idlescreen_visibility(mode, no_osd)
     end
 
     if mp.del_property then
-    mp.set_property_native("user-data/osc/idlescreen", user_opts.idlescreen)
+        mp.set_property_native("user-data/osc/idlescreen", user_opts.idlescreen)
     elseif utils.shared_script_property_set then
-    utils.shared_script_property_set("osc-idlescreen", mode)
+        utils.shared_script_property_set("osc-idlescreen", mode)
     end
 
     if not no_osd and tonumber(mp.get_property("osd-level")) >= 1 then
@@ -2818,14 +2883,16 @@ end
 
 visibility_mode(user_opts.visibility, true)
 mp.register_script_message("osc-visibility", visibility_mode)
-mp.add_key_binding(nil, "visibility", function() visibility_mode("cycle") end)
+mp.add_key_binding(nil, "visibility", function()
+    visibility_mode("cycle")
+end)
 
 mp.register_script_message("osc-idlescreen", idlescreen_visibility)
 
 mp.register_script_message("thumbfast-info", function(json)
     local data = utils.parse_json(json)
     if type(data) ~= "table" or not data.width or not data.height then
-        msg.error("thumbfast-info: received json didn't produce a table with thumbnail information")
+        log.error("thumbfast-info: received json didn't produce a table with thumbnail information")
     else
         thumbfast = data
     end

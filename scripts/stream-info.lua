@@ -1,7 +1,7 @@
-local mp = require 'mp'
-local utils = require 'mp.utils'
-local assdraw = require 'mp.assdraw'
-local options = require 'mp.options'
+local mp = require("mp")
+local utils = require("mp.utils")
+local assdraw = require("mp.assdraw")
+local options = require("mp.options")
 
 local opts = {
     duration = 4,
@@ -20,7 +20,7 @@ local opts = {
     bg_opacity = "26",
     bun_path = "bun",
     browser_key = "b",
-    overlay_id = 55
+    overlay_id = 55,
 }
 options.read_options(opts, "stream_info")
 
@@ -38,14 +38,19 @@ local current_thumb_file = nil
 local overlay_active = false
 local scoped_binding_active = false
 
-local helper_path = mp.command_native({"expand-path", "~~/script-opts/stream_info_helper.ts"})
+local helper_path = mp.command_native({ "expand-path", "~~/script-opts/stream_info_helper.ts" })
 
-local is_windows = package.config:sub(1, 1) == "\\"
-local temp_dir = os.getenv("TMPDIR") or os.getenv("TEMP") or os.getenv("TMP") or (is_windows and "C:\\Windows\\Temp" or "/tmp")
+local is_windows = string.sub(package.config, 1, 1) == "\\"
+local temp_dir = os.getenv("TMPDIR")
+    or os.getenv("TEMP")
+    or os.getenv("TMP")
+    or (is_windows and "C:\\Windows\\Temp" or "/tmp")
 local thumb_cache_dir = utils.join_path(temp_dir, "mpv_stream_thumbs")
 
 local function simple_hash(str)
-    if not str then return "unknown" end
+    if not str then
+        return "unknown"
+    end
     local h = 5381
     for i = 1, #str do
         h = ((h * 33) + string.byte(str, i)) % 2147483647
@@ -54,7 +59,9 @@ local function simple_hash(str)
 end
 
 local function sanitize_ass(text)
-    if not text then return "" end
+    if not text then
+        return ""
+    end
     text = tostring(text)
     text = text:gsub("[\r\n]", " ")
     text = text:gsub("\\", "\\\239\187\191")
@@ -64,18 +71,24 @@ local function sanitize_ass(text)
 end
 
 local function format_comma_number(n)
-    if not n or type(n) ~= "number" then return tostring(n or "N/A") end
+    if not n or type(n) ~= "number" then
+        return tostring(n or "N/A")
+    end
     local formatted = tostring(math.floor(n))
     local k
     while true do
-        formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", '%1,%2')
-        if k == 0 then break end
+        formatted, k = string.gsub(formatted, "^(-?%d+)(%d%d%d)", "%1,%2")
+        if k == 0 then
+            break
+        end
     end
     return formatted
 end
 
 local function format_compact_number(n)
-    if not n or type(n) ~= "number" then return "" end
+    if not n or type(n) ~= "number" then
+        return ""
+    end
     if n >= 1000000000 then
         return string.format("%.2fB", n / 1000000000)
     elseif n >= 1000000 then
@@ -88,7 +101,9 @@ local function format_compact_number(n)
 end
 
 local function format_time(seconds)
-    if not seconds or seconds < 0 then return "00:00" end
+    if not seconds or seconds < 0 then
+        return "00:00"
+    end
     local h = math.floor(seconds / 3600)
     local m = math.floor((seconds % 3600) / 60)
     local s = math.floor(seconds % 60)
@@ -100,7 +115,9 @@ local function format_time(seconds)
 end
 
 local function format_date(d)
-    if not d then return nil end
+    if not d then
+        return nil
+    end
     local str = tostring(d)
     local y, m, day = str:match("^(%d%d%d%d)(%d%d)(%d%d)$")
     if y and m and day then
@@ -110,9 +127,15 @@ local function format_date(d)
 end
 
 local function truncate_string(str, max_len)
-    if not str then return "" end
-    if #str <= max_len then return str end
-    if max_len <= 3 then return string.sub(str, 1, max_len) end
+    if not str then
+        return ""
+    end
+    if #str <= max_len then
+        return str
+    end
+    if max_len <= 3 then
+        return string.sub(str, 1, max_len)
+    end
 
     local cut = max_len - 3
     while cut > 0 do
@@ -125,7 +148,9 @@ local function truncate_string(str, max_len)
     if cut > 0 and string.byte(str, cut) >= 192 then
         cut = cut - 1
     end
-    if cut <= 0 then cut = max_len - 3 end
+    if cut <= 0 then
+        cut = max_len - 3
+    end
     return string.sub(str, 1, cut) .. "..."
 end
 
@@ -146,7 +171,9 @@ local function get_webpage_url()
     end
 
     local prop_url = mp.get_property("metadata/by-key/webpage_url")
-    if prop_url and prop_url ~= "" then return prop_url end
+    if prop_url and prop_url ~= "" then
+        return prop_url
+    end
 
     local comment = mp.get_property("metadata/by-key/comment") or mp.get_property("metadata/by-key/Comment")
     if comment and comment:match("^https?://") then
@@ -178,13 +205,13 @@ local function open_in_browser()
     mp.command_native_async({
         name = "subprocess",
         args = { opts.bun_path, helper_path, "open-url", url },
-        detach = true
-    }, function(success, res, err)
+        detach = true,
+    }, function(success, res)
         if not success or not res or res.status ~= 0 then
             mp.command_native_async({
                 name = "subprocess",
                 args = { "cmd.exe", "/c", "start", "", url },
-                detach = true
+                detach = true,
             }, function() end)
         end
     end)
@@ -224,13 +251,20 @@ local function get_thumbnail_src()
 end
 
 local function prepare_thumbnail()
-    if not opts.show_thumbnail then return end
+    if not opts.show_thumbnail then
+        return
+    end
 
     local thumb_src = get_thumbnail_src()
-    if not thumb_src or thumb_src == "" then return end
+    if not thumb_src or thumb_src == "" then
+        return
+    end
 
     local cache_id = (ytdl_data and ytdl_data.id) or simple_hash(thumb_src)
-    local target_bgra = utils.join_path(thumb_cache_dir, string.format("thumb_%s_%dx%d.bgra", cache_id, opts.thumb_width, opts.thumb_height))
+    local target_bgra = utils.join_path(
+        thumb_cache_dir,
+        string.format("thumb_%s_%dx%d.bgra", cache_id, opts.thumb_width, opts.thumb_height)
+    )
 
     local f = io.open(target_bgra, "rb")
     if f then
@@ -238,7 +272,9 @@ local function prepare_thumbnail()
         f:close()
         if size == (opts.thumb_width * opts.thumb_height * 4) then
             current_thumb_file = target_bgra
-            if is_visible then render_hud() end
+            if is_visible then
+                render_hud()
+            end
             return
         end
     end
@@ -252,20 +288,22 @@ local function prepare_thumbnail()
             thumb_src,
             target_bgra,
             tostring(opts.thumb_width),
-            tostring(opts.thumb_height)
+            tostring(opts.thumb_height),
         },
-        playback_only = false
-    }, function(success, res, err)
+        playback_only = false,
+    }, function(success, res)
         if success and res and res.status == 0 then
             current_thumb_file = target_bgra
-            if is_visible then render_hud() end
+            if is_visible then
+                render_hud()
+            end
         end
     end)
 end
 
 local function remove_thumbnail_overlay()
     if overlay_active then
-        mp.command_native_async({"overlay-remove", opts.overlay_id}, function() end)
+        mp.command_native_async({ "overlay-remove", opts.overlay_id }, function() end)
         overlay_active = false
     end
 end
@@ -281,13 +319,18 @@ local function set_scoped_browser_key(enable)
 end
 
 function render_hud()
-    if not is_visible then return end
+    if not is_visible then
+        return
+    end
 
     if not ytdl_data then
         fetch_ytdl_data()
     end
 
-    local title = (ytdl_data and ytdl_data.title) or mp.get_property("media-title") or mp.get_property("filename") or "Unknown"
+    local title = (ytdl_data and ytdl_data.title)
+        or mp.get_property("media-title")
+        or mp.get_property("filename")
+        or "Unknown"
     local channel = (ytdl_data and (ytdl_data.channel or ytdl_data.uploader or ytdl_data.creator))
         or mp.get_property("metadata/by-key/uploader")
         or mp.get_property("metadata/by-key/artist")
@@ -320,7 +363,6 @@ function render_hud()
     local thumb_y = box_y + pad + 24
 
     local rx = has_thumb and (thumb_x + thumb_w + 16) or (box_x + pad)
-    local rw = has_thumb and (box_w - pad * 2 - thumb_w - 16) or (box_w - pad * 2)
 
     local ass = assdraw.ass_new()
 
@@ -341,7 +383,9 @@ function render_hud()
             if trimmed and trimmed ~= "" then
                 count = count + 1
                 table.insert(desc_lines, trimmed)
-                if count >= opts.max_description_lines then break end
+                if count >= opts.max_description_lines then
+                    break
+                end
             end
         end
         cur_y = cur_y + (#desc_lines * 22) + 6
@@ -357,12 +401,21 @@ function render_hud()
     ass:draw_stop()
 
     local mode_hint = is_toggle and "[Alt+i to close]" or string.format("[%ds]", opts.duration)
-    local browser_hint = webpage_url and string.format("  {\\1c&H%s&}[%s: Open in Browser]", opts.label_color, opts.browser_key) or ""
+    local browser_hint = webpage_url
+            and string.format("  {\\1c&H%s&}[%s: Open in Browser]", opts.label_color, opts.browser_key)
+        or ""
     ass:new_event()
     ass:pos(box_x + pad, box_y + pad)
     ass:an(7)
-    ass:append(string.format("{\\b1\\fs18\\1c&H%s&}STREAM & VIDEO METADATA{\\b0\\fs14\\1c&H%s&}  %s%s",
-        opts.accent_color, opts.subdued_color, mode_hint, browser_hint))
+    ass:append(
+        string.format(
+            "{\\b1\\fs18\\1c&H%s&}STREAM & VIDEO METADATA{\\b0\\fs14\\1c&H%s&}  %s%s",
+            opts.accent_color,
+            opts.subdued_color,
+            mode_hint,
+            browser_hint
+        )
+    )
 
     if has_thumb then
         ass:new_event()
@@ -394,7 +447,7 @@ function render_hud()
             thumb_h,
             thumb_w * 4,
             real_tw,
-            real_th
+            real_th,
         }, function() end)
         overlay_active = true
     else
@@ -438,13 +491,35 @@ function render_hud()
     ass:new_event()
     ass:pos(rx, ry + 28 + line_offset)
     ass:an(7)
-    ass:append(string.format("{\\b1\\fs16\\1c&H%s&}Channel: {\\b0\\1c&H%s&}%s   {\\1c&H555555&}•   {\\b1\\1c&H%s&}Date: {\\b0\\1c&H%s&}%s",
-        opts.label_color, opts.text_color, sanitize_ass(truncate_string(channel_str, 20)), opts.label_color, opts.text_color, date_str))
+    ass:append(
+        string.format(
+            "{\\b1\\fs16\\1c&H%s&}Channel: {\\b0\\1c&H%s&}%s   {\\1c&H555555&}•   {\\b1\\1c&H%s&}Date: {\\b0\\1c&H%s&}%s",
+            opts.label_color,
+            opts.text_color,
+            sanitize_ass(truncate_string(channel_str, 20)),
+            opts.label_color,
+            opts.text_color,
+            date_str
+        )
+    )
 
-    local view_part = views and string.format("{\\b1\\1c&H%s&}Views: {\\b0\\1c&H%s&}%s (%s)",
-        opts.label_color, opts.text_color, format_comma_number(views), format_compact_number(views)) or ""
-    local like_part = likes and string.format("{\\b1\\1c&H%s&}Likes: {\\b0\\1c&H%s&}%s",
-        opts.label_color, opts.text_color, format_comma_number(likes)) or ""
+    local view_part = views
+            and string.format(
+                "{\\b1\\1c&H%s&}Views: {\\b0\\1c&H%s&}%s (%s)",
+                opts.label_color,
+                opts.text_color,
+                format_comma_number(views),
+                format_compact_number(views)
+            )
+        or ""
+    local like_part = likes
+            and string.format(
+                "{\\b1\\1c&H%s&}Likes: {\\b0\\1c&H%s&}%s",
+                opts.label_color,
+                opts.text_color,
+                format_comma_number(likes)
+            )
+        or ""
     ass:new_event()
     ass:pos(rx, ry + 54 + line_offset)
     ass:an(7)
@@ -460,11 +535,25 @@ function render_hud()
     ass:an(7)
     if duration and duration > 0 then
         local dur_str = format_time(duration)
-        ass:append(string.format("{\\b1\\fs16\\1c&H%s&}Progress: {\\b0\\1c&H%s&}%s / %s (%d%%)",
-            opts.label_color, opts.text_color, pos_str, dur_str, math.floor(percent_pos + 0.5)))
+        ass:append(
+            string.format(
+                "{\\b1\\fs16\\1c&H%s&}Progress: {\\b0\\1c&H%s&}%s / %s (%d%%)",
+                opts.label_color,
+                opts.text_color,
+                pos_str,
+                dur_str,
+                math.floor(percent_pos + 0.5)
+            )
+        )
     else
-        ass:append(string.format("{\\b1\\fs16\\1c&H%s&}Progress: {\\b0\\1c&H%s&}%s (Live)",
-            opts.label_color, opts.text_color, pos_str))
+        ass:append(
+            string.format(
+                "{\\b1\\fs16\\1c&H%s&}Progress: {\\b0\\1c&H%s&}%s (Live)",
+                opts.label_color,
+                opts.text_color,
+                pos_str
+            )
+        )
     end
 
     local by = bottom_section_y
@@ -472,15 +561,23 @@ function render_hud()
     ass:new_event()
     ass:pos(box_x + pad, by)
     ass:an(7)
-    ass:append("{\\b1\\fs10\\1c&H3A3A3C&}------------------------------------------------------------------------------------------------")
+    ass:append(
+        "{\\b1\\fs10\\1c&H3A3A3C&}------------------------------------------------------------------------------------------------"
+    )
     by = by + 14
 
     if webpage_url and webpage_url ~= "" then
         ass:new_event()
         ass:pos(box_x + pad, by)
         ass:an(7)
-        ass:append(string.format("{\\b1\\fs16\\1c&H%s&}Source: {\\b0\\1c&H%s&}%s",
-            opts.label_color, opts.subdued_color, sanitize_ass(truncate_string(webpage_url, 76))))
+        ass:append(
+            string.format(
+                "{\\b1\\fs16\\1c&H%s&}Source: {\\b0\\1c&H%s&}%s",
+                opts.label_color,
+                opts.subdued_color,
+                sanitize_ass(truncate_string(webpage_url, 76))
+            )
+        )
         by = by + 24
     end
 
@@ -562,7 +659,9 @@ mp.observe_property("user-data/mpv/ytdl/json-subprocess-result", "native", funct
         if data and type(data) == "table" then
             ytdl_data = data
             prepare_thumbnail()
-            if is_visible then render_hud() end
+            if is_visible then
+                render_hud()
+            end
         end
     end
 end)
@@ -572,7 +671,9 @@ mp.register_event("file-loaded", function()
     current_thumb_file = nil
     fetch_ytdl_data()
     prepare_thumbnail()
-    if is_visible then render_hud() end
+    if is_visible then
+        render_hud()
+    end
 end)
 
 mp.register_event("end-file", function()

@@ -1,6 +1,6 @@
-local g = require 'modules.globals'
-local fb_utils = require 'modules.utils'
-local ass = require 'modules.ass'
+local g = require("modules.globals")
+local fb_utils = require("modules.utils")
+local ass = require("modules.ass")
 
 local cursor = {}
 
@@ -15,7 +15,9 @@ function cursor.enable_select_mode()
 end
 
 local function drag_select(original_pos, new_pos)
-    if original_pos == new_pos then return end
+    if original_pos == new_pos then
+        return
+    end
 
     local setting = g.state.selection[g.state.multiselect_start or -1]
     for i = original_pos, new_pos, (new_pos > original_pos and 1 or -1) do
@@ -37,7 +39,9 @@ end
 
 function cursor.scroll(n, wrap)
     local num_items = #g.state.list
-    if num_items == 0 then return end
+    if num_items == 0 then
+        return
+    end
 
     local original_pos = g.state.selected
 
@@ -49,12 +53,14 @@ function cursor.scroll(n, wrap)
         g.state.selected = original_pos + n
     end
 
-    if g.state.multiselect_start then drag_select(original_pos, g.state.selected) end
+    if g.state.multiselect_start then
+        drag_select(original_pos, g.state.selected)
+    end
     ass.update_ass()
 end
 
 function cursor.select_playing_item()
-    for i,item in ipairs(g.state.list) do
+    for i, item in ipairs(g.state.list) do
         if ass.highlight_entry(item) then
             g.state.selected = i
             return
@@ -76,8 +82,8 @@ function cursor.select_prev_directory()
     if g.state.prev_directory:find(g.state.directory, 1, true) == 1 then
         for i, item in ipairs(g.state.list) do
             if
-                g.state.prev_directory:find(fb_utils.get_full_path(item), 1, true) or
-                g.state.prev_directory:find(fb_utils.get_new_directory(item, g.state.directory), 1, true)
+                g.state.prev_directory:find(fb_utils.get_full_path(item), 1, true)
+                or g.state.prev_directory:find(fb_utils.get_new_directory(item, g.state.directory), 1, true)
             then
                 g.state.selected = i
                 return
@@ -89,13 +95,15 @@ function cursor.select_prev_directory()
 end
 
 function cursor.toggle_selection()
-    if not g.state.list[g.state.selected] then return end
+    if not g.state.list[g.state.selected] then
+        return
+    end
     g.state.selection[g.state.selected] = not g.state.selection[g.state.selected] or nil
     ass.update_ass()
 end
 
 function cursor.select_all()
-    for i,_ in ipairs(g.state.list) do
+    for i, _ in ipairs(g.state.list) do
         g.state.selection[i] = true
     end
     ass.update_ass()

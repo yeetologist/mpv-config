@@ -1,12 +1,14 @@
-local mp = require 'mp'
-local ok_input, input = pcall(require, 'mp.input')
+local mp = require("mp")
+local ok_input, input = pcall(require, "mp.input")
 
 local M = {}
 
 local function url_encode(str)
-    return (tostring(str):gsub("([^%w%-_%.~])", function(c)
-        return string.format("%%%02X", string.byte(c))
-    end))
+    return (
+        tostring(str):gsub("([^%w%-_%.~])", function(c)
+            return string.format("%%%02X", string.byte(c))
+        end)
+    )
 end
 
 local function attach_password(url, password)
@@ -19,7 +21,9 @@ local function attach_password(url, password)
 end
 
 function M.prompt_and_reload(label, url)
-    if not url or url == "" then return end
+    if not url or url == "" then
+        return
+    end
     if not ok_input or not input or not input.get then
         mp.osd_message("⚠ " .. label .. ": Password required (append #password=... to URL)", 5)
         return

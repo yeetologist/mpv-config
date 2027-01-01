@@ -1,6 +1,6 @@
 local input = {}
 
-function input.get(options) end
+function input.get(_) end
 
 function input.terminate() end
 

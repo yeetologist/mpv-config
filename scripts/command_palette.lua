@@ -14,8 +14,9 @@ local o = {
     aspect_ratios = "4:3,16:9,2.35:1,1.36,1.82,0,-1",
 }
 
-local opt = require "mp.options"
+local opt = require("mp.options")
 opt.read_options(o)
+local osc_visibility
 
 function is_empty(input)
     if input == nil or input == "" then
@@ -34,7 +35,7 @@ function starts_with(str, start)
 end
 
 function split(input, sep)
-    assert(#sep == 1)
+    assert(#sep == 1, "Expected one separator character")
     local tbl = {}
 
     if input ~= nil then
@@ -65,7 +66,7 @@ function list_contains(list, value)
 end
 
 function get_temp_dir()
-    local is_windows = package.config:sub(1,1) == "\\"
+    local is_windows = string.sub(package.config, 1, 1) == "\\"
 
     if is_windows then
         return os.getenv("TEMP") .. "\\"
@@ -75,7 +76,9 @@ function get_temp_dir()
 end
 
 function file_exists(path)
-    if is_empty(path) then return false end
+    if is_empty(path) then
+        return false
+    end
     local file = io.open(path, "r")
 
     if file ~= nil then
@@ -90,9 +93,9 @@ function file_write(path, content)
     file:close()
 end
 
-local utils = require "mp.utils"
-local assdraw = require 'mp.assdraw'
-local msg = require "mp.msg"
+local utils = require("mp.utils")
+local assdraw = require("mp.assdraw")
+local msg = require("mp.msg")
 
 function file_name(value)
     local _, filename = utils.split_path(value)
@@ -104,9 +107,9 @@ local BluRayTitles = {}
 local dpiScale = 0
 local originalFontSize = o.font_size
 
-mp.commandv('script-message', 'command-palette-version', command_palette_version)
+mp.commandv("script-message", "command-palette-version", command_palette_version)
 
-local is_older_than_v0_36 = string.find(mp.get_property("mpv-version"), 'mpv v0%.[1-3][0-5]%.') == 1
+local is_older_than_v0_36 = string.find(mp.get_property("mpv-version") or "", "mpv v0%.[1-3][0-5]%.") == 1
 
 if not is_older_than_v0_36 then
     mp.set_property_native("user-data/command-palette/version", command_palette_version)
@@ -114,7 +117,7 @@ end
 
 mp.enable_messages("info")
 
-mp.register_event('log-message', function(e)
+mp.register_event("log-message", function(e)
     if e.prefix ~= "bd" then
         return
     end
@@ -135,54 +138,204 @@ end)
 local uosc_available = false
 package.path = mp.command_native({ "expand-path", "~~/script-modules/?.lua;" }) .. package.path
 
-local em = require "extended-menu"
+local em = require("extended-menu")
 local menu = em:new(o)
 local menu_content = { list = {}, current_i = nil }
 local media_info_cache = {}
 local original_set_active_func = em.set_active
 local original_get_line_func = em.get_line
 
-function em:get_bindings()
+function menu:get_bindings()
     local bindings = {
-        { 'esc',         function() self:set_active(false) end                         },
-        { 'enter',       function() self:handle_enter() end                            },
-        { 'bs',          function() self:handle_backspace() end                        },
-        { 'del',         function() self:handle_del() end                              },
-        { 'ins',         function() self:handle_ins() end                              },
-        { 'left',        function() self:prev_char() end                               },
-        { 'right',       function() self:next_char() end                               },
-        { 'ctrl+f',      function() self:next_char() end                               },
-        { 'up',          function() self:change_selected_index(-1) end                 },
-        { 'down',        function() self:change_selected_index(1) end                  },
-        { 'ctrl+up',     function() self:move_history(-1) end                          },
-        { 'ctrl+down',   function() self:move_history(1) end                           },
-        { 'ctrl+left',   function() self:prev_word() end                               },
-        { 'ctrl+right',  function() self:next_word() end                               },
-        { 'home',        function() self:go_home() end                                 },
-        { 'end',         function() self:go_end() end                                  },
-        { 'pgup',        function() self:change_selected_index(-o.lines_to_show) end   },
-        { 'pgdwn',       function() self:change_selected_index(o.lines_to_show) end    },
-        { 'ctrl+u',      function() self:del_to_start() end                            },
-        { 'ctrl+v',      function() self:paste(true) end                               },
-        { 'ctrl+bs',     function() self:del_word() end                                },
-        { 'ctrl+del',    function() self:del_next_word() end                           },
-        { 'kp_dec',      function() self:handle_char_input('.') end                    },
-        { 'mbtn_left',   function() self:handle_enter() end                            },
-        { 'mbtn_right',  function() self:set_active(false) end                         },
-        { 'wheel_up',    function() self:change_selected_index(-1) end                 },
-        { 'wheel_down',  function() self:change_selected_index(1) end                  },
-        { 'mbtn_forward',function() self:change_selected_index(-o.lines_to_show) end   },
-        { 'mbtn_back',   function() self:change_selected_index(o.lines_to_show) end    },
+        {
+            "esc",
+            function()
+                self:set_active(false)
+            end,
+        },
+        {
+            "enter",
+            function()
+                self:handle_enter()
+            end,
+        },
+        {
+            "bs",
+            function()
+                self:handle_backspace()
+            end,
+        },
+        {
+            "del",
+            function()
+                self:handle_del()
+            end,
+        },
+        {
+            "ins",
+            function()
+                self:handle_ins()
+            end,
+        },
+        {
+            "left",
+            function()
+                self:prev_char()
+            end,
+        },
+        {
+            "right",
+            function()
+                self:next_char()
+            end,
+        },
+        {
+            "ctrl+f",
+            function()
+                self:next_char()
+            end,
+        },
+        {
+            "up",
+            function()
+                self:change_selected_index(-1)
+            end,
+        },
+        {
+            "down",
+            function()
+                self:change_selected_index(1)
+            end,
+        },
+        {
+            "ctrl+up",
+            function()
+                self:move_history(-1)
+            end,
+        },
+        {
+            "ctrl+down",
+            function()
+                self:move_history(1)
+            end,
+        },
+        {
+            "ctrl+left",
+            function()
+                self:prev_word()
+            end,
+        },
+        {
+            "ctrl+right",
+            function()
+                self:next_word()
+            end,
+        },
+        {
+            "home",
+            function()
+                self:go_home()
+            end,
+        },
+        {
+            "end",
+            function()
+                self:go_end()
+            end,
+        },
+        {
+            "pgup",
+            function()
+                self:change_selected_index(-o.lines_to_show)
+            end,
+        },
+        {
+            "pgdwn",
+            function()
+                self:change_selected_index(o.lines_to_show)
+            end,
+        },
+        {
+            "ctrl+u",
+            function()
+                self:del_to_start()
+            end,
+        },
+        {
+            "ctrl+v",
+            function()
+                self:paste(true)
+            end,
+        },
+        {
+            "ctrl+bs",
+            function()
+                self:del_word()
+            end,
+        },
+        {
+            "ctrl+del",
+            function()
+                self:del_next_word()
+            end,
+        },
+        {
+            "kp_dec",
+            function()
+                self:handle_char_input(".")
+            end,
+        },
+        {
+            "mbtn_left",
+            function()
+                self:handle_enter()
+            end,
+        },
+        {
+            "mbtn_right",
+            function()
+                self:set_active(false)
+            end,
+        },
+        {
+            "wheel_up",
+            function()
+                self:change_selected_index(-1)
+            end,
+        },
+        {
+            "wheel_down",
+            function()
+                self:change_selected_index(1)
+            end,
+        },
+        {
+            "mbtn_forward",
+            function()
+                self:change_selected_index(-o.lines_to_show)
+            end,
+        },
+        {
+            "mbtn_back",
+            function()
+                self:change_selected_index(o.lines_to_show)
+            end,
+        },
     }
 
     for i = 0, 9 do
-        bindings[#bindings + 1] = {'kp' .. i, function() self:handle_char_input('' .. i) end}
+        bindings[#bindings + 1] = {
+            "kp" .. i,
+            function()
+                self:handle_char_input("" .. i)
+            end,
+        }
     end
 
     return bindings
 end
 
-function em:set_active(active)
+function menu:set_active(active)
     original_set_active_func(self, active)
 
     if not active then
@@ -190,7 +343,7 @@ function em:set_active(active)
             mp.command("script-message osc-visibility " .. osc_visibility .. " no_osd")
             osc_visibility = nil
         elseif uosc_available then
-            mp.commandv('script-message-to', 'uosc', 'disable-elements', mp.get_script_name(), '')
+            mp.commandv("script-message-to", "uosc", "disable-elements", mp.get_script_name(), "")
         end
     end
 end
@@ -213,7 +366,7 @@ end
 function get_media_info()
     local path = mp.get_property("path")
 
-    if contains(path, "://") or not file_exists(path) then
+    if not path or contains(path, "://") or not file_exists(path) then
         return
     end
 
@@ -224,7 +377,8 @@ function get_media_info()
     local format_file = get_temp_dir() .. mp.get_script_name() .. " media-info-format-v1.txt"
 
     if not file_exists(format_file) then
-        media_info_format = [[General;N: %FileNameExtension%\\nG: %Format%, %FileSize/String%, %Duration/String%, %OverallBitRate/String%, %Recorded_Date%\\n
+        local media_info_format =
+            [[General;N: %FileNameExtension%\\nG: %Format%, %FileSize/String%, %Duration/String%, %OverallBitRate/String%, %Recorded_Date%\\n
 Video;V: %Format%, %Format_Profile%, %Width%x%Height%, %BitRate/String%, %FrameRate% FPS\\n
 Audio;A: %Language/String%, %Format%, %Format_Profile%, %BitRate/String%, %Channel(s)% ch, %SamplingRate/String%, %Title%\\n
 Text;S: %Language/String%, %Format%, %Format_Profile%, %Title%\\n]]
@@ -236,7 +390,7 @@ Text;S: %Language/String%, %Format%, %Format_Profile%, %Title%\\n]]
         name = "subprocess",
         playback_only = false,
         capture_stdout = true,
-        args = {"mediainfo", "--inform=file://" .. format_file, path},
+        args = { "mediainfo", "--inform=file://" .. format_file, path },
     })
 
     if proc_result.status == 0 then
@@ -262,29 +416,29 @@ function binding_get_line(self, _, v)
     local ass = assdraw.ass_new()
     local cmd = self:ass_escape(v.cmd)
     local key = self:ass_escape(v.key)
-    local comment = self:ass_escape(v.comment or '')
+    local comment = self:ass_escape(v.comment or "")
 
     if v.priority == -1 or v.priority == -2 then
-        local why_inactive = (v.priority == -1) and 'Inactive' or 'Shadowed'
-        ass:append(self:get_font_color('comment'))
+        local why_inactive = (v.priority == -1) and "Inactive" or "Shadowed"
+        ass:append(self:get_font_color("comment"))
 
         if comment ~= "" then
-            ass:append(comment .. '\\h')
+            ass:append(comment .. "\\h")
         end
 
-        ass:append(key .. '\\h(' .. why_inactive .. ')' .. '\\h' .. cmd)
+        ass:append(key .. "\\h(" .. why_inactive .. ")" .. "\\h" .. cmd)
         return ass.text
     end
 
     if comment ~= "" then
-        ass:append(self:get_font_color('default'))
-        ass:append(comment .. '\\h')
+        ass:append(self:get_font_color("default"))
+        ass:append(comment .. "\\h")
     end
 
-    ass:append(self:get_font_color('accent'))
+    ass:append(self:get_font_color("accent"))
     ass:append(key)
-    ass:append(self:get_font_color('comment'))
-    ass:append(' ' .. cmd)
+    ass:append(self:get_font_color("comment"))
+    ass:append(" " .. cmd)
     return ass.text
 end
 
@@ -292,13 +446,13 @@ function command_palette_get_line(self, _, v)
     local ass = assdraw.ass_new()
 
     if v.key == "" then
-        ass:append(self:get_font_color('default'))
-        ass:append(self:ass_escape(v.name or ''))
+        ass:append(self:get_font_color("default"))
+        ass:append(self:ass_escape(v.name or ""))
     else
-        ass:append(self:get_font_color('default'))
-        ass:append(self:ass_escape(v.name or '') .. '\\h')
+        ass:append(self:get_font_color("default"))
+        ass:append(self:ass_escape(v.name or "") .. "\\h")
 
-        ass:append(self:get_font_color('accent'))
+        ass:append(self:get_font_color("accent"))
         ass:append(self:ass_escape("(" .. v.key .. ")"))
     end
 
@@ -308,8 +462,15 @@ end
 local function format_flags(track)
     local flags = ""
 
-    for _, flag in ipairs({"default", "forced", "dependent", "visual-impaired",
-                           "hearing-impaired", "image", "external"}) do
+    for _, flag in ipairs({
+        "default",
+        "forced",
+        "dependent",
+        "visual-impaired",
+        "hearing-impaired",
+        "image",
+        "external",
+    }) do
         if track[flag] then
             flags = flags .. flag .. " "
         end
@@ -335,54 +496,89 @@ local function get_language(lng)
         return lng
     end
 
-    if lng == "ara" then lng = "Arabic" end
-    if lng == "ben" then lng = "Bangla" end
-    if lng == "bng" then lng = "Bangla" end
-    if lng == "chi" then lng = "Chinese" end
-    if lng == "zho" then lng = "Chinese" end
-    if lng == "eng" then lng = "English" end
-    if lng == "fre" then lng = "French" end
-    if lng == "fra" then lng = "French" end
-    if lng == "ger" then lng = "German" end
-    if lng == "deu" then lng = "German" end
-    if lng == "hin" then lng = "Hindi" end
-    if lng == "ita" then lng = "Italian" end
-    if lng == "jpn" then lng = "Japanese" end
-    if lng == "kor" then lng = "Korean" end
-    if lng == "msa" then lng = "Malay" end
-    if lng == "por" then lng = "Portuguese" end
-    if lng == "pan" then lng = "Punjabi" end
-    if lng == "rus" then lng = "Russian" end
-    if lng == "spa" then lng = "Spanish" end
-    if lng == "und" then lng = "Undetermined" end
+    if lng == "ara" then
+        lng = "Arabic"
+    end
+    if lng == "ben" then
+        lng = "Bangla"
+    end
+    if lng == "bng" then
+        lng = "Bangla"
+    end
+    if lng == "chi" then
+        lng = "Chinese"
+    end
+    if lng == "zho" then
+        lng = "Chinese"
+    end
+    if lng == "eng" then
+        lng = "English"
+    end
+    if lng == "fre" then
+        lng = "French"
+    end
+    if lng == "fra" then
+        lng = "French"
+    end
+    if lng == "ger" then
+        lng = "German"
+    end
+    if lng == "deu" then
+        lng = "German"
+    end
+    if lng == "hin" then
+        lng = "Hindi"
+    end
+    if lng == "ita" then
+        lng = "Italian"
+    end
+    if lng == "jpn" then
+        lng = "Japanese"
+    end
+    if lng == "kor" then
+        lng = "Korean"
+    end
+    if lng == "msa" then
+        lng = "Malay"
+    end
+    if lng == "por" then
+        lng = "Portuguese"
+    end
+    if lng == "pan" then
+        lng = "Punjabi"
+    end
+    if lng == "rus" then
+        lng = "Russian"
+    end
+    if lng == "spa" then
+        lng = "Spanish"
+    end
+    if lng == "und" then
+        lng = "Undetermined"
+    end
 
     return lng
 end
 
 local function format_track(track)
     local lng = get_language(track.lang)
-    return (track.selected and "●" or "○") .. (
-            (lng and lng .. " " or "") ..
-            fix_codec(track.codec and track.codec .. " " or "") ..
-            (track["demux-w"] and track["demux-w"] .. "x" .. track["demux-h"]
-             .. " " or "") ..
-            (track["demux-fps"] and not track.image
-             and string.format("%.4f", track["demux-fps"]):gsub("%.?0*$", "") ..
-             " fps " or "") ..
-            (track["demux-channel-count"] and track["demux-channel-count"] ..
-             "ch " or "") ..
-            (track["codec-profile"] and track.type == "audio"
-             and track["codec-profile"] .. " " or "") ..
-            (track["demux-samplerate"] and track["demux-samplerate"] / 1000 ..
-             " kHz " or "") ..
-            (track["demux-bitrate"] and string.format("%.0f", track["demux-bitrate"] / 1000)
-             .. " kbps " or "") ..
-            (track["hls-bitrate"] and string.format("%.0f", track["hls-bitrate"] / 1000)
-             .. " HLS kbps " or "")
-        ):sub(1, -2) .. format_flags(track) .. (track.title and " " .. track.title or "")
+    return (track.selected and "●" or "○")
+        .. (
+            (lng and lng .. " " or "")
+            .. fix_codec(track.codec and track.codec .. " " or "")
+            .. (track["demux-w"] and track["demux-w"] .. "x" .. track["demux-h"] .. " " or "")
+            .. (track["demux-fps"] and not track.image and string.format("%.4f", track["demux-fps"]):gsub("%.?0*$", "") .. " fps " or "")
+            .. (track["demux-channel-count"] and track["demux-channel-count"] .. "ch " or "")
+            .. (track["codec-profile"] and track.type == "audio" and track["codec-profile"] .. " " or "")
+            .. (track["demux-samplerate"] and track["demux-samplerate"] / 1000 .. " kHz " or "")
+            .. (track["demux-bitrate"] and string.format("%.0f", track["demux-bitrate"] / 1000) .. " kbps " or "")
+            .. (track["hls-bitrate"] and string.format("%.0f", track["hls-bitrate"] / 1000) .. " HLS kbps " or "")
+        ):sub(1, -2)
+        .. format_flags(track)
+        .. (track.title and " " .. track.title or "")
 end
 
-local function select(conf)
+local function select_item(conf)
     for k, v in ipairs(conf.items) do
         table.insert(menu_content.list, { index = k, content = v })
     end
@@ -418,12 +614,11 @@ local function select_track(property, type, error)
         return
     end
 
-    select({
+    select_item({
         items = items,
         default_item = default_item,
-        submit = function (tbl)
-            mp.command("set " .. property .. " " ..
-                (tracks[tbl.index].selected and "no" or tracks[tbl.index].id))
+        submit = function(tbl)
+            mp.command("set " .. property .. " " .. (tracks[tbl.index].selected and "no" or tracks[tbl.index].id))
         end,
     })
 end
@@ -438,12 +633,13 @@ function hide_osc()
     end
 
     if uosc_available then
-        local disable_elements = "window_border, top_bar, timeline, controls, volume, idle_indicator, audio_indicator, buffering_indicator, pause_indicator"
-        mp.commandv('script-message-to', 'uosc', 'disable-elements', mp.get_script_name(), disable_elements)
+        local disable_elements =
+            "window_border, top_bar, timeline, controls, volume, idle_indicator, audio_indicator, buffering_indicator, pause_indicator"
+        mp.commandv("script-message-to", "uosc", "disable-elements", mp.get_script_name(), disable_elements)
     end
 end
 
-mp.register_script_message("show-command-palette", function (name)
+mp.register_script_message("show-command-palette", function(name)
     if dpiScale == 0 then
         dpiScale = mp.get_property_native("display-hidpi-scale", 1)
     end
@@ -458,7 +654,7 @@ mp.register_script_message("show-command-palette", function (name)
 
     if name == "Command Palette" then
         local menu_items = {}
-        local bindings = utils.parse_json(mp.get_property("input-bindings"))
+        local bindings = mp.get_property_native("input-bindings") or {}
 
         local items = {
             "Playlist",
@@ -486,10 +682,10 @@ mp.register_script_message("show-command-palette", function (name)
             local found = false
 
             for _, binding in ipairs(bindings) do
-                if contains(binding.cmd, "show-command-palette") and
-                    (contains(binding.cmd, '"' .. item .. '"') or
-                    contains(binding.cmd, "'" .. item .. "'")) then
-
+                if
+                    contains(binding.cmd, "show-command-palette")
+                    and (contains(binding.cmd, '"' .. item .. '"') or contains(binding.cmd, "'" .. item .. "'"))
+                then
                     table.insert(menu_items, { name = item, key = binding.key, cmd = binding.cmd })
                     found = true
                     break
@@ -508,10 +704,10 @@ mp.register_script_message("show-command-palette", function (name)
             mp.command(tbl.cmd)
         end
 
-        menu.filter_by_fields = {'name', 'key'}
+        menu.filter_by_fields = { "name", "key" }
         em.get_line = command_palette_get_line
     elseif name == "Bindings" then
-        local bindings = utils.parse_json(mp.get_property("input-bindings"))
+        local bindings = mp.get_property_native("input-bindings") or {}
 
         for _, v in ipairs(bindings) do
             v.key = "(" .. v.key .. ")"
@@ -548,7 +744,7 @@ mp.register_script_message("show-command-palette", function (name)
             mp.command(tbl.cmd)
         end
 
-        menu.filter_by_fields = {'cmd', 'key', 'comment'}
+        menu.filter_by_fields = { "cmd", "key", "comment" }
         em.get_line = binding_get_line
     elseif name == "Chapters" then
         local default_index = mp.get_property_native("chapter")
@@ -561,7 +757,10 @@ mp.register_script_message("show-command-palette", function (name)
         local duration = mp.get_property_native("duration", math.huge)
 
         for i, chapter in ipairs(mp.get_property_native("chapter-list")) do
-            table.insert(menu_content.list, { index = i, content = format_time(chapter.time, duration) .. " " .. chapter.title })
+            table.insert(
+                menu_content.list,
+                { index = i, content = format_time(chapter.time, duration) .. " " .. chapter.title }
+            )
         end
 
         menu_content.current_i = default_index + 1
@@ -571,7 +770,9 @@ mp.register_script_message("show-command-palette", function (name)
         end
     elseif name == "Playlist" then
         local count = mp.get_property_number("playlist-count")
-        if count == 0 then return end
+        if count == 0 then
+            return
+        end
 
         for i = 0, (count - 1) do
             local text = mp.get_property("playlist/" .. i .. "/title")
@@ -589,7 +790,7 @@ mp.register_script_message("show-command-palette", function (name)
             mp.set_property_number("playlist-pos", tbl.index - 1)
         end
     elseif name == "Commands" then
-        local commands = utils.parse_json(mp.get_property("command-list"))
+        local commands = mp.get_property_native("command-list") or {}
 
         for k, v in ipairs(commands) do
             local text = v.name
@@ -607,7 +808,7 @@ mp.register_script_message("show-command-palette", function (name)
 
         function menu:submit(tbl)
             print(tbl.content)
-            local cmd = string.match(tbl.content, '%S+')
+            local cmd = string.match(tbl.content, "%S+")
             mp.commandv("script-message-to", "console", "type", cmd .. " ")
         end
     elseif name == "Properties" then
@@ -618,26 +819,26 @@ mp.register_script_message("show-command-palette", function (name)
         end
 
         function menu:submit(tbl)
-            mp.commandv('script-message-to', 'console', 'type', "print-text ${" .. tbl.content .. "}")
+            mp.commandv("script-message-to", "console", "type", "print-text ${" .. tbl.content .. "}")
         end
     elseif name == "Options" then
         local options = split(mp.get_property("options"), ",")
 
         for k, v in ipairs(options) do
             local type = mp.get_property_osd("option-info/" .. v .. "/type", "")
-            local default =mp.get_property_osd("option-info/" .. v .. "/default-value", "")
+            local default = mp.get_property_osd("option-info/" .. v .. "/default-value", "")
             v = v .. "   (type: " .. type .. ", default: " .. default .. ")"
             table.insert(menu_content.list, { index = k, content = v })
         end
 
         function menu:submit(tbl)
             print(tbl.content)
-            local prop = string.match(tbl.content, '%S+')
+            local prop = string.match(tbl.content, "%S+")
             mp.commandv("script-message-to", "console", "type", "set " .. prop .. " ")
         end
     elseif name == "Profiles" then
-        local profiles = utils.parse_json(mp.get_property("profile-list"))
-        local ignore_list = {"builtin-pseudo-gui", "encoding", "libmpv", "pseudo-gui", "default"}
+        local profiles = mp.get_property_native("profile-list") or {}
+        local ignore_list = { "builtin-pseudo-gui", "encoding", "libmpv", "pseudo-gui", "default" }
 
         for k, v in ipairs(profiles) do
             if not list_contains(ignore_list, v.name) then
@@ -646,11 +847,11 @@ mp.register_script_message("show-command-palette", function (name)
         end
 
         function menu:submit(tbl)
-            mp.command("show-text " .. tbl.content);
-            mp.command("apply-profile " .. tbl.content);
+            mp.command("show-text " .. tbl.content)
+            mp.command("apply-profile " .. tbl.content)
         end
     elseif name == "Audio Devices" then
-        local devices = utils.parse_json(mp.get_property("audio-device-list"))
+        local devices = mp.get_property_native("audio-device-list") or {}
         local current_name = mp.get_property("audio-device")
 
         for k, v in ipairs(devices) do
@@ -671,8 +872,12 @@ mp.register_script_message("show-command-palette", function (name)
         for k, v in ipairs(split(o.aspect_ratios, ",")) do
             local display_name = v
 
-            if display_name == "0"  then display_name = "0 (square pixels)" end
-            if display_name == "-1" then display_name = "-1 (original)" end
+            if display_name == "0" then
+                display_name = "0 (square pixels)"
+            end
+            if display_name == "-1" then
+                display_name = "-1 (original)"
+            end
 
             table.insert(menu_content.list, { index = k, content = display_name, value = v })
 
@@ -694,11 +899,11 @@ mp.register_script_message("show-command-palette", function (name)
             mp.command("set video-aspect-override " .. tbl.value)
         end
     elseif name == "Stream Quality" then
-        local ytdl_format = mp.get_property_native('ytdl-format')
+        local ytdl_format = mp.get_property_native("ytdl-format")
 
         for k, v in ipairs(split(o.stream_quality_options, ",")) do
-            local format = 'bestvideo[height<=?' .. v .. ']+bestaudio/best[height<=?' .. v .. ']/best'
-            table.insert(menu_content.list, { index = k, content = v .. 'p', value = format })
+            local format = "bestvideo[height<=?" .. v .. "]+bestaudio/best[height<=?" .. v .. "]/best"
+            table.insert(menu_content.list, { index = k, content = v .. "p", value = format })
 
             if format == ytdl_format then
                 menu_content.current_i = k
@@ -706,21 +911,21 @@ mp.register_script_message("show-command-palette", function (name)
         end
 
         function menu:submit(tbl)
-            mp.set_property('ytdl-format', tbl.value)
+            mp.set_property("ytdl-format", tbl.value)
             mp.commandv("show-text", "Stream Quality: " .. tbl.content)
 
-            local duration = mp.get_property_native('duration')
-            local time_pos = mp.get_property('time-pos')
+            local duration = mp.get_property_native("duration")
+            local time_pos = mp.get_property("time-pos")
 
-            mp.command('playlist-play-index current')
+            mp.command("playlist-play-index current")
 
             if duration and duration > 0 then
                 local function seeker()
-                    mp.commandv('seek', time_pos, 'absolute')
+                    mp.commandv("seek", time_pos, "absolute")
                     mp.unregister_event(seeker)
                 end
 
-                mp.register_event('file-loaded', seeker)
+                mp.register_event("file-loaded", seeker)
             end
         end
     elseif name == "Tracks" then
@@ -729,9 +934,15 @@ mp.register_script_message("show-command-palette", function (name)
         for i, track in ipairs(mp.get_property_native("track-list")) do
             local type = track.image and "I" or track.type
 
-            if type == "video" then type = "V" end
-            if type == "audio" then type = "A" end
-            if type == "sub" then type = "S" end
+            if type == "video" then
+                type = "V"
+            end
+            if type == "audio" then
+                type = "A"
+            end
+            if type == "sub" then
+                type = "S"
+            end
 
             tracks[i] = type .. ": " .. format_track(track)
         end
@@ -741,9 +952,9 @@ mp.register_script_message("show-command-palette", function (name)
             return
         end
 
-        select({
+        select_item({
             items = tracks,
-            submit = function (tbl)
+            submit = function(tbl)
                 local track = mp.get_property_native("track-list/" .. tbl.index - 1)
 
                 if track then
@@ -754,7 +965,9 @@ mp.register_script_message("show-command-palette", function (name)
     elseif name == "Audio Tracks" then
         if o.use_mediainfo then
             local mi = get_media_info()
-            if mi == nil then return end
+            if mi == nil then
+                return
+            end
             local tracks = split(mi .. "\nA: None", "\n")
             local id = 0
 
@@ -768,7 +981,7 @@ mp.register_script_message("show-command-palette", function (name)
             menu_content.current_i = mp.get_property_number("aid") or id
 
             function menu:submit(tbl)
-                mp.command("set aid " .. ((tbl.index == id) and 'no' or tbl.index))
+                mp.command("set aid " .. ((tbl.index == id) and "no" or tbl.index))
             end
         else
             select_track("aid", "audio", "No available audio tracks")
@@ -776,7 +989,9 @@ mp.register_script_message("show-command-palette", function (name)
     elseif name == "Subtitle Tracks" then
         if o.use_mediainfo then
             local mi = get_media_info()
-            if mi == nil then return end
+            if mi == nil then
+                return
+            end
             local tracks = split(mi .. "\nS: None", "\n")
             local id = 0
 
@@ -790,7 +1005,7 @@ mp.register_script_message("show-command-palette", function (name)
             menu_content.current_i = mp.get_property_number("sid") or id
 
             function menu:submit(tbl)
-                mp.command("set sid " .. ((tbl.index == id) and 'no' or tbl.index))
+                mp.command("set sid " .. ((tbl.index == id) and "no" or tbl.index))
             end
         else
             select_track("sid", "sub", "No available subtitle tracks")
@@ -810,7 +1025,9 @@ mp.register_script_message("show-command-palette", function (name)
     elseif name == "Video Tracks" then
         if o.use_mediainfo then
             local mi = get_media_info()
-            if mi == nil then return end
+            if mi == nil then
+                return
+            end
             local tracks = split(mi .. "\nV: None", "\n")
             local id = 0
 
@@ -824,7 +1041,7 @@ mp.register_script_message("show-command-palette", function (name)
             menu_content.current_i = mp.get_property_number("vid") or id
 
             function menu:submit(tbl)
-                mp.command("set vid " .. ((tbl.index == id) and 'no' or tbl.index))
+                mp.command("set vid " .. ((tbl.index == id) and "no" or tbl.index))
             end
         else
             select_track("vid", "video", "No available video tracks")
@@ -840,9 +1057,9 @@ mp.register_script_message("show-command-palette", function (name)
             table.insert(items, "Title " .. k .. "   " .. v)
         end
 
-        select({
+        select_item({
             items = items,
-            submit = function (tbl)
+            submit = function(tbl)
                 mp.commandv("loadfile", "bd://" .. (tbl.index - 1))
             end,
         })
@@ -855,19 +1072,41 @@ mp.register_script_message("show-command-palette", function (name)
         end
 
         if sub.external and sub["external-filename"]:find("^edl://") then
-            sub["external-filename"] = sub["external-filename"]:match('https?://.*')
-                                       or sub["external-filename"]
+            sub["external-filename"] = sub["external-filename"]:match("https?://.*") or sub["external-filename"]
         end
 
         local r = mp.command_native({
             name = "subprocess",
             capture_stdout = true,
-            args = sub.external
-                and {"ffmpeg", "-loglevel", "error", "-i", sub["external-filename"],
-                     "-f", "lrc", "-map_metadata", "-1", "-fflags", "+bitexact", "-"}
-                or {"ffmpeg", "-loglevel", "error", "-i", mp.get_property("path"),
-                    "-map", "s:" .. sub["id"] - 1, "-f", "lrc", "-map_metadata",
-                    "-1", "-fflags", "+bitexact", "-"}
+            args = sub.external and {
+                "ffmpeg",
+                "-loglevel",
+                "error",
+                "-i",
+                sub["external-filename"],
+                "-f",
+                "lrc",
+                "-map_metadata",
+                "-1",
+                "-fflags",
+                "+bitexact",
+                "-",
+            } or {
+                "ffmpeg",
+                "-loglevel",
+                "error",
+                "-i",
+                mp.get_property("path"),
+                "-map",
+                "s:" .. sub["id"] - 1,
+                "-f",
+                "lrc",
+                "-map_metadata",
+                "-1",
+                "-fflags",
+                "+bitexact",
+                "-",
+            },
         })
 
         if r.error_string == "init" then
@@ -887,18 +1126,17 @@ mp.register_script_message("show-command-palette", function (name)
 
         for line in r.stdout:gsub("<.->", ""):gsub("{\\.-}", ""):gmatch("[^\n]+") do
             sub_times[#sub_times + 1] = line:match("%d+") * 60 + line:match(":([%d%.]*)")
-            sub_lines[#sub_lines + 1] = format_time(sub_times[#sub_times], duration) ..
-                                        " " .. line:gsub(".*]", "", 1)
+            sub_lines[#sub_lines + 1] = format_time(sub_times[#sub_times], duration) .. " " .. line:gsub(".*]", "", 1)
 
             if sub_times[#sub_times] <= time_pos then
                 default_item = #sub_times
             end
         end
 
-        select({
+        select_item({
             items = sub_lines,
             default_item = default_item,
-            submit = function (tbl)
+            submit = function(tbl)
                 if mp.get_property_native("current-tracks/video/image") ~= false then
                     delay = delay + 0.1
                 end
@@ -920,14 +1158,14 @@ mp.register_script_message("show-command-palette", function (name)
     menu:init(menu_content)
 end)
 
-mp.register_script_message('uosc-version', function(version)
-    local major, minor = version:match('^(%d+)%.(%d+)')
+mp.register_script_message("uosc-version", function(version)
+    local major, minor = version:match("^(%d+)%.(%d+)")
     if major and minor and tonumber(major) >= 5 and tonumber(minor) >= 0 then
         uosc_available = true
     end
 end)
 
-mp.register_script_message("show-command-palette-json", function (json)
+mp.register_script_message("show-command-palette-json", function(json)
     if dpiScale == 0 then
         dpiScale = mp.get_property_native("display-hidpi-scale", 1)
     end

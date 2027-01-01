@@ -1,11 +1,11 @@
-local mp = require 'mp'
-local msg = require 'mp.msg'
-local utils = require 'mp.utils'
-local fb = require 'file-browser'
+local mp = require("mp")
+local msg = require("mp.msg")
+local utils = require("mp.utils")
+local fb = require("file-browser")
 
 local ftp = {
     priority = 100,
-    api_version = "1.1.0"
+    api_version = "1.1.0",
 }
 
 function ftp:can_parse(directory)
@@ -14,34 +14,34 @@ end
 
 local function execute(args)
     msg.debug(utils.to_string(args))
-    local _, cmd = fb.get_parse_state():yield(
-        mp.command_native_async({
-            name = "subprocess",
-            playback_only = false,
-            capture_stdout = true,
-            capture_stderr = true,
-            args = args
-        }, fb.coroutine.callback())
-    )
+    local _, cmd = fb.get_parse_state():yield(mp.command_native_async({
+        name = "subprocess",
+        playback_only = false,
+        capture_stdout = true,
+        capture_stderr = true,
+        args = args,
+    }, fb.coroutine.callback()))
     return cmd
 end
 
 local function urlEncode(url)
-    local domain, path = string.match(url, '(ftp://[^/]-/)(.*)')
-    if not path then return url end
+    local domain, path = string.match(url, "(ftp://[^/]-/)(.*)")
+    if not path then
+        return url
+    end
 
-    path = string.gsub(path, '[^%w.~_%-]', function(c)
-        return ('%%%x'):format(string.byte(c))
+    path = string.gsub(path, "[^%w.~_%-]", function(c)
+        return ("%%%x"):format(string.byte(c))
     end)
-    return domain..path
+    return domain .. path
 end
 
 function ftp:parse(directory)
     msg.verbose(directory)
 
-    local res = execute({"curl", "-k", "-g", "--retry", "4", urlEncode(directory)})
+    local res = execute({ "curl", "-k", "-g", "--retry", "4", urlEncode(directory) })
 
-    local entries = execute({"curl", "-k", "-g", "-l", "--retry", "4", urlEncode(directory)})
+    local entries = execute({ "curl", "-k", "-g", "-l", "--retry", "4", urlEncode(directory) })
 
     if entries.status == 28 then
         msg.error(entries.stderr)
@@ -59,15 +59,15 @@ function ftp:parse(directory)
     local i = 1
     for str in string.gmatch(entries.stdout, "[^\r\n]+") do
         if str and response[i] then
-            msg.trace(str .. ' | ' .. response[i])
+            msg.trace(str .. " | " .. response[i])
 
-            if response[i]:sub(1,1) == "d" then
-                table.insert(list, { name = str..'/', type = "dir" })
+            if response[i]:sub(1, 1) == "d" then
+                table.insert(list, { name = str .. "/", type = "dir" })
             else
                 table.insert(list, { name = str, type = "file" })
             end
 
-            i = i+1
+            i = i + 1
         end
     end
 

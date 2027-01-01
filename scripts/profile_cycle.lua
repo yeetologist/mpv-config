@@ -7,12 +7,18 @@ local current = nil
 
 local function read_state()
     local f = io.open(STATE, "r")
-    if not f then return nil end
+    if not f then
+        return nil
+    end
     local name = f:read("*l")
     f:close()
-    if name then name = name:gsub("%s+", "") end
+    if name then
+        name = name:gsub("%s+", "")
+    end
     for _, p in ipairs(PROFILES) do
-        if name == p then return name end
+        if name == p then
+            return name
+        end
     end
     return nil
 end
@@ -42,7 +48,10 @@ end
 local function cycle()
     local idx = 1
     for i, p in ipairs(PROFILES) do
-        if p == current then idx = i break end
+        if p == current then
+            idx = i
+            break
+        end
     end
     local next_p = PROFILES[idx % #PROFILES + 1]
     apply(next_p, true)
@@ -50,8 +59,12 @@ local function cycle()
 end
 
 mp.register_event("file-loaded", function()
-    if current then return end
-    if mp.get_property("current-vo") == "null" then return end
+    if current then
+        return
+    end
+    if mp.get_property("current-vo") == "null" then
+        return
+    end
     local saved = read_state()
     if saved and saved ~= PROFILES[1] then
         apply(saved, false)

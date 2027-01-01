@@ -1,43 +1,49 @@
-local mp = require 'mp'
+local mp = require("mp")
 
-local o = require 'modules.options'
+local o = require("modules.options")
 
-package.path = mp.command_native({"expand-path", o.module_directory}).."/?.lua;"..package.path
+package.path = mp.command_native({ "expand-path", o.module_directory }) .. "/?.lua;" .. package.path
 
-local addons = require 'modules.addons'
-local keybinds = require 'modules.keybinds'
-local setup = require 'modules.setup'
-local controls = require 'modules.controls'
-local observers = require 'modules.observers'
-local script_messages = require 'modules.script-messages'
+local addons = require("modules.addons")
+local keybinds = require("modules.keybinds")
+local setup = require("modules.setup")
+local controls = require("modules.controls")
+local observers = require("modules.observers")
+local script_messages = require("modules.script-messages")
 
 local input_loaded, input = pcall(require, "mp.input")
 local user_input_loaded, user_input = pcall(require, "user-input-module")
 
 setup.root()
 addons.load_internal_addons()
-if o.addons then addons.load_external_addons() end
+if o.addons then
+    addons.load_external_addons()
+end
 addons.setup_addons()
 
 setup.extensions_list()
 setup.substitutions()
 keybinds.setup_keybinds()
 
-mp.observe_property('path', 'string', observers.current_directory)
-if o.align_x == 'auto' then mp.observe_property('osd-align-x', 'string', observers.osd_align) end
-if o.align_y == 'auto' then mp.observe_property('osd-align-y', 'string', observers.osd_align) end
+mp.observe_property("path", "string", observers.current_directory)
+if o.align_x == "auto" then
+    mp.observe_property("osd-align-x", "string", observers.osd_align)
+end
+if o.align_y == "auto" then
+    mp.observe_property("osd-align-y", "string", observers.osd_align)
+end
 
-mp.register_script_message('=>', script_messages.chain)
-mp.register_script_message('delay-command', script_messages.delay_command)
-mp.register_script_message('conditional-command', script_messages.conditional_command)
-mp.register_script_message('evaluate-expressions', script_messages.evaluate_expressions)
-mp.register_script_message('run-statement', script_messages.run_statement)
+mp.register_script_message("=>", script_messages.chain)
+mp.register_script_message("delay-command", script_messages.delay_command)
+mp.register_script_message("conditional-command", script_messages.conditional_command)
+mp.register_script_message("evaluate-expressions", script_messages.evaluate_expressions)
+mp.register_script_message("run-statement", script_messages.run_statement)
 
-mp.register_script_message('browse-directory', controls.browse_directory)
+mp.register_script_message("browse-directory", controls.browse_directory)
 mp.register_script_message("get-directory-contents", script_messages.get_directory_contents)
 
-mp.add_key_binding(nil,'browse-files', controls.toggle)
-mp.add_key_binding(nil,'open-browser', controls.open)
+mp.add_key_binding(nil, "browse-files", controls.toggle)
+mp.add_key_binding(nil, "open-browser", controls.open)
 
 if input_loaded then
     mp.add_key_binding(nil, "browse-directory/get-user-input", function()
@@ -47,11 +53,11 @@ if input_loaded then
             submit = function(text)
                 controls.browse_directory(text)
                 input.terminate()
-            end
+            end,
         })
     end)
 elseif user_input_loaded then
     mp.add_key_binding(nil, "browse-directory/get-user-input", function()
-        user_input.get_user_input(controls.browse_directory, {request_text = "open directory:"})
+        user_input.get_user_input(controls.browse_directory, { request_text = "open directory:" })
     end)
 end
