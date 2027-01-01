@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function sextubeBestHls(html: string): string | undefined {
     const blob = /atob\("([^"]+)/.exec(html)?.[1];
@@ -8,7 +10,7 @@ export function sextubeBestHls(html: string): string | undefined {
     let best: { url: string; height: number } | undefined;
     for (const m of listing.matchAll(/title="(\d+)p"[^>]*src="(https?:\/\/[^"]+)"/g)) {
         const height = Number(m[1]);
-        if (!best || height > best.height) best = { url: m[2], height };
+        if (!best || height > best.height) best = { url: required(m[2]), height };
     }
     return best?.url;
 }
@@ -37,11 +39,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         .exec(html)?.[1]
         ?.replace(/SexTube6?$/i, '')
         .trim();
-    return {
+    return compact({
         success: true,
         url,
         name: title ? `${title}.mp4` : undefined,
         referer: playerUrl,
         headers: { Referer: playerUrl },
-    };
+    });
 }

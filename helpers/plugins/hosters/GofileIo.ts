@@ -1,9 +1,13 @@
+import { gofileAccount, gofileContent } from '../../lib/resolver_schemas.ts';
+import * as schema from '../../lib/schema.ts';
+import '../../lib/env.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ResolverResult } from '../../lib/deadline.ts';
+import { type ResolverResult, runWithDeadline } from '../../lib/deadline.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 function sha256Hex(input: string): string {
     return createHash('sha256').update(input, 'utf8').digest('hex');
@@ -14,7 +18,7 @@ function getCandidatePasswords(url: string): string[] {
 
     const m = /[#&]password=([^&#]+)/i.exec(url);
     if (m) {
-        passwords.push(decodeURIComponent(m[1]));
+        passwords.push(decodeURIComponent(required(m[1])));
     } else {
         try {
             const frag = new URL(url).hash.replace(/^#/, '');
@@ -24,7 +28,8 @@ function getCandidatePasswords(url: string): string[] {
         } catch {}
     }
 
-    const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
+    const { APPDATA } = process.env;
+    const pwFile = join(APPDATA || '', 'mpv', 'passwords.txt');
     if (existsSync(pwFile)) {
         try {
             for (const rawLine of readFileSync(pwFile, 'utf8').split(/\r?\n/)) {
@@ -75,9 +80,9 @@ export async function resolveUrl(urlOrCid: string): Promise<ResolverResult> {
 
     if (urlOrCid.startsWith('http')) {
         const mCid = /gofile\.io\/(?:#download#|\?c=|d\/)([A-Za-z0-9\-_]+)/.exec(urlOrCid);
-        contentId = mCid ? mCid[1] : urlOrCid.replace(/\/+$/, '').split('/').pop() || urlOrCid;
+        contentId = mCid ? required(mCid[1]) : urlOrCid.replace(/\/+$/, '').split('/').pop() || urlOrCid;
         const mFile = /[#&]file=([a-fA-F0-9-]+)/.exec(urlOrCid);
-        if (mFile) targetFileId = mFile[1];
+        if (mFile) targetFileId = required(mFile[1]);
         passwords = getCandidatePasswords(urlOrCid);
     }
 
@@ -94,7 +99,7 @@ export async function resolveUrl(urlOrCid: string): Promise<ResolverResult> {
             },
             timeoutMs: 10000,
         });
-        const accData = (await r1.json()) as { data?: { token?: string } };
+        const accData = schema.read(await schema.response(r1), gofileAccount);
         const token = accData.data?.token;
         if (!token) return { success: false, error: 'Failed to obtain Gofile guest token' };
 
@@ -120,7 +125,7 @@ export async function resolveUrl(urlOrCid: string): Promise<ResolverResult> {
                 },
                 timeoutMs: 10000,
             });
-            res = (await r2.json()) as GofileContentResponse;
+            res = schema.read(await schema.response(r2), gofileContent);
             if (res.status === 'ok') break;
             const pwStatus = String(res.data?.passwordStatus ?? '').toLowerCase();
             if (!pwStatus.includes('password')) break;
@@ -174,10 +179,10 @@ export async function resolveUrl(urlOrCid: string): Promise<ResolverResult> {
 
 export const deadlineSec = 30;
 export function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveUrl(ctx.url.trim()) as Promise<HosterResult>;
+    return resolveUrl(ctx.url.trim());
 }
 
 if (import.meta.main) {
     const cid = process.argv[2] || 'QGUaoZeo';
-    console.log(JSON.stringify(await resolveUrl(cid)));
+    console.log(JSON.stringify(await runWithDeadline(() => resolveUrl(cid), deadlineSec, 'GofileIo')));
 }

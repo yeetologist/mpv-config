@@ -1,6 +1,8 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const shareM = /\/s\/([a-z0-9]+)/i.exec(ctx.url);
@@ -23,14 +25,16 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const seen = new Set<string>();
 
     for (const m of html.matchAll(/"typedID"\s*:\s*"f_(\d+)"[^}]{0,240}?"name"\s*:\s*"([^"]+)"/g)) {
-        const fid = m[1];
+        const fid = required(m[1]);
         if (seen.has(fid)) continue;
         seen.add(fid);
-        items.push({
-            url: `https://app.box.com/index.php?rm=box_download_shared_file&shared_name=${encodeURIComponent(shareM[1])}&file_id=f_${fid}`,
-            name: m[2],
-            referer: ctx.url,
-        });
+        items.push(
+            compact({
+                url: `https://app.box.com/index.php?rm=box_download_shared_file&shared_name=${encodeURIComponent(required(shareM[1]))}&file_id=f_${fid}`,
+                name: m[2],
+                referer: ctx.url,
+            }),
+        );
     }
 
     if (items.length === 0) {

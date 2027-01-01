@@ -1,6 +1,8 @@
 import { createDecipheriv } from 'node:crypto';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const API_BASE = 'https://api.lixstreamingcaio.com/v2';
 const AES_KEY = Buffer.from('GNgN1lHXIFCQd8hSEZIeqozKInQTFNXj', 'utf8');
@@ -21,9 +23,9 @@ export function extractLixstreamIds(rawUrl: string): { shortId?: string; suid?: 
         if (p && f) return { suid: p, sid: f };
     } catch {}
     const folderM = /\/(?:s|e|d|v)\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)/.exec(rawUrl);
-    if (folderM) return { suid: folderM[1], sid: folderM[2] };
+    if (folderM) return compact({ suid: folderM[1], sid: folderM[2] });
     const singleM = /\/(?:s|e|d|v|f)\/([A-Za-z0-9_-]+)/.exec(rawUrl);
-    if (singleM) return { shortId: singleM[1] };
+    if (singleM) return compact({ shortId: singleM[1] });
     return {};
 }
 
@@ -42,13 +44,16 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         ids.suid && ids.sid
             ? `${API_BASE}/s/home/resource/${ids.suid}/${ids.sid}`
             : `${API_BASE}/s/home/resources/${ids.shortId}`;
-    const metaResp = await fetchWithTimeout(metaUrl, {
-        method: ids.suid && ids.sid ? 'GET' : 'POST',
-        jar: ctx.jar,
-        headers: ids.suid && ids.sid ? headers : { ...headers, 'Content-Type': 'application/json' },
-        body: ids.suid && ids.sid ? undefined : '',
-        timeoutMs: 15000,
-    });
+    const metaResp = await fetchWithTimeout(
+        metaUrl,
+        compact({
+            method: ids.suid && ids.sid ? 'GET' : 'POST',
+            jar: ctx.jar,
+            headers: ids.suid && ids.sid ? headers : { ...headers, 'Content-Type': 'application/json' },
+            body: ids.suid && ids.sid ? undefined : '',
+            timeoutMs: 15000,
+        }),
+    );
 
     if (metaResp.status === 404) {
         return { success: false, error: 'LixstreamCom: video not found (HTTP 404)' };
@@ -57,10 +62,21 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `LixstreamCom: API HTTP ${metaResp.status}` };
     }
 
-    const meta = (await metaResp.json()) as {
-        suid?: string;
-        files?: Array<{ id?: string; display_name?: string; thumbnail?: string }>;
-    };
+    const meta = schema.read(
+        await schema.response(metaResp),
+        schema.object({
+            suid: schema.optional(schema.text),
+            files: schema.optional(
+                schema.array(
+                    schema.object({
+                        id: schema.optional(schema.text),
+                        display_name: schema.optional(schema.text),
+                        thumbnail: schema.optional(schema.text),
+                    }),
+                ),
+            ),
+        }),
+    );
     const fileinfo = meta.files?.[0];
     if (!fileinfo?.id) {
         return { success: false, error: 'LixstreamCom: file not found in API response' };
@@ -82,7 +98,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `LixstreamCom: assets API HTTP ${assetResp.status}` };
     }
 
-    const asset = (await assetResp.json()) as { url?: string };
+    const asset = schema.read(await schema.response(assetResp), schema.object({ url: schema.optional(schema.text) }));
     if (!asset.url) {
         return { success: false, error: 'LixstreamCom: encrypted stream URL missing' };
     }

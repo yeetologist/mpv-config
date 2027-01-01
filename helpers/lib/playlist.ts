@@ -22,8 +22,7 @@ function pruneOldPlaylists(): void {
             } catch {}
         }
         entries.sort((a, b) => b.mtime - a.mtime);
-        for (let i = 0; i < entries.length; i++) {
-            const e = entries[i];
+        for (const [i, e] of entries.entries()) {
             if (i >= PLAYLIST_KEEP || now - e.mtime > PLAYLIST_MAX_AGE_MS) {
                 try {
                     unlinkSync(e.path);
@@ -49,8 +48,7 @@ export function writePlaylistFile(title: string, items: CrawlItem[]): string {
     if (title) {
         lines.push(`#PLAYLIST:${sanitizeExtinfTitle(title)}`);
     }
-    for (let idx = 0; idx < items.length; idx++) {
-        const item = items[idx];
+    for (const [idx, item] of items.entries()) {
         const label = sanitizeExtinfTitle(item.name || `${title || 'Item'} #${idx + 1}`);
         lines.push(`#EXTINF:-1,${label}`);
         lines.push(item.url);

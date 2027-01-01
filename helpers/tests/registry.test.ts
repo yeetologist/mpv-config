@@ -7,6 +7,7 @@ import { loadCatalog } from '../lib/chain.ts';
 import { clearCookieCache, domainMatchesCookie, loadCookiesForHost, parseNetscapeCookies } from '../lib/cookies.ts';
 import { CookieJar } from '../lib/http.ts';
 import { writePlaylistFile } from '../lib/playlist.ts';
+import { required } from '../lib/required.ts';
 import {
     decodeHexEscapes,
     decodeUnicodeEscapes,
@@ -42,7 +43,8 @@ describe('jd_registry & catalog integrity', () => {
         const lua = readFileSync(luaPath, 'utf8');
         const matches = Array.from(lua.matchAll(/\["([^"]+)"\]\s*=\s*"([^"]+)"/g));
 
-        for (const [, domain] of matches) {
+        for (const match of matches) {
+            const domain = required(match[1]);
             if (domain in BROAD_PATH_GUARDS) continue;
             expect(isReservedDomain(domain)).toBe(false);
             expect(domain).not.toContain('pixeldrain');

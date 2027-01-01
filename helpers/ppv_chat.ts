@@ -1,53 +1,33 @@
 import { appendFileSync, writeFileSync } from 'node:fs';
+import { ppvStreams } from './lib/resolver_schemas.ts';
+import * as schema from './lib/schema.ts';
 
 const USER_AGENT =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const API_ENDPOINTS = ['https://api.ppv.st/api/streams', 'https://api.ppv.cx/api/streams'];
 
-interface RawSubstream {
-    id?: number | string;
-    uri_name?: string;
-}
-
-interface RawStream {
-    id?: number | string;
-    uri_name?: string;
-    substreams?: RawSubstream[];
-}
-
-interface RawCategory {
-    streams?: RawStream[];
-}
-
-interface ApiStreamsResponse {
-    streams?: RawCategory[];
-}
-
-interface RawChatMessage {
-    uuid?: string;
-    username?: string;
-    message?: string;
-    color?: string;
-    badges?: unknown;
-    admin?: boolean | number;
-    system_user_id?: number | string;
-}
-
-interface RawWsPayload {
-    prefill?: RawChatMessage[];
-    message?: string;
-    uuid?: string;
-    username?: string;
-    color?: string;
-    badges?: unknown;
-    admin?: boolean | number;
-    system_user_id?: number | string;
-    viewers?: number | string;
-    pinned?: RawChatMessage | null;
-    delete?: string | number;
-    type?: string;
-}
+const chatId = schema.union([schema.text, schema.number]);
+const messageFields = {
+    uuid: schema.optional(schema.text),
+    username: schema.optional(schema.text),
+    message: schema.optional(schema.text),
+    color: schema.optional(schema.text),
+    badges: schema.optional(schema.unknown),
+    admin: schema.optional(schema.union([schema.number, schema.boolean])),
+    system_user_id: schema.optional(chatId),
+};
+const chatMessage = schema.object(messageFields);
+const chatPayload = schema.object({
+    ...messageFields,
+    prefill: schema.optional(schema.array(chatMessage)),
+    viewers: schema.optional(chatId),
+    pinned: schema.optional(schema.nullable(chatMessage)),
+    delete: schema.optional(chatId),
+    type: schema.optional(schema.text),
+});
+type RawChatMessage = schema.Input<typeof chatMessage>;
+type RawWsPayload = schema.Input<typeof chatPayload>;
 
 interface NormalizedMessage {
     uuid: string;
@@ -101,7 +81,7 @@ async function resolveStreamId(uriOrId: string): Promise<string | null> {
                 signal: AbortSignal.timeout(8000),
             });
             if (!resp.ok) continue;
-            const data = (await resp.json()) as ApiStreamsResponse;
+            const data = schema.read(await schema.response(resp), ppvStreams);
             for (const cat of data.streams ?? []) {
                 for (const stream of cat.streams ?? []) {
                     const parentId = stream.id !== undefined ? String(stream.id) : null;
@@ -164,7 +144,7 @@ function connect(channelId: string, isReconnect: boolean): void {
         if (stopping) return;
         let payload: RawWsPayload;
         try {
-            payload = JSON.parse(String(event.data)) as RawWsPayload;
+            payload = schema.read(schema.parse(String(event.data)), chatPayload);
         } catch {
             return;
         }
@@ -243,4 +223,4 @@ async function main(): Promise<void> {
     connect(channelId, false);
 }
 
-main();
+await main();

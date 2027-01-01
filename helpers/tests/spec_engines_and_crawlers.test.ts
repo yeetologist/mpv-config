@@ -5,6 +5,7 @@ import { extractFolderItemsFromHtml } from '../engines/jd_folder_spec.ts';
 import { extractRedirectTargetsFromHtml } from '../engines/jd_redirector_spec.ts';
 import { extractVideoFromSpecHtml } from '../engines/jd_video_spec.ts';
 import { auditCoverage, sanitizeJavaRegexToJs } from '../jd_catalog_builder.ts';
+import { required } from '../lib/required.ts';
 import { loadPluginSpecs } from '../lib/spec_loader.ts';
 import { parseYandexFolderPayload } from '../plugins/decrypters/DiskYandexNetFolder.ts';
 import { parseFEmbedApiResponse } from '../plugins/decrypters/FEmbedDecrypter.ts';
@@ -124,7 +125,7 @@ describe('Waves 5-8 bespoke multi-domain hosters & cloud crawlers', () => {
             'https://kemono.su',
             'https://kemono.su/patreon/user/1',
         );
-        expect(kemono[0].url).toBe('https://kemono.su/data/aa/bb/clip.mp4');
+        expect(required(kemono[0]).url).toBe('https://kemono.su/data/aa/bb/clip.mp4');
 
         const lix = parseLixstreamFolderResponse(
             { suid: 'u1', files: [{ id: 'f1', display_name: 'a.mp4.m3u8' }] },
@@ -139,7 +140,7 @@ describe('Waves 5-8 bespoke multi-domain hosters & cloud crawlers', () => {
                 { file: 'https://cdn.test/1080.mp4', label: '1080p' },
             ],
         });
-        expect(fembed[0].url).toBe('https://cdn.test/1080.mp4');
+        expect(required(fembed[0]).url).toBe('https://cdn.test/1080.mp4');
 
         expect(parseOneFichierFolderHtml(`<a href="https://1fichier.com/?abcdefghij12">Movie.mkv</a>`)).toEqual([
             { url: 'https://1fichier.com/?abcdefghij12', name: 'Movie.mkv' },

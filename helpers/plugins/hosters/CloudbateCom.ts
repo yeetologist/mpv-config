@@ -1,5 +1,6 @@
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function findCloudbateSource(html: string): string | null {
     return (
@@ -36,7 +37,10 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     });
     let video: unknown;
     try {
-        video = ((await ajax.json()) as { video?: unknown }).video;
+        video = schema.read(
+            await schema.response(ajax),
+            schema.object({ video: schema.optional(schema.unknown) }),
+        ).video;
     } catch {
         return { success: false, error: 'CloudbateCom: invalid AJAX response (plugin defect)' };
     }

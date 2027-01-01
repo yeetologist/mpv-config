@@ -1,6 +1,8 @@
 import { resolve as resolveEvilangel } from '../../engines/evilangel.ts';
+import { compact } from '../../lib/compact.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const TRAILER_URL = /^https?:\/\/(?:www\.)?evilangel\.com\/[a-z]{2}\/video\/([A-Za-z0-9\-_%]+)\/(\d+)$/i;
 const DEFAULT_TRAILER_SERVER = 'https://trailers-evilangel.gammacdn.com';
@@ -18,11 +20,21 @@ export function parseEvilangelPlayerOptions(html: string): { host?: string; scen
     const raw = /ScenePlayerOptions = (\{.*?\});window\./.exec(html)?.[1];
     if (!raw) return {};
     try {
-        const opts = (JSON.parse(raw) as { playerOptions?: { host?: unknown; sceneTitle?: unknown } }).playerOptions;
-        return {
+        const opts = schema.read(
+            schema.parse(raw),
+            schema.object({
+                playerOptions: schema.optional(
+                    schema.object({
+                        host: schema.optional(schema.unknown),
+                        sceneTitle: schema.optional(schema.unknown),
+                    }),
+                ),
+            }),
+        ).playerOptions;
+        return compact({
             host: typeof opts?.host === 'string' ? opts.host : undefined,
             sceneTitle: typeof opts?.sceneTitle === 'string' ? opts.sceneTitle : undefined,
-        };
+        });
     } catch {
         return {};
     }
@@ -42,11 +54,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const player = parseEvilangelPlayerOptions(html);
     const fileId = TRAILER_URL.exec(ctx.url)?.[2] ?? '';
     const pageUrl = resp.url || ctx.url;
-    return {
+    return compact({
         success: true,
         url: (player.host || DEFAULT_TRAILER_SERVER) + path,
         name: player.sceneTitle ? `${fileId}_${player.sceneTitle}` : undefined,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

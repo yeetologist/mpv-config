@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractPscpFid(url: string): string | null {
     return /\/w\/([^/?#]+)/.exec(url)?.[1] ?? null;
@@ -7,7 +8,12 @@ export function extractPscpFid(url: string): string | null {
 
 export function parsePscpReplayUrl(json: string): string | null {
     try {
-        const parsed = JSON.parse(json) as { broadcast?: { replay_url?: unknown } };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({
+                broadcast: schema.optional(schema.object({ replay_url: schema.optional(schema.unknown) })),
+            }),
+        );
         const url = parsed.broadcast?.replay_url;
         return typeof url === 'string' && url ? url : null;
     } catch {

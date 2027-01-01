@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DEFAULT_USER_AGENT } from './http.ts';
+import type { ResolverHeaders } from './plugin_types.ts';
 
 export const PROXY_HOST = '127.0.0.1';
 export const PROXY_PORT = 29481;
@@ -15,7 +16,9 @@ const MAX_ATTEMPTS = 6;
 const MAX_REDIRECTS = 5;
 
 function tokenPath(): string {
-    const appData = process.env.APPDATA;
+    const { APPDATA } = process.env;
+
+    const appData = APPDATA;
     return appData ? join(appData, 'mpv', 'cyberfile_proxy.token') : join(tmpdir(), 'cyberfile_proxy.token');
 }
 
@@ -76,7 +79,7 @@ async function fetchUpstreamOnce(
         if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || !isAllowedUpstream(parsed.hostname)) {
             throw new Error(`redirect target not allowed: ${parsed.hostname}`);
         }
-        const headers: Record<string, string> = {
+        const headers: ResolverHeaders = {
             'User-Agent': DEFAULT_USER_AGENT,
             Referer: 'https://cyberfile.me/',
             Accept: '*/*',

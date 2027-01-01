@@ -1,12 +1,22 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function pickPornlibFile(body: string): { url?: string; title?: string } {
     if (!body.trimStart().startsWith('{')) return {};
     try {
-        const entries = JSON.parse(body) as { title?: unknown; files?: { hq?: unknown; lq?: unknown } };
+        const entries = schema.read(
+            schema.parse(body),
+            schema.object({
+                title: schema.optional(schema.unknown),
+                files: schema.optional(
+                    schema.object({ hq: schema.optional(schema.unknown), lq: schema.optional(schema.unknown) }),
+                ),
+            }),
+        );
         const url = [entries.files?.hq, entries.files?.lq].find((u): u is string => typeof u === 'string' && u !== '');
-        return { url, title: typeof entries.title === 'string' ? entries.title.trim() : undefined };
+        return compact({ url, title: typeof entries.title === 'string' ? entries.title.trim() : undefined });
     } catch {
         return {};
     }
@@ -31,5 +41,5 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (!resp.ok) return { success: false, error: `PornlibCom: HTTP ${resp.status}` };
     const { url, title } = pickPornlibFile(await resp.text());
     if (!url) return { success: false, error: 'PornlibCom: no stream found' };
-    return { success: true, url, name: title, referer: ctx.url, headers: { Referer: ctx.url } };
+    return compact({ success: true, url, name: title, referer: ctx.url, headers: { Referer: ctx.url } });
 }

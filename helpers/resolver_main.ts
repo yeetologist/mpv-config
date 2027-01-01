@@ -1,3 +1,4 @@
+import * as schema from './lib/schema.ts';
 import './lib/env.ts';
 
 async function main(argv: string[]): Promise<number> {
@@ -21,7 +22,12 @@ async function main(argv: string[]): Promise<number> {
         let headers: Record<string, string> = {};
         if (argv[2]) {
             try {
-                headers = JSON.parse(argv[2]) as Record<string, string>;
+                const parsed: unknown = schema.parse(argv[2]);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    for (const [name, value] of Object.entries(parsed)) {
+                        if (typeof value === 'string') headers[name] = value;
+                    }
+                }
             } catch {
                 headers = {};
             }
@@ -30,14 +36,18 @@ async function main(argv: string[]): Promise<number> {
         console.log(JSON.stringify(res));
         return 0;
     }
-    if (argv[0] === '--ppv-proxy') {
-        const { runProxy } = await import('./plugins/hosters/PpvSt.ts');
-        runProxy(Number.parseInt(argv[1], 10), argv[2], argv[3] || '');
-        return 0;
-    }
-    if (argv[0] === '--timstreams-proxy') {
-        const { runProxy } = await import('./plugins/hosters/TimStreams.ts');
-        runProxy(Number.parseInt(argv[1], 10), argv[2], argv[3] || '');
+    if (argv[0] === '--ppv-proxy' || argv[0] === '--timstreams-proxy') {
+        const port = Number(argv[1]);
+        const url = argv[2];
+        if (!Number.isInteger(port) || port < 1 || port > 65535 || !url) {
+            console.log(JSON.stringify({ success: false, error: 'Expected a valid proxy port and URL' }));
+            return 2;
+        }
+        const { runProxy } =
+            argv[0] === '--ppv-proxy'
+                ? await import('./plugins/hosters/PpvSt.ts')
+                : await import('./plugins/hosters/TimStreams.ts');
+        runProxy(port, url, argv[3] || '');
         return 0;
     }
     if (argv[0] === 'jd') {

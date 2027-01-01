@@ -1,9 +1,12 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function parseBoxRequestToken(html: string): string | null {
     const m = /Box\.config\.requestToken\s*=\s*'([^']+)'/.exec(html) ?? /requestToken"\s*:\s*"([^"]+)"/.exec(html);
-    return m ? m[1] : null;
+    return m?.[1] ?? null;
 }
 
 interface BoxRepresentationEntry {
@@ -38,8 +41,8 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (!shareM) {
         return { success: false, error: 'BoxCom: unsupported URL (expected /s/<shareKey>/file/<id>)' };
     }
-    const sharedName = shareM[1];
-    const fileId = shareM[2];
+    const sharedName = required(shareM[1]);
+    const fileId = required(shareM[2]);
     const shareUrl = ctx.url.replace(/^http:/i, 'https:').replace('box.net/', 'box.com/');
     const rootUrl = shareUrl.replace(/\/file\/\d+.*$/, '');
     const origin = new URL(shareUrl).origin;
@@ -85,7 +88,10 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (!tokenResp.ok) {
         return { success: false, error: `BoxCom: token API HTTP ${tokenResp.status}` };
     }
-    const tokenJson = (await tokenResp.json()) as Record<string, { read?: string }>;
+    const tokenJson = schema.read(
+        await schema.response(tokenResp),
+        schema.dictionary(schema.object({ read: schema.optional(schema.text) })),
+    );
     const readToken = tokenJson[`file_${fileId}`]?.read;
     if (!readToken) {
         return { success: false, error: 'BoxCom: read token missing in token API response' };
@@ -108,12 +114,26 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (!infoResp.ok) {
         return { success: false, error: `BoxCom: file info API HTTP ${infoResp.status}` };
     }
-    const info = (await infoResp.json()) as {
-        name?: string;
-        permissions?: { can_download?: boolean };
-        file_version?: { id?: string };
-        representations?: { entries?: BoxRepresentationEntry[] };
-    };
+    const info = schema.read(
+        await schema.response(infoResp),
+        schema.object({
+            name: schema.optional(schema.text),
+            permissions: schema.optional(schema.object({ can_download: schema.optional(schema.boolean) })),
+            file_version: schema.optional(schema.object({ id: schema.optional(schema.text) })),
+            representations: schema.optional(
+                schema.object({
+                    entries: schema.optional(
+                        schema.array(
+                            schema.object({
+                                representation: schema.optional(schema.text),
+                                content: schema.optional(schema.object({ url_template: schema.optional(schema.text) })),
+                            }),
+                        ),
+                    ),
+                }),
+            ),
+        }),
+    );
 
     if (info.permissions?.can_download) {
         const dlResp = await fetchWithTimeout(`https://api.box.com/2.0/files/${fileId}?fields=download_url`, {
@@ -126,15 +146,18 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             timeoutMs: 15000,
         });
         if (dlResp.ok) {
-            const dlJson = (await dlResp.json()) as { download_url?: string };
+            const dlJson = schema.read(
+                await schema.response(dlResp),
+                schema.object({ download_url: schema.optional(schema.text) }),
+            );
             if (dlJson.download_url) {
-                return {
+                return compact({
                     success: true,
                     url: dlJson.download_url,
                     name: info.name,
                     referer: shareUrl,
                     headers: { Referer: shareUrl },
-                };
+                });
             }
         }
     }
@@ -144,13 +167,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         ? buildBoxRepresentationUrl(fileId, versionId, info.representations?.entries, readToken, sharedName)
         : null;
     if (repUrl) {
-        return {
+        return compact({
             success: true,
             url: repUrl,
             name: info.name,
             referer: shareUrl,
             headers: { Referer: shareUrl },
-        };
+        });
     }
 
     return { success: false, error: 'BoxCom: content is not downloadable or streamable' };

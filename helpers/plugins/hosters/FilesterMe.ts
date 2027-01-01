@@ -1,8 +1,12 @@
+import { filesterResponse } from '../../lib/resolver_schemas.ts';
+import * as schema from '../../lib/schema.ts';
+import '../../lib/env.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { ResolverResult } from '../../lib/deadline.ts';
+import { type ResolverResult, runWithDeadline } from '../../lib/deadline.ts';
 import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const PASSWORD_FORM_RE = /<form[^>]*>(?:(?!<\/form>)[\s\S])*?>\s*(?:Access\s*Folder|Folder\s*password)\s*</i;
 
@@ -11,7 +15,7 @@ function getCandidatePasswords(url: string): string[] {
 
     const m = /[#&]password=([^&#]+)/i.exec(url);
     if (m) {
-        passwords.push(decodeURIComponent(m[1]));
+        passwords.push(decodeURIComponent(required(m[1])));
     } else {
         try {
             const frag = new URL(url).hash.replace(/^#/, '');
@@ -21,7 +25,8 @@ function getCandidatePasswords(url: string): string[] {
         } catch {}
     }
 
-    const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
+    const { APPDATA } = process.env;
+    const pwFile = join(APPDATA || '', 'mpv', 'passwords.txt');
     if (existsSync(pwFile)) {
         try {
             for (const rawLine of readFileSync(pwFile, 'utf8').split(/\r?\n/)) {
@@ -59,8 +64,8 @@ async function unlockFilesterPassword(
     const actionM = /action=["']([^"']+)["']/.exec(html);
     if (!nonceM || !actionM) return false;
 
-    const nonce = nonceM[1];
-    const actionUrl = new URL(actionM[1], pageUrl).toString();
+    const nonce = required(nonceM[1]);
+    const actionUrl = new URL(required(actionM[1]), pageUrl).toString();
 
     for (const pw of passwords) {
         const timestamp = Date.now();
@@ -85,16 +90,6 @@ async function unlockFilesterPassword(
         } catch {}
     }
     return false;
-}
-
-interface FilesterApiResponse {
-    success?: boolean;
-    server?: string;
-    file?: string;
-    token?: string;
-    name?: string;
-    error?: string;
-    message?: string;
 }
 
 export async function resolveUrl(urlOrSlug: string, hostArg?: string): Promise<ResolverResult> {
@@ -155,7 +150,7 @@ export async function resolveUrl(urlOrSlug: string, hostArg?: string): Promise<R
         }
         if (!resp.ok) return { success: false, error: `HTTP Error ${resp.status}: ${resp.statusText}` };
 
-        const data = (await resp.json()) as FilesterApiResponse;
+        const data = schema.read(await schema.response(resp), filesterResponse);
         if (data.success) {
             const name = data.name || slug;
             const encodedName = encodeURIComponent(String(name));
@@ -180,11 +175,11 @@ export async function resolveUrl(urlOrSlug: string, hostArg?: string): Promise<R
 
 export const deadlineSec = 30;
 export function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveUrl(ctx.url.trim()) as Promise<HosterResult>;
+    return resolveUrl(ctx.url.trim());
 }
 
 if (import.meta.main) {
     const target = process.argv[2] || 'https://filester.gg/d/Ei9mUk3';
     const host = process.argv[3];
-    console.log(JSON.stringify(await resolveUrl(target, host)));
+    console.log(JSON.stringify(await runWithDeadline(() => resolveUrl(target, host), deadlineSec, 'FilesterMe')));
 }

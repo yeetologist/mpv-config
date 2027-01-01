@@ -1,6 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function vpornoTvOffline(xml: string): boolean {
     return /<file>no authorised!<\/file>/i.test(xml);
@@ -10,7 +12,7 @@ export function extractVPornoTvUrl(xml: string): string | null {
     const m =
         /<mp4>(http.*?)<\/mp4>/i.exec(xml) ??
         /(http:\/\/v\d+\.vmedia\.tv\/videos\/[a-z0-9]+\/[a-z0-9]+\/vporno\/\d+\.flv)/i.exec(xml);
-    return m ? unescapeHtml(m[1]) : null;
+    return m ? unescapeHtml(required(m[1])) : null;
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -30,11 +32,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const url = extractVPornoTvUrl(xml);
     if (!url) return { success: false, error: 'VPornoTv: no playable stream found' };
     const rawTitle = /<title>(.*?)<\/title>/i.exec(xml)?.[1] ?? /<title>(.*?)<\/title>/i.exec(pageHtml)?.[1];
-    return {
+    return compact({
         success: true,
         url,
         name: rawTitle ? unescapeHtml(rawTitle).trim() : undefined,
         referer: apiUrl,
         headers: { Referer: apiUrl },
-    };
+    });
 }

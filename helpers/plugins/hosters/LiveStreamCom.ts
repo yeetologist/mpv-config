@@ -1,6 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 interface LivestreamEntry {
     type?: unknown;
@@ -21,18 +23,42 @@ export function parseLivestreamConfig(html: string): string | null {
 }
 
 export function pickLivestreamEntry(config: unknown, fid: string): { url: string; caption?: string } | null {
-    const entries = (config as { event?: { feed?: { data?: unknown } } } | null)?.event?.feed?.data;
+    const entries = schema.read(
+        config,
+        schema.nullable(
+            schema.object({
+                event: schema.optional(
+                    schema.object({ feed: schema.optional(schema.object({ data: schema.optional(schema.unknown) })) }),
+                ),
+            }),
+        ),
+    )?.event?.feed?.data;
     if (!Array.isArray(entries)) return null;
 
-    for (const entry of entries as LivestreamEntry[]) {
+    for (const entry of schema.read(
+        entries,
+        schema.array(
+            schema.object({
+                type: schema.optional(schema.unknown),
+                data: schema.optional(
+                    schema.object({
+                        id: schema.optional(schema.unknown),
+                        caption: schema.optional(schema.unknown),
+                        secure_progressive_url: schema.optional(schema.unknown),
+                        secure_m3u8_url: schema.optional(schema.unknown),
+                    }),
+                ),
+            }),
+        ),
+    )) {
         if (entry?.type !== 'video' || String(entry.data?.id ?? '') !== fid) continue;
         const progressive = entry.data?.secure_progressive_url;
         if (typeof progressive === 'string' && progressive && !progressive.includes('unsupported.mp4')) {
-            return { url: unescapeHtml(progressive), caption: captionOf(entry) };
+            return compact({ url: unescapeHtml(progressive), caption: captionOf(entry) });
         }
         const hls = entry.data?.secure_m3u8_url;
         if (typeof hls === 'string' && hls) {
-            return { url: unescapeHtml(hls), caption: captionOf(entry) };
+            return compact({ url: unescapeHtml(hls), caption: captionOf(entry) });
         }
     }
     return null;
@@ -65,7 +91,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     let config: unknown;
     try {
-        config = JSON.parse(configJson);
+        config = schema.parse(configJson);
     } catch {
         return { success: false, error: 'LiveStreamCom: invalid window.config JSON' };
     }

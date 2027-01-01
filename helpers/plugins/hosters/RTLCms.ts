@@ -1,22 +1,24 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function extractRtlcmsStreamUrl(html: string): string | null {
     const blobs: string[] = [];
     const cfgM = /data-player-layer-cfg='([^']+)'/i.exec(html);
-    if (cfgM) blobs.push(unescapeHtml(cfgM[1]));
+    if (cfgM) blobs.push(unescapeHtml(required(cfgM[1])));
     const videoinfoM = /var videoinfo\s*=\s*(\{[\s\S]*?\})/i.exec(html);
-    if (videoinfoM) blobs.push(videoinfoM[1]);
+    if (videoinfoM) blobs.push(required(videoinfoM[1]));
     const jsonM = /"videoinfo"\s*:\s*(\{[\s\S]*?\})/i.exec(html);
-    if (jsonM) blobs.push(jsonM[1]);
+    if (jsonM) blobs.push(required(jsonM[1]));
     blobs.push(html);
 
     for (const blob of blobs) {
         const mp4M = /"mp4url"\s*:\s*"([^"]+)"/i.exec(blob);
         if (mp4M) {
-            const raw = unescapeHtml(mp4M[1]).replace(/\\\//g, '/');
+            const raw = unescapeHtml(required(mp4M[1])).replace(/\\\//g, '/');
             if (/^https?:\/\//i.test(raw)) return raw;
         }
     }
@@ -42,12 +44,12 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const streamUrl = extractRtlcmsStreamUrl(html);
     if (streamUrl) {
-        return { success: true, url: streamUrl, name: title, referer: pageUrl };
+        return compact({ success: true, url: streamUrl, name: title, referer: pageUrl });
     }
 
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
-        return { success: true, url: cands[0].url, name: title, referer: pageUrl };
+        return compact({ success: true, url: required(cands[0]).url, name: title, referer: pageUrl });
     }
     return { success: false, error: 'RTLCms: no playable stream found' };
 }

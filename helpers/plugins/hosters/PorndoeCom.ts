@@ -1,17 +1,20 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function pickPorndoeMp4(payload: unknown): string | undefined {
-    const mp4 = (payload as { payload?: { player?: { sources?: { mp4?: unknown } } } } | undefined)?.payload?.player
-        ?.sources?.mp4;
-    if (!Array.isArray(mp4)) return undefined;
+    const sources = schema.object({ mp4: schema.unknown });
+    const player = schema.object({ sources });
+    const payloadSchema = schema.object({ payload: schema.object({ player }) });
+    const mp4 = schema.tryRead(payload, payloadSchema)?.payload.player.sources.mp4;
     let best: string | undefined;
     let bestHeight = 0;
-    for (const s of mp4 as { height?: unknown; link?: unknown }[]) {
-        const link = typeof s.link === 'string' ? s.link : '';
+    const rendition = schema.object({ height: schema.union([schema.number, schema.text]), link: schema.text });
+    for (const { height: rawHeight, link } of schema.validItems(mp4, rendition)) {
         if (!link.includes('.mp4')) continue;
-        const height = Number(s.height ?? 0);
+        const height = Number(rawHeight);
         if (height > bestHeight) {
             bestHeight = height;
             best = link;
@@ -40,18 +43,18 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (!svc.ok) return { success: false, error: `PorndoeCom: service HTTP ${svc.status}` };
     let payload: unknown;
     try {
-        payload = JSON.parse(await svc.text());
+        payload = schema.parse(await svc.text());
     } catch {
         payload = undefined;
     }
     const stream = pickPorndoeMp4(payload);
     if (!stream) return { success: false, error: 'PorndoeCom: no mp4 source found' };
     const h1 = /<h1[^>]*>\s*([^<>]+?)\s*<\/h1>/i.exec(html)?.[1];
-    return {
+    return compact({
         success: true,
         url: stream,
         name: h1 ? unescapeHtml(h1).trim() : undefined,
         referer: url,
         headers: { Referer: url },
-    };
+    });
 }

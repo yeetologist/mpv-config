@@ -1,7 +1,9 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function parseMyzukaAudioUrl(html: string, baseUrl: string): string | null {
     for (const re of [
@@ -12,7 +14,7 @@ export function parseMyzukaAudioUrl(html: string, baseUrl: string): string | nul
         const m = re.exec(html);
         if (m) {
             try {
-                return new URL(unescapeHtml(m[1]), baseUrl).toString();
+                return new URL(unescapeHtml(required(m[1])), baseUrl).toString();
             } catch {}
         }
     }
@@ -39,11 +41,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'MyzukaClub: audio stream URL not found' };
     }
 
-    return {
+    return compact({
         success: true,
         url: audioUrl,
         name: extractPageTitle(html),
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

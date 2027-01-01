@@ -1,4 +1,5 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { absoluteUrl, firstSpecUrl, jsSourceEntries, pickBestJdSource } from '../jd_sources.ts';
@@ -31,5 +32,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const html = await page.text();
     const url = pickJizzbunkerSource(html, pageUrl);
     if (!url) return { success: false, error: 'JizzbunkerCom: no playable stream found' };
-    return { success: true, url, name: extractPageTitle(html), referer: pageUrl, headers: { Referer: pageUrl } };
+    return compact({
+        success: true,
+        url,
+        name: extractPageTitle(html),
+        referer: pageUrl,
+        headers: { Referer: pageUrl },
+    });
 }

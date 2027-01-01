@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import {
     getSexPage,
     isSexUserUrl,
@@ -56,7 +57,24 @@ async function shortsItems(contenturl: string, pathname: string, ctx: PluginCont
     );
     if (resp.status === 404) return { success: false, error: 'sex.com: short not found (HTTP 404)' };
     if (!resp.ok) return { success: false, error: `sex.com: HTTP ${resp.status} ${resp.statusText}` };
-    return shortsResult((await resp.json()) as ShortsResponse, contenturl, shortstitle);
+    return shortsResult(
+        schema.read(
+            await schema.response(resp),
+            schema.object({
+                media: schema.optional(
+                    schema.object({
+                        subscriptionRequired: schema.optional(schema.unknown),
+                        mediaPurchaseRequired: schema.optional(schema.unknown),
+                        sources: schema.optional(
+                            schema.array(schema.object({ fullPath: schema.optional(schema.unknown) })),
+                        ),
+                    }),
+                ),
+            }),
+        ),
+        contenturl,
+        shortstitle,
+    );
 }
 
 export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {

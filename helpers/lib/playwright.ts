@@ -1,6 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { compact } from './compact.ts';
+import type { ResolverHeaders } from './plugin_types.ts';
 import './env.ts';
 
 export interface LaunchOptions {
@@ -22,7 +24,7 @@ export interface PlaywrightRoute {
 export interface PlaywrightPage {
     addInitScript(fn: () => void): Promise<void>;
     route(url: string, handler: (route: PlaywrightRoute) => Promise<void> | void): Promise<void>;
-    on(event: 'request', listener: (req: { url(): string; headers?: () => Record<string, string> }) => void): void;
+    on(event: 'request', listener: (req: { url(): string; headers?: () => ResolverHeaders }) => void): void;
     goto(url: string, options?: { waitUntil?: string; timeout?: number }): Promise<unknown>;
     waitForSelector(
         selector: string,
@@ -54,9 +56,17 @@ export interface Playwright {
     };
 }
 
+function isPlaywright(value: unknown): value is Playwright {
+    if (!value || typeof value !== 'object' || !('chromium' in value)) return false;
+    const browser = value.chromium;
+    return !!browser && typeof browser === 'object' && 'launch' in browser && typeof browser.launch === 'function';
+}
+
 function playwrightCandidates(): string[] {
+    const { APPDATA, PLAYWRIGHT_CORE_PATH } = process.env;
+
     const home = homedir();
-    const appData = process.env.APPDATA || join(home, 'AppData', 'Roaming');
+    const appData = APPDATA || join(home, 'AppData', 'Roaming');
     const out = [
         join(home, '.bun', 'install', 'global', 'node_modules', 'playwright-core'),
         join(appData, 'npm', 'node_modules', 'playwright-core'),
@@ -64,16 +74,18 @@ function playwrightCandidates(): string[] {
         'playwright-core',
         '@playwright/test',
     ];
-    if (process.env.PLAYWRIGHT_CORE_PATH) out.unshift(process.env.PLAYWRIGHT_CORE_PATH);
+    if (PLAYWRIGHT_CORE_PATH) out.unshift(PLAYWRIGHT_CORE_PATH);
     return out;
 }
 
 function browserCandidates(): string[] {
+    const { LOCALAPPDATA, PATH, PLAYWRIGHT_BROWSERS_PATH, MPV_BROWSER_PATH } = process.env;
+
     const home = homedir();
     const list: string[] = [];
 
     if (process.platform === 'win32') {
-        const localAppData = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
+        const localAppData = LOCALAPPDATA || join(home, 'AppData', 'Local');
         list.push(
             'C:/Program Files/Google/Chrome/Application/chrome.exe',
             'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
@@ -91,7 +103,7 @@ function browserCandidates(): string[] {
             } catch {}
         }
     } else {
-        for (const dir of (process.env.PATH || '').split(':')) {
+        for (const dir of (PATH || '').split(':')) {
             if (!dir) continue;
             list.push(
                 join(dir, 'google-chrome-stable'),
@@ -101,8 +113,8 @@ function browserCandidates(): string[] {
             );
         }
         list.push('/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium');
-        const pwDirs = [process.env.PLAYWRIGHT_BROWSERS_PATH, join(home, '.cache', 'ms-playwright')].filter(
-            (d): d is string => Boolean(d),
+        const pwDirs = [PLAYWRIGHT_BROWSERS_PATH, join(home, '.cache', 'ms-playwright')].filter((d): d is string =>
+            Boolean(d),
         );
         for (const pwDir of pwDirs) {
             if (!existsSync(pwDir)) continue;
@@ -119,15 +131,15 @@ function browserCandidates(): string[] {
         }
     }
 
-    if (process.env.MPV_BROWSER_PATH) list.unshift(process.env.MPV_BROWSER_PATH);
+    if (MPV_BROWSER_PATH) list.unshift(MPV_BROWSER_PATH);
     return list;
 }
 
 export function loadPlaywright(): Playwright | null {
     for (const candidate of playwrightCandidates()) {
         try {
-            const mod = require(candidate) as Partial<Playwright>;
-            if (mod?.chromium) return mod as Playwright;
+            const mod: unknown = require(candidate);
+            if (isPlaywright(mod)) return mod;
         } catch {}
     }
     return null;
@@ -147,7 +159,7 @@ export interface SniffMediaOptions {
 export interface SniffMediaResult {
     url?: string;
     title?: string;
-    headers?: Record<string, string>;
+    headers?: ResolverHeaders;
     error?: string;
 }
 
@@ -165,16 +177,20 @@ export async function sniffMediaUrl(targetUrl: string, opts: SniffMediaOptions =
 
     let browser: PlaywrightBrowser | null = null;
     try {
-        browser = await pw.chromium.launch({
-            headless: true,
-            executablePath,
-            args: ['--disable-blink-features=AutomationControlled', '--no-sandbox'],
-        });
-        const context = await browser.newContext({
-            viewport: { width: 1280, height: 720 },
-            locale: 'en-US',
-            extraHTTPHeaders: opts.referer ? { Referer: opts.referer } : undefined,
-        });
+        browser = await pw.chromium.launch(
+            compact({
+                headless: true,
+                executablePath,
+                args: ['--disable-blink-features=AutomationControlled', '--no-sandbox'],
+            }),
+        );
+        const context = await browser.newContext(
+            compact({
+                viewport: { width: 1280, height: 720 },
+                locale: 'en-US',
+                extraHTTPHeaders: opts.referer ? { Referer: opts.referer } : undefined,
+            }),
+        );
         const page = await context.newPage();
 
         let foundUrl: string | undefined;
@@ -224,11 +240,11 @@ export async function sniffMediaUrl(targetUrl: string, opts: SniffMediaOptions =
 
         const title = await page.title().catch(() => '');
         if (foundUrl) {
-            return {
+            return compact({
                 url: foundUrl,
                 title: title || undefined,
                 headers: foundHeaders ?? { Referer: targetUrl },
-            };
+            });
         }
         return { error: 'No media stream detected by Playwright sniffer' };
     } catch (err) {

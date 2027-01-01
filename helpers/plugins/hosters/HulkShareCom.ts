@@ -1,11 +1,12 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const API_USER_AGENT = 'Java/1.6.0_37';
 
 export function extractHulkShareFid(rawUrl: string): string | null {
     const m = /(?:hulkshare\.com|hu\.lk|hulksharedecrypted\.com)\/(?:dl\/)?([a-z0-9]{12})(?:$|[?#])/i.exec(rawUrl);
-    return m ? m[1] : null;
+    return m?.[1] ?? null;
 }
 
 export function buildHulkShareApiUrl(fid: string): string {
@@ -32,7 +33,7 @@ export function extractHulkShareDirectUrl(html: string, baseUrl: string): string
         const m = re.exec(html);
         if (!m) continue;
         try {
-            return new URL(m[1], baseUrl).toString();
+            return new URL(required(m[1]), baseUrl).toString();
         } catch {}
     }
     return null;

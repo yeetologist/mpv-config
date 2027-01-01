@@ -1,5 +1,6 @@
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 import { absoluteUrl, jsSourceEntries, pickBestJdSource } from '../jd_sources.ts';
 
 export function pickHqwoSource(html: string, pageUrl: string): string | undefined {
@@ -10,7 +11,7 @@ export function pickHqwoSource(html: string, pageUrl: string): string | undefine
     let bestUrl: string | undefined;
     let bestHeight = 0;
     for (const m of html.matchAll(/(\/\/[^"]+\/\d+\.mp4)/g)) {
-        const height = Number(/(\d+)\.mp4$/.exec(m[1])?.[1] ?? 0);
+        const height = Number(/(\d+)\.mp4$/.exec(required(m[1]))?.[1] ?? 0);
         if (height > bestHeight) {
             bestHeight = height;
             bestUrl = m[1];

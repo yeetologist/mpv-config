@@ -1,5 +1,7 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 import { decodeUnicodeEscapes } from '../../lib/unpack.ts';
 
 const DLPAGE = 'http://trans-idx.pandora.tv/flvorgx.pandora.tv';
@@ -16,7 +18,18 @@ export function parsePandoraVodInfo(html: string): PandoraVodInfo | null {
     const raw = VODINFO_RE.exec(html)?.[1];
     if (!raw) return null;
     try {
-        const parsed = JSON.parse(raw) as { flvInfo?: PandoraVodInfo };
+        const parsed = schema.read(
+            schema.parse(raw),
+            schema.object({
+                flvInfo: schema.optional(
+                    schema.object({
+                        title: schema.optional(schema.text),
+                        filesize: schema.optional(schema.number),
+                        flv: schema.optional(schema.text),
+                    }),
+                ),
+            }),
+        );
         return parsed.flvInfo ?? null;
     } catch {
         return null;
@@ -55,8 +68,8 @@ function skipAndEncryption(elapsedSeconds: number, rnd: () => number): string[] 
     const pairs = digits.split('').map((val, i) => ({ cod: codes[i], val }));
     for (let i = 0; i < pairs.length; i++) {
         const swap = Math.floor(rnd() * pairs.length);
-        const tmp = pairs[i];
-        pairs[i] = pairs[swap];
+        const tmp = required(pairs[i]);
+        pairs[i] = required(pairs[swap]);
         pairs[swap] = tmp;
     }
     const shuffled = pairs.map((p) => p.val).join('');
@@ -104,7 +117,7 @@ export function buildPandoraKeyQuery(keyOne: string, rnd: () => number = Math.ra
         values[col + 1] = (acc ?? 0).toString(16);
     }
     for (let i = 1; i < 12; i++) {
-        if (values[i].length < 2) values[i] = `0${values[i]}`;
+        values[i] = required(values[i]).padStart(2, '0');
     }
     const key2 =
         `${r[0]}${r[1]}${r[2]}${r[3]}` +

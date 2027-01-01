@@ -1,7 +1,9 @@
 import { extractPageTitle, looksOffline } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const CONTENT_ID_RE = /class="fiche_id"[^>]*>(\d+)<\/span>/;
 const TITLE_RE = /<h1 itemprop="name">([^<]+)<a/;
@@ -32,7 +34,7 @@ export function parseOtakuDownloadUrls(html: string, pageUrl: string): CrawlItem
         const abs = absolute(buildOtakuDownloadUrl(contentId, downloadId), pageUrl);
         if (!abs || seen.has(abs)) return;
         seen.add(abs);
-        items.push({ url: abs, name, referer: pageUrl });
+        items.push(compact({ url: abs, name, referer: pageUrl }));
     };
 
     let filenameBase: string | null = null;
@@ -42,18 +44,18 @@ export function parseOtakuDownloadUrls(html: string, pageUrl: string): CrawlItem
         const rawName = BONUS_NAME_RE.exec(row[0])?.[1];
         const name = rawName ? unescapeHtml(rawName).trim() : undefined;
         if (filenameBase === null && name?.includes('_')) {
-            filenameBase = name.split('_')[0];
+            filenameBase = name.slice(0, name.indexOf('_'));
         }
         push(downloadId, name);
     }
 
-    const downloadIds = Array.from(html.matchAll(DOWNLOAD_ID_RE), (m) => m[1]);
-    const resolutions = Array.from(html.matchAll(RESOLUTION_RE), (m) => m[1]);
+    const downloadIds = Array.from(html.matchAll(DOWNLOAD_ID_RE), (m) => required(m[1]));
+    const resolutions = Array.from(html.matchAll(RESOLUTION_RE), (m) => required(m[1]));
     const title = TITLE_RE.exec(html)?.[1];
     const padLength = Math.max(1, String(Math.max(downloadIds.length - 1, 0)).length);
-    for (let i = 0; i < downloadIds.length; i++) {
-        const formatted = downloadIds[i].padStart(padLength, '0');
-        const quality = resolutions.length === downloadIds.length && resolutions[i].includes('720') ? '_[HD]' : '';
+    for (const [i, downloadId] of downloadIds.entries()) {
+        const formatted = downloadId.padStart(padLength, '0');
+        const quality = resolutions.length === downloadIds.length && resolutions[i]?.includes('720') ? '_[HD]' : '';
         let name: string | undefined;
         if (filenameBase && title) {
             name = `${filenameBase}_${title}_-_${formatted}${quality}.mp4`;
@@ -62,7 +64,7 @@ export function parseOtakuDownloadUrls(html: string, pageUrl: string): CrawlItem
         } else if (title) {
             name = `${title}_${formatted}.mp4`;
         }
-        push(downloadIds[i], name);
+        push(downloadId, name);
     }
     return items;
 }

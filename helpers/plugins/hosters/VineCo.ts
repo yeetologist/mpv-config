@@ -1,6 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractVineFid(url: string): string | null {
     return /\/v\/([A-Za-z0-9]+)/.exec(url)?.[1] ?? null;
@@ -13,12 +15,15 @@ export interface VinePost {
 
 export function parseVinePost(json: string): VinePost | null {
     try {
-        const parsed = JSON.parse(json) as { videoUrl?: unknown; description?: unknown };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({ videoUrl: schema.optional(schema.unknown), description: schema.optional(schema.unknown) }),
+        );
         const raw = typeof parsed.videoUrl === 'string' ? parsed.videoUrl : '';
         const url = unescapeHtml(raw).replace(/\\\//g, '/').trim();
         if (!/^https?:\/\//i.test(url)) return null;
         const description = typeof parsed.description === 'string' ? unescapeHtml(parsed.description).trim() : '';
-        return { url, description: description || undefined };
+        return compact({ url, description: description || undefined });
     } catch {
         return null;
     }

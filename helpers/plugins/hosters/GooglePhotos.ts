@@ -1,7 +1,9 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function extractGooglePhotosVideoUrl(html: string): string | null {
     const corpus = html
@@ -10,7 +12,7 @@ export function extractGooglePhotosVideoUrl(html: string): string | null {
         .replace(/\\u0026/gi, '&');
 
     const videoDlM = /(https:\/\/video-downloads\.googleusercontent\.com\/[^"'\\\s]+)/i.exec(corpus);
-    if (videoDlM) return videoDlM[1];
+    if (videoDlM?.[1]) return videoDlM[1];
 
     const videoM = /(https?:\/\/video\.googleusercontent\.com\/[A-Za-z0-9_-]+)/i.exec(corpus);
     if (videoM) return `${videoM[1]}=m22?c=WEB`;
@@ -18,7 +20,7 @@ export function extractGooglePhotosVideoUrl(html: string): string | null {
     const encodedM = /u003d(https%3A%2F%2F.*?mp4)[^",]*?(?:hd720|medium|small)/i.exec(html);
     if (encodedM) {
         try {
-            return decodeURIComponent(encodedM[1]);
+            return decodeURIComponent(required(encodedM[1]));
         } catch {
             return null;
         }
@@ -51,11 +53,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'GooglePhotos: no playable video stream found' };
     }
 
-    return {
+    return compact({
         success: true,
         url: unescapeHtml(url),
         name: title,
         referer: ctx.url,
         headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: ctx.url } : { Referer: ctx.url },
-    };
+    });
 }

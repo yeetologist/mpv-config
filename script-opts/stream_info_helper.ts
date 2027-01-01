@@ -94,14 +94,14 @@ function openUrl(rawUrl: string): void {
 
 async function main(): Promise<void> {
     const argv = process.argv.slice(2);
-    if (argv.length < 1) {
+    if (argv[0] === undefined) {
         console.log('Usage: stream_info_helper.ts [fetch|open-url] ...');
         process.exit(1);
     }
 
     const action = argv[0].toLowerCase();
     if (action === 'fetch') {
-        if (argv.length < 3) {
+        if (argv[1] === undefined || argv[2] === undefined) {
             console.log('Usage: stream_info_helper.ts fetch <url_or_path> <output_bgra> [w] [h]');
             process.exit(1);
         }
@@ -113,7 +113,7 @@ async function main(): Promise<void> {
         );
         process.exit(ok ? 0 : 1);
     } else if (action === 'open' || action === 'open-url') {
-        if (argv.length < 2) {
+        if (argv[1] === undefined) {
             console.log('Usage: stream_info_helper.ts open-url <url>');
             process.exit(1);
         }

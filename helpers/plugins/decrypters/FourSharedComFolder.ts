@@ -1,52 +1,47 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
+
+const entrySchema = schema.object({ id: schema.text, name: schema.optional(schema.unknown) });
+const directorySchema = schema.object({
+    curdirName: schema.optional(schema.unknown),
+    info: schema.object({ files: schema.optional(schema.unknown), dirs: schema.optional(schema.unknown) }),
+});
 
 export const FOURSHARED_ORIGIN = 'https://www.4shared.com';
-
-interface FourSharedEntry {
-    id?: unknown;
-    name?: unknown;
-}
-
-interface FourSharedPayload {
-    curdirName?: unknown;
-    info?: {
-        files?: FourSharedEntry[];
-        dirs?: FourSharedEntry[];
-    };
-}
 
 export function extractFourSharedDirId(rawUrl: string): string | null {
     try {
         const m = /\/(?:folder|minifolder|dir)\/([^/]+)/.exec(new URL(rawUrl).pathname);
-        return m ? m[1] : null;
+        return m?.[1] ?? null;
     } catch {
         return null;
     }
 }
 
 export function parseFourSharedChangeDir(payload: unknown, origin = FOURSHARED_ORIGIN): CrawlItem[] {
-    if (!payload || typeof payload !== 'object') return [];
-    const data = payload as FourSharedPayload;
+    const data = schema.tryRead(payload, directorySchema);
+    if (!data) return [];
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
 
-    for (const file of data.info?.files ?? []) {
-        if (typeof file.id !== 'string' || !file.id) continue;
+    for (const file of schema.validItems(data.info.files, entrySchema)) {
+        if (!file.id) continue;
         const name = typeof file.name === 'string' ? file.name : '';
         const url = `${origin}/file/${file.id}/${encodeURIComponent(name)}.html`;
         if (seen.has(url)) continue;
         seen.add(url);
-        items.push({ url, name: name || undefined });
+        items.push(compact({ url, name: name || undefined }));
     }
 
-    for (const dir of data.info?.dirs ?? []) {
-        if (typeof dir.id !== 'string' || !dir.id) continue;
+    for (const dir of schema.validItems(data.info.dirs, entrySchema)) {
+        if (!dir.id) continue;
         const name = typeof dir.name === 'string' ? dir.name : '';
         const url = `${origin}/folder/${dir.id}/${encodeURIComponent(name)}.html`;
         if (seen.has(url)) continue;
         seen.add(url);
-        items.push({ url, name: name || undefined });
+        items.push(compact({ url, name: name || undefined }));
     }
 
     return items;
@@ -120,7 +115,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
 
     let payload: unknown = null;
     try {
-        payload = await postResp.json();
+        payload = await schema.response(postResp);
     } catch {
         return { success: false, error: 'FourSharedComFolder: changeDir returned no JSON' };
     }
@@ -129,7 +124,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     if (items.length === 0) {
         return { success: false, error: 'FourSharedComFolder: no files or subfolders' };
     }
-    const curdirName = (payload as FourSharedPayload).curdirName;
+    const curdirName = schema.read(payload, directorySchema).curdirName;
     return {
         success: true,
         title: typeof curdirName === 'string' && curdirName ? curdirName : ctx.entry.id,

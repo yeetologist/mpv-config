@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractPlaymateFid(url: string): string | null {
     return /\/watch\/([A-Za-z0-9]+)/i.exec(url)?.[1] ?? null;
@@ -7,7 +8,7 @@ export function extractPlaymateFid(url: string): string | null {
 
 export function parsePlaymateSx(json: string): string | null {
     try {
-        const parsed = JSON.parse(json) as { sx?: unknown };
+        const parsed = schema.read(schema.parse(json), schema.object({ sx: schema.optional(schema.unknown) }));
         return typeof parsed.sx === 'string' && parsed.sx ? parsed.sx : null;
     } catch {
         return null;

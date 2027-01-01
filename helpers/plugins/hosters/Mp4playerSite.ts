@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { decodeHexEscapes, decodeUnicodeEscapes } from '../../lib/unpack.ts';
@@ -35,11 +36,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'Mp4playerSite: HLS base not found on watch page' };
     }
 
-    return {
+    return compact({
         success: true,
         url: buildMp4playerMasterUrl(hlsMaster),
         name: /name="og:title" content="([^"]+)"/i.exec(html)?.[1]?.trim(),
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

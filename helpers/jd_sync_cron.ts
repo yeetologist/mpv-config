@@ -14,7 +14,7 @@ import { refreshAllDebridHostsCache } from './plugins/hosters/AllDebridCom.ts';
 import { refreshRealDebridHostsCache } from './plugins/hosters/RealDebridCom.ts';
 
 const MPV_DIR = dirname(dirname(import.meta.path));
-const MIRROR = process.env.JD_MIRROR || DEFAULT_MIRROR;
+const MIRROR = DEFAULT_MIRROR;
 
 const TRACKED_PLUGINS = new Set([
     'AllDebridCom.java',
@@ -32,14 +32,14 @@ const TRACKED_PLUGINS = new Set([
     'SaintTo.java',
 ]);
 
-const PLUGIN_FILES: Record<string, string[]> = {
-    fileditch: ['helpers/plugins/hosters/FileDitchCom.ts', 'scripts/resolvers.lua'],
-    filester: ['helpers/plugins/hosters/FilesterMe.ts', 'scripts/resolvers.lua'],
-    gofile: ['helpers/plugins/hosters/GofileIo.ts', 'scripts/resolvers.lua'],
-    cyberfile: ['helpers/plugins/hosters/CyberfileSu.ts', 'scripts/resolvers.lua'],
-    pixeldrain: ['helpers/plugins/decrypters/BuiltinFolder.ts', 'scripts/resolvers.lua'],
-    lulustream: ['helpers/plugins/hosters/LulustreamCom.ts', 'scripts/resolvers.lua'],
-};
+const PLUGIN_FILES = [
+    ['fileditch', ['helpers/plugins/hosters/FileDitchCom.ts', 'scripts/resolvers.lua']],
+    ['filester', ['helpers/plugins/hosters/FilesterMe.ts', 'scripts/resolvers.lua']],
+    ['gofile', ['helpers/plugins/hosters/GofileIo.ts', 'scripts/resolvers.lua']],
+    ['cyberfile', ['helpers/plugins/hosters/CyberfileSu.ts', 'scripts/resolvers.lua']],
+    ['pixeldrain', ['helpers/plugins/decrypters/BuiltinFolder.ts', 'scripts/resolvers.lua']],
+    ['lulustream', ['helpers/plugins/hosters/LulustreamCom.ts', 'scripts/resolvers.lua']],
+] as const;
 
 function git(cwd: string, ...args: string[]) {
     return spawnSync('git', args, { cwd, encoding: 'utf8', timeout: 120_000 });
@@ -66,17 +66,16 @@ function covered(plugin: string, domain: string, blob: string): boolean {
     if (plain.includes(domain.toLowerCase())) return true;
     if (plugin === 'pixeldrain' && domain.startsWith('pixeldrain.')) {
         const grouped = /pixeldrain\.\(\?:([^)]*)\)/.exec(plain);
-        if (grouped) return grouped[1].split('|').includes(domain.split('.').slice(1).join('.'));
+        if (grouped?.[1]) return grouped[1].split('|').includes(domain.split('.').slice(1).join('.'));
     }
-    const labels = domain.split('.');
-    return labels.length >= 2 && plain.includes(labels[labels.length - 2]);
+    const label = domain.split('.').at(-2);
+    return label !== undefined && plain.includes(label);
 }
 
 function unreferenced(facts: ExtractedFacts): string[] {
     const notes: string[] = [];
-    for (const [plugin, files] of Object.entries(PLUGIN_FILES)) {
-        const entry = facts[plugin as keyof ExtractedFacts] as { domains?: string[] } | undefined;
-        const domains = entry?.domains ?? [];
+    for (const [plugin, files] of PLUGIN_FILES) {
+        const domains = facts[plugin]?.domains ?? [];
         if (domains.length === 0) continue;
         let blob = '';
         for (const rel of files) {
@@ -95,7 +94,7 @@ function lastSyncSha(): string {
     const out = git(MPV_DIR, 'log', '--format=%s', '-60').stdout || '';
     for (const line of out.split(/\r?\n/)) {
         const m = /^sync: JDownloader mirror ([0-9a-f]{7,40})\b/.exec(line.trim());
-        if (m) return m[1];
+        if (m?.[1]) return m[1];
     }
     return '';
 }

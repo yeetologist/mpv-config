@@ -1,7 +1,32 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { compact } from '../../lib/compact.ts';
 import type { CookieJar } from '../../lib/http.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
+
+const pikpakSchema = schema.object({
+    file_info: schema.optional(schema.unknown),
+    captcha_token: schema.optional(schema.unknown),
+    expires_in: schema.optional(schema.unknown),
+    error: schema.optional(schema.unknown),
+    error_description: schema.optional(schema.unknown),
+    share_status: schema.optional(schema.unknown),
+    share_status_text: schema.optional(schema.unknown),
+    pass_code_token: schema.optional(schema.unknown),
+});
+
+interface PikpakResponse {
+    file_info?: unknown;
+    captcha_token?: unknown;
+    expires_in?: unknown;
+    error?: unknown;
+    error_description?: unknown;
+    share_status?: unknown;
+    share_status_text?: unknown;
+    pass_code_token?: unknown;
+}
 
 const API_DRIVE_BASE = 'https://api-drive.mypikpak.com';
 const API_USER_BASE = 'https://user.mypikpak.com';
@@ -35,7 +60,7 @@ export function parsePikpakFileUrl(rawUrl: string): { shareId: string; fileId: s
     try {
         const url = new URL(rawUrl);
         const m = /\/s\/([A-Za-z0-9_-]+)\?fileid=([A-Za-z0-9_-]+)/.exec(`${url.pathname}${url.search}`);
-        return m ? { shareId: m[1], fileId: m[2] } : null;
+        return m ? { shareId: required(m[1]), fileId: required(m[2]) } : null;
     } catch {
         return null;
     }
@@ -78,7 +103,7 @@ async function loadSignConfig(force: boolean): Promise<void> {
         const page = await fetchJs(URL_WEBCLIENT_PAGE);
         if (page === null) throw new Error('web client page unavailable');
 
-        const scripts = [...page.matchAll(/\/s\/pikcloud\/([A-Za-z0-9_.-]+\.js)/g)].map((m) => m[1]);
+        const scripts = [...page.matchAll(/\/s\/pikcloud\/([A-Za-z0-9_.-]+\.js)/g)].map((m) => required(m[1]));
         let configScript: string | null = null;
         const checked = new Set<string>();
         for (const script of scripts) {
@@ -99,7 +124,7 @@ async function loadSignConfig(force: boolean): Promise<void> {
             throw new Error('captcha sign parameters not found');
         }
         if (/alg:`(?!md5`)/.test(algorithms)) throw new Error('unsupported captcha sign algorithm');
-        const salts = [...algorithms.matchAll(/salt:`([^`]*)`/g)].map((m) => m[1]);
+        const salts = [...algorithms.matchAll(/salt:`([^`]*)`/g)].map((m) => required(m[1]));
         if (salts.length === 0) throw new Error('captcha sign salts not found');
 
         signSalts = salts;
@@ -164,9 +189,9 @@ async function getCaptchaToken(jar: CookieJar, forceRefresh: boolean): Promise<s
         body: JSON.stringify(body),
         timeoutMs: 15000,
     });
-    let json: Record<string, unknown>;
+    let json: PikpakResponse;
     try {
-        json = JSON.parse(await resp.text()) as Record<string, unknown>;
+        json = schema.read(schema.parse(await resp.text()), pikpakSchema);
     } catch {
         throw new Error(`captcha init returned invalid JSON (HTTP ${resp.status})`);
     }
@@ -178,7 +203,7 @@ async function getCaptchaToken(jar: CookieJar, forceRefresh: boolean): Promise<s
     return token;
 }
 
-async function apiGet(jar: CookieJar, path: string, query: URLSearchParams): Promise<Record<string, unknown>> {
+async function apiGet(jar: CookieJar, path: string, query: URLSearchParams): Promise<PikpakResponse> {
     let refreshed = false;
     for (;;) {
         const token = await getCaptchaToken(jar, refreshed);
@@ -197,9 +222,9 @@ async function apiGet(jar: CookieJar, path: string, query: URLSearchParams): Pro
             },
             timeoutMs: 15000,
         });
-        let json: Record<string, unknown>;
+        let json: PikpakResponse;
         try {
-            json = JSON.parse(await resp.text()) as Record<string, unknown>;
+            json = schema.read(schema.parse(await resp.text()), pikpakSchema);
         } catch {
             throw new Error(`API ${path} returned invalid JSON (HTTP ${resp.status})`);
         }
@@ -214,7 +239,7 @@ async function apiGet(jar: CookieJar, path: string, query: URLSearchParams): Pro
     }
 }
 
-function checkShareStatus(response: Record<string, unknown>): {
+function checkShareStatus(response: PikpakResponse): {
     ok: boolean;
     passwordRequired?: boolean;
     error?: string;
@@ -241,11 +266,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         );
         const shareStatus = checkShareStatus(share);
         if (!shareStatus.ok) {
-            return {
+            return compact({
                 success: false,
                 error: `MyPikpakCom: ${shareStatus.error}`,
                 password_required: shareStatus.passwordRequired,
-            };
+            });
         }
 
         const query = new URLSearchParams({ share_id: parsed.shareId, file_id: parsed.fileId });
@@ -254,25 +279,40 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         const info = await apiGet(ctx.jar, '/drive/v1/share/file_info', query);
         const infoStatus = checkShareStatus(info);
         if (!infoStatus.ok) {
-            return {
+            return compact({
                 success: false,
                 error: `MyPikpakCom: ${infoStatus.error}`,
                 password_required: infoStatus.passwordRequired,
-            };
+            });
         }
 
-        const fileinfo = (info.file_info ?? {}) as PikpakFileInfo;
+        const fileinfo = schema.read(
+            info.file_info ?? {},
+            schema.object({
+                name: schema.optional(schema.text),
+                size: schema.optional(schema.text),
+                web_content_link: schema.optional(schema.text),
+                medias: schema.optional(
+                    schema.array(
+                        schema.object({
+                            is_origin: schema.optional(schema.boolean),
+                            link: schema.optional(schema.object({ url: schema.optional(schema.text) })),
+                        }),
+                    ),
+                ),
+            }),
+        );
         const url = pickPikpakMediaLink(fileinfo);
         if (!url) {
             return { success: false, error: 'MyPikpakCom: no direct media link available' };
         }
-        return {
+        return compact({
             success: true,
             url,
             name: fileinfo.name,
             referer: 'https://mypikpak.com/',
             headers: { Referer: 'https://mypikpak.com/' },
-        };
+        });
     } catch (err) {
         return { success: false, error: `MyPikpakCom: ${err instanceof Error ? err.message : String(err)}` };
     }

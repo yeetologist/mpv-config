@@ -1,6 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const STREAM_JS_RE = /src[\t\n\r ]*?:[\t\n\r ]*?"(http[^"]*?\.m3u8[^"]*?)"/i;
 const STREAM_SOURCE_RE = /<source src="(https:\/\/[^"]+\.m3u8)"/i;
@@ -12,7 +14,7 @@ export function extractAventertainmentsStream(html: string): string | undefined 
 }
 
 export function extractAventertainmentsSamples(html: string): string[] {
-    return [...html.matchAll(SAMPLE_RE)].map((m) => m[1]);
+    return [...html.matchAll(SAMPLE_RE)].map((m) => required(m[1]));
 }
 
 export function aventertainmentsTitle(html: string): string | undefined {
@@ -44,11 +46,11 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const referer = resp.url || ctx.url;
     const stream = extractAventertainmentsStream(html);
     if (stream) {
-        return { success: true, title, items: [{ url: stream, name: `${title ?? 'video'}.mp4`, referer }] };
+        return compact({ success: true, title, items: [{ url: stream, name: `${title ?? 'video'}.mp4`, referer }] });
     }
     const samples = extractAventertainmentsSamples(html);
     if (samples.length > 0) {
-        return { success: true, title, items: samples.map((url) => ({ url, referer })) };
+        return compact({ success: true, title, items: samples.map((url) => ({ url, referer })) });
     }
     return { success: false, error: 'AventertainmentsComCrawler: no video found' };
 }

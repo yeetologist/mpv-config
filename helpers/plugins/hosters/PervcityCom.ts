@@ -1,4 +1,5 @@
 import { resolveGenericMedia } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -18,7 +19,7 @@ async function resolveTrailer(ctx: PluginContext): Promise<HosterResult | undefi
     const url = pervcityTrailerUrl(await resp.text(), pageUrl);
     if (!url) return undefined;
     const name = /\/trailers\/([^/]+)\.html/.exec(ctx.url)?.[1]?.replace(/-/g, ' ');
-    return { success: true, url, name, referer: pageUrl, headers: { Referer: pageUrl } };
+    return compact({ success: true, url, name, referer: pageUrl, headers: { Referer: pageUrl } });
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {

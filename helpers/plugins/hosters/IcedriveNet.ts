@@ -1,6 +1,8 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const resp = await fetchWithTimeout(ctx.url, {
@@ -31,10 +33,16 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             },
         );
         if (apiResp.ok) {
-            const json = (await apiResp.json()) as { data?: Array<{ url?: string }>; url?: string };
+            const json = schema.read(
+                await schema.response(apiResp),
+                schema.object({
+                    data: schema.optional(schema.array(schema.object({ url: schema.optional(schema.text) }))),
+                    url: schema.optional(schema.text),
+                }),
+            );
             const dl = json.url || json.data?.[0]?.url;
             if (dl) {
-                return { success: true, url: dl, name: title, referer: pageUrl };
+                return compact({ success: true, url: dl, name: title, referer: pageUrl });
             }
         }
     }

@@ -1,6 +1,7 @@
 import { unescapeHtml } from '../../lib/html.ts';
 import { type CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';
 
 const TUBE_REFERER = 'https://tube.perverzija.com/';
@@ -49,7 +50,7 @@ async function officialLink(fid: string, jar: CookieJar): Promise<Stream | null>
         },
         timeoutMs: TIMEOUT_MS,
     });
-    const data = (await resp.json()) as { link?: unknown };
+    const data = schema.read(await schema.response(resp), schema.object({ link: schema.optional(schema.unknown) }));
     if (typeof data.link !== 'string' || data.link === '') return null;
     return { url: data.link, referer: `https://${xtremestream}.xtremestream.co/` };
 }

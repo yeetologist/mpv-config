@@ -1,17 +1,19 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function parseStreamtapeHtml(html: string): string | null {
     const rawM = /(id=[^"'&]*&expires=\d+&ip=[^"'&]*&token=[^"'&<]*?)['"<]/.exec(html);
     if (!rawM) return null;
-    let queryStr = unescapeHtml(rawM[1]);
+    let queryStr = unescapeHtml(required(rawM[1]));
 
     const correctedM = /document\.getElementById[^<]*&token=([A-Z0-9_-]+)/i.exec(html);
     if (correctedM) {
         const params = new URLSearchParams(queryStr);
-        params.set('token', correctedM[1]);
+        params.set('token', required(correctedM[1]));
         params.set('stream', '1');
         queryStr = params.toString();
     } else if (!queryStr.includes('stream=1')) {
@@ -49,11 +51,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
 
     const title = extractPageTitle(html)?.replace(/\s*-\s*Streamtape\s*$/i, '');
-    return {
+    return compact({
         success: true,
         url: dllink,
         name: title,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

@@ -1,8 +1,11 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { compact } from '../../lib/compact.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 import '../../lib/env.ts';
 import { isReservedDomain, isValidDomain } from '../../jd_catalog_builder.ts';
-import type { ResolverResult } from '../../lib/deadline.ts';
+import { type ResolverResult, runWithDeadline } from '../../lib/deadline.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -17,20 +20,22 @@ function parseApiKeyFromText(text: string): string {
 
     for (const line of lines) {
         const m = /^(?:REALDEBRID_API_KEY|API_KEY|TOKEN|KEY)\s*=\s*([A-Za-z0-9]{20,})/i.exec(line);
-        if (m) return m[1];
+        if (m?.[1]) return m[1];
     }
     for (const line of lines) {
         const m = /^([A-Za-z0-9]{20,})$/.exec(line);
-        if (m) return m[1];
+        if (m?.[1]) return m[1];
     }
     const fallback = /[A-Za-z0-9]{20,}/.exec(text);
     return fallback ? fallback[0] : '';
 }
 
 function getRealDebridApiKey(): string {
+    const { REALDEBRID_KEY_FILE, APPDATA, REALDEBRID_API_KEY } = process.env;
+
     const candidates = [
-        ...(process.env.REALDEBRID_KEY_FILE ? [process.env.REALDEBRID_KEY_FILE] : []),
-        join(process.env.APPDATA || '', 'mpv', 'realdebrid_key.txt'),
+        ...(REALDEBRID_KEY_FILE ? [REALDEBRID_KEY_FILE] : []),
+        join(APPDATA || '', 'mpv', 'realdebrid_key.txt'),
         join(dirname(import.meta.path), '..', '..', '..', 'realdebrid_key.txt'),
     ];
     for (const p of candidates) {
@@ -41,15 +46,17 @@ function getRealDebridApiKey(): string {
             } catch {}
         }
     }
-    const envVal = (process.env.REALDEBRID_API_KEY || '').trim();
+    const envVal = (REALDEBRID_API_KEY || '').trim();
     return envVal ? parseApiKeyFromText(envVal) : '';
 }
 
 function getCandidatePasswords(url: string): string[] {
+    const { APPDATA } = process.env;
+
     const passwords: string[] = [];
     const m = /[#&]password=([^&#]+)/i.exec(url);
     if (m) {
-        passwords.push(decodeURIComponent(m[1]));
+        passwords.push(decodeURIComponent(required(m[1])));
     } else {
         try {
             const frag = new URL(url).hash.replace(/^#/, '');
@@ -59,7 +66,7 @@ function getCandidatePasswords(url: string): string[] {
         } catch {}
     }
 
-    const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
+    const pwFile = join(APPDATA || '', 'mpv', 'passwords.txt');
     if (existsSync(pwFile)) {
         try {
             for (const rawLine of readFileSync(pwFile, 'utf8').split(/\r?\n/)) {
@@ -88,12 +95,14 @@ function isDir(p: string): boolean {
 }
 
 function findLocalMountFile(filename: string): string | null {
+    const { REALDEBRID_WEBDAV_DRIVES, REALDEBRID_VFS_CACHE_DIR, ALLDEBRID_VFS_CACHE_DIR } = process.env;
+
     if (!filename) return null;
-    const webdavDrives = (process.env.REALDEBRID_WEBDAV_DRIVES || '')
+    const webdavDrives = (REALDEBRID_WEBDAV_DRIVES || '')
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
-    const vfsCacheRoot = (process.env.REALDEBRID_VFS_CACHE_DIR || process.env.ALLDEBRID_VFS_CACHE_DIR || '').trim();
+    const vfsCacheRoot = (REALDEBRID_VFS_CACHE_DIR || ALLDEBRID_VFS_CACHE_DIR || '').trim();
 
     for (const drive of webdavDrives) {
         if (!isDir(drive)) continue;
@@ -114,16 +123,6 @@ function findLocalMountFile(filename: string): string | null {
         }
     }
     return null;
-}
-
-interface RdUnrestrictResponse {
-    id?: string;
-    filename?: string;
-    filesize?: number;
-    download?: string;
-    link?: string;
-    error?: string;
-    error_code?: number;
 }
 
 export async function resolveUrl(link: string, apiKeyArg?: string): Promise<ResolverResult> {
@@ -155,7 +154,18 @@ export async function resolveUrl(link: string, apiKeyArg?: string): Promise<Reso
                 body: body.toString(),
                 timeoutMs: 25000,
             });
-            const data = (await resp.json().catch(() => ({}))) as RdUnrestrictResponse;
+            const data = schema.read(
+                await schema.response(resp).catch(() => ({})),
+                schema.object({
+                    id: schema.optional(schema.text),
+                    filename: schema.optional(schema.text),
+                    filesize: schema.optional(schema.number),
+                    download: schema.optional(schema.text),
+                    link: schema.optional(schema.text),
+                    error: schema.optional(schema.text),
+                    error_code: schema.optional(schema.number),
+                }),
+            );
             if (resp.ok && data.download) {
                 const filename = data.filename || '';
                 const localPath = findLocalMountFile(filename);
@@ -217,7 +227,7 @@ export async function fetchSupportedHosts(): Promise<{
         if (!resp.ok) {
             return { success: false, domains: [], count: 0, error: `HTTP ${resp.status}: ${resp.statusText}` };
         }
-        const json = (await resp.json()) as unknown;
+        const json = await schema.response(resp);
         const domains = parseRealDebridDomainsPayload(json);
         return { success: true, domains, count: domains.length };
     } catch (err) {
@@ -247,10 +257,12 @@ export async function refreshRealDebridHostsCache(
     mpvDir: string,
     force = false,
 ): Promise<{ updated: boolean; count: number; error?: string }> {
+    const { REALDEBRID_HOSTS_TTL_HOURS } = process.env;
+
     const modDir = join(mpvDir, 'script-modules');
     mkdirSync(modDir, { recursive: true });
     const cachePath = join(modDir, 'realdebrid_hosts_cache.lua');
-    const ttlHours = Number.parseFloat(process.env.REALDEBRID_HOSTS_TTL_HOURS || '24') || 24;
+    const ttlHours = Number.parseFloat(REALDEBRID_HOSTS_TTL_HOURS || '24') || 24;
     const ttlSec = Math.max(1, ttlHours) * 3600;
 
     if (!force && existsSync(cachePath)) {
@@ -258,7 +270,7 @@ export async function refreshRealDebridHostsCache(
             const existing = readFileSync(cachePath, 'utf8');
             const m = /generated_at\s*=\s*(\d+)/.exec(existing);
             if (m) {
-                const age = Math.floor(Date.now() / 1000) - Number.parseInt(m[1], 10);
+                const age = Math.floor(Date.now() / 1000) - Number.parseInt(required(m[1]), 10);
                 if (age >= 0 && age < ttlSec) {
                     const count = (existing.match(/\]\s*=\s*true,/g) ?? []).length;
                     return { updated: false, count };
@@ -269,7 +281,7 @@ export async function refreshRealDebridHostsCache(
 
     const res = await fetchSupportedHosts();
     if (!res.success) {
-        return { updated: false, count: 0, error: res.error };
+        return compact({ updated: false, count: 0, error: res.error });
     }
     writeFileSync(cachePath, renderRealDebridHostsLua(res.domains), 'utf8');
     return { updated: true, count: res.count };
@@ -277,7 +289,7 @@ export async function refreshRealDebridHostsCache(
 
 export const deadlineSec = 45;
 export function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveUrl(ctx.url.trim()) as Promise<HosterResult>;
+    return resolveUrl(ctx.url.trim());
 }
 
 if (import.meta.main) {
@@ -285,5 +297,6 @@ if (import.meta.main) {
         console.log(JSON.stringify({ success: false, error: 'No link provided' }));
         process.exit(1);
     }
-    console.log(JSON.stringify(await resolveUrl(process.argv[2])));
+    const targetUrl = required(process.argv[2]);
+    console.log(JSON.stringify(await runWithDeadline(() => resolveUrl(targetUrl), deadlineSec, 'RealDebridCom')));
 }

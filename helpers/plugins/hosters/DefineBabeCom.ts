@@ -1,5 +1,11 @@
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
+
+interface VideoConfig {
+    video_alt_url?: unknown;
+    video_url?: unknown;
+}
 
 export function findDefineBabeQualityPath(html: string): string | null {
     return /\/player\/get_video\.php\?q=\d+p/.exec(html)?.[0] ?? null;
@@ -33,9 +39,15 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             headers: { Accept: 'application/json' },
             timeoutMs: 15000,
         });
-        let entries: Record<string, unknown>;
+        let entries: VideoConfig;
         try {
-            entries = (await cfg.json()) as Record<string, unknown>;
+            entries = schema.read(
+                await schema.response(cfg),
+                schema.object({
+                    video_alt_url: schema.optional(schema.unknown),
+                    video_url: schema.optional(schema.unknown),
+                }),
+            );
         } catch {
             return { success: false, error: 'DefineBabeCom: invalid player config (plugin defect)' };
         }

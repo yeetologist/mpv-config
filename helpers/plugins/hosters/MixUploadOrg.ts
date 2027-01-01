@@ -9,7 +9,7 @@ export function extractMixuploadTrackId(html: string): string | null {
         /var page_id = '(\d+)';/,
     ]) {
         const m = re.exec(html);
-        if (m) return m[1];
+        if (m?.[1]) return m[1];
     }
     return null;
 }

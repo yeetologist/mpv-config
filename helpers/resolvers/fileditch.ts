@@ -1,12 +1,9 @@
-/**
- * FileDitch single-file resolver with SHA-256 PoW solver + in-process Playwright WASM fallback.
- * Mirrors JDownloader's hoster/FileDitchCom.java.
- */
 import { createHash } from 'node:crypto';
 import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import { getBrowserExecutablePath, type LaunchOptions, loadPlaywright } from '../lib/playwright.ts';
+import { required } from '../lib/required.ts';
 
 function hasLeadingZeroBits(digest: Buffer, need: number): boolean {
     const full = need >> 3;
@@ -16,14 +13,14 @@ function hasLeadingZeroBits(digest: Buffer, need: number): boolean {
     }
     if (rem !== 0) {
         const mask = (0xff << (8 - rem)) & 0xff;
-        if ((digest[full] & mask) !== 0) return false;
+        if (full >= digest.length || (digest.readUInt8(full) & mask) !== 0) return false;
     }
     return true;
 }
 
 function solveProofOfWork(challenge: string, diff: number): string | null {
     const prefix = `${challenge}:`;
-    const maxIterations = 1 << Math.min(diff + 8, 28); // JD FileDitchCom.java:214
+    const maxIterations = 1 << Math.min(diff + 8, 28);
     for (let nonce = 0; nonce < maxIterations; nonce++) {
         const h = createHash('sha256').update(`${prefix}${nonce}`, 'ascii').digest();
         if (hasLeadingZeroBits(h, diff)) return String(nonce);
@@ -32,7 +29,12 @@ function solveProofOfWork(challenge: string, diff: number): string | null {
 }
 
 function filenameFromUrl(url: string): string {
-    const raw = url.split('?')[0].replace(/\/+$/, '').split('/').pop() || 'FileDitch Video';
+    const raw =
+        url
+            .replace(/\?[\s\S]*$/, '')
+            .replace(/\/+$/, '')
+            .split('/')
+            .pop() || 'FileDitch Video';
     try {
         return decodeURIComponent(raw);
     } catch {
@@ -46,6 +48,7 @@ async function resolveWithPlaywright(url: string): Promise<ResolverResult> {
         return { success: false, error: 'Playwright resolver: playwright-core not found' };
     }
 
+    const executablePath = getBrowserExecutablePath();
     const launchOptions: LaunchOptions = {
         headless: true,
         args: [
@@ -54,7 +57,7 @@ async function resolveWithPlaywright(url: string): Promise<ResolverResult> {
             '--disable-web-security',
             '--disable-features=IsolateOrigins,site-per-process',
         ],
-        executablePath: getBrowserExecutablePath(),
+        ...(executablePath === undefined ? {} : { executablePath }),
     };
 
     let browser: Awaited<ReturnType<typeof playwright.chromium.launch>> | null = null;
@@ -78,16 +81,14 @@ async function resolveWithPlaywright(url: string): Promise<ResolverResult> {
         const el = await page.waitForSelector(selector, { state: 'attached', timeout: 35000 });
 
         if (el && (await el.evaluate((e) => e.matches('.gone, .simplock')))) {
-            const reason = (await el.evaluate((e) => ((e.querySelector('h2') ?? e) as HTMLElement).textContent || ''))
+            const reason = (await el.evaluate((e) => (e.querySelector('h2') ?? e).textContent || ''))
                 .trim()
                 .split('\n')[0];
             return { success: false, error: `FileDitch: ${reason || 'file unavailable'}` };
         }
 
         const linkOf = (e: Element): string =>
-            e instanceof HTMLAnchorElement
-                ? e.href
-                : (e as HTMLVideoElement).src || (e as HTMLVideoElement).currentSrc || '';
+            e instanceof HTMLAnchorElement ? e.href : e instanceof HTMLVideoElement ? e.src || e.currentSrc : '';
 
         let streamUrl: string | null = el ? await el.evaluate(linkOf) : null;
         if (!streamUrl?.includes('sunscreenisvital.live')) {
@@ -99,7 +100,7 @@ async function resolveWithPlaywright(url: string): Promise<ResolverResult> {
             if (videoEl) streamUrl = await videoEl.evaluate(linkOf);
         }
 
-        const title = (await page.title()).split('—')[0].split('|')[0].trim();
+        const title = (await page.title()).replace(/[—|][\s\S]*$/, '').trim();
         if (streamUrl) {
             return { success: true, url: streamUrl, name: title || 'FileDitch Video' };
         }
@@ -151,7 +152,6 @@ export async function resolve(url: string): Promise<ResolverResult> {
             return { success: false, error: 'File unreachable or removed' };
         }
 
-        // Legacy SHA-256 PoW challenge handler if present
         for (let attempt = 0; attempt < 3; attempt++) {
             if (!pageHtml.includes('pow_challenge')) break;
             const chalM =
@@ -160,7 +160,7 @@ export async function resolve(url: string): Promise<ResolverResult> {
             const diffM =
                 /name=["']pow_diff["'][^>]+value=["'](\d+)["']/.exec(pageHtml) ||
                 /value=["'](\d+)["'][^>]+name=["']pow_diff["']/.exec(pageHtml);
-            if (!chalM || !diffM) break;
+            if (!chalM?.[1] || !diffM?.[1]) break;
 
             const nonce = solveProofOfWork(chalM[1], Number.parseInt(diffM[1], 10));
             if (!nonce) break;
@@ -176,9 +176,9 @@ export async function resolve(url: string): Promise<ResolverResult> {
                     const nameM = /name=["']([^"']+)["']/i.exec(tagM[0]);
                     if (!nameM) continue;
                     const valM = /value=["']([^"']*)["']/i.exec(tagM[0]);
-                    fields[nameM[1]] = valM ? unescapeHtml(valM[1]) : '';
+                    fields[required(nameM[1])] = valM ? unescapeHtml(required(valM[1])) : '';
                 }
-                fields.pow_nonce = nonce;
+                Object.assign(fields, { pow_nonce: nonce });
             }
 
             const resp2 = await fetchWithTimeout(finalUrl, {
@@ -197,7 +197,7 @@ export async function resolve(url: string): Promise<ResolverResult> {
 
         const jsM = /var\s+u\s*=\s*\[([\s\S]*?)\]\.join\(["']["']\)/.exec(pageHtml);
         if (jsM) {
-            const dllink = jsM[1]
+            const dllink = required(jsM[1])
                 .replaceAll('","', '')
                 .replaceAll("','", '')
                 .replaceAll('"', '')
@@ -216,7 +216,7 @@ export async function resolve(url: string): Promise<ResolverResult> {
         ]) {
             const m = pat.exec(pageHtml);
             if (m) {
-                const dllink = unescapeHtml(m[1]).trim();
+                const dllink = unescapeHtml(required(m[1])).trim();
                 return { success: true, url: dllink, name: filenameFromUrl(dllink) };
             }
         }
@@ -224,7 +224,6 @@ export async function resolve(url: string): Promise<ResolverResult> {
         fetchError = err instanceof Error ? err.message : String(err);
     }
 
-    // Dynamic WebAssembly verification challenge fallback via in-process Playwright
     const pwRes = await resolveWithPlaywright(url);
     if (pwRes.success) return pwRes;
     if (pwRes.error) return pwRes;

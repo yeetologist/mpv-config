@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const ALBUM_RE = /^https?:\/\/[^/]+\/albums\/\d+\/[a-z0-9-]+\/?$/i;
 const SLUG_RE = /\/(?:playlists|albums)\/\d+\/([a-z0-9-]+)/i;
@@ -7,11 +9,13 @@ const MIN_ITEMS_PER_PAGE = 4;
 const MAX_PAGES = 200;
 
 export function porntrexAlbumUrls(html: string): string[] {
-    return [...html.matchAll(/href="(https?:\/\/[^"]+)" class="item" rel="images"/g)].map((m) => m[1]);
+    return [...html.matchAll(/href="(https?:\/\/[^"]+)" class="item" rel="images"/g)].map((m) => required(m[1]));
 }
 
 export function porntrexPlaylistUrls(html: string): string[] {
-    return [...html.matchAll(/data-playlist-item="(https?:\/\/[^"]*\/video\/\d+\/[a-z0-9-]+)"/g)].map((m) => m[1]);
+    return [...html.matchAll(/data-playlist-item="(https?:\/\/[^"]*\/video\/\d+\/[a-z0-9-]+)"/g)].map((m) =>
+        required(m[1]),
+    );
 }
 
 export function porntrexHasNextPage(html: string, nextPage: number): boolean {
@@ -38,11 +42,13 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         if (!resp.ok) return { success: false, error: `PorntrexComCrawler: HTTP ${resp.status}` };
         const urls = porntrexAlbumUrls(await resp.text());
         if (urls.length === 0) return { success: false, error: 'PorntrexComCrawler: no images found in album' };
-        const items: CrawlItem[] = urls.map((url) => ({
-            url,
-            name: /([^/]+)\/$/.exec(url)?.[1],
-            referer: contentUrl,
-        }));
+        const items: CrawlItem[] = urls.map((url) =>
+            compact({
+                url,
+                name: /([^/]+)\/$/.exec(url)?.[1],
+                referer: contentUrl,
+            }),
+        );
         return { success: true, title: slugTitle(slug), items };
     }
 
@@ -66,7 +72,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
             if (seen.has(url)) continue;
             seen.add(url);
             const name = /([a-z0-9-]+)$/i.exec(url)?.[1];
-            items.push({ url, name: name ? `${slugTitle(name)}.mp4` : undefined, referer: contentUrl });
+            items.push(compact({ url, name: name ? `${slugTitle(name)}.mp4` : undefined, referer: contentUrl }));
             added++;
         }
         if (!porntrexHasNextPage(html, page + 1) || added < MIN_ITEMS_PER_PAGE) break;

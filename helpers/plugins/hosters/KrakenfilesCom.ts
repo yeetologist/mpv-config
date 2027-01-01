@@ -1,6 +1,9 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function parseKrakenfilesForm(html: string): { hash: string; token: string } | null {
     const hashM =
@@ -9,7 +12,7 @@ export function parseKrakenfilesForm(html: string): { hash: string; token: strin
         /name=["']token["'][^>]*value=["']([^"']+)["']/i.exec(html) ??
         /value=["']([^"']+)["'][^>]*name=["']token["']/i.exec(html);
     if (!hashM || !tokenM) return null;
-    return { hash: hashM[1], token: tokenM[1] };
+    return { hash: required(hashM[1]), token: required(tokenM[1]) };
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -48,15 +51,18 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `KrakenfilesCom: download POST HTTP ${postResp.status}` };
     }
 
-    const json = (await postResp.json()) as { status?: string; url?: string };
+    const json = schema.read(
+        await schema.response(postResp),
+        schema.object({ status: schema.optional(schema.text), url: schema.optional(schema.text) }),
+    );
     if (json.status === 'ok' && json.url) {
-        return {
+        return compact({
             success: true,
             url: json.url,
             name: title,
             referer: pageUrl,
             headers: { Referer: pageUrl },
-        };
+        });
     }
 
     return { success: false, error: 'KrakenfilesCom: JSON response did not include download URL' };

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
+import { required } from '../lib/required.ts';
 import { extractSpecJsonUrls, getPluginSpec, matchesOfflineSpec, runSpecRegexes } from '../lib/spec_loader.ts';
 import { extractChomikFolderFiles } from '../plugins/decrypters/ChoMikujPlFolder.ts';
 import { parseCivitaiImagesPayload, parseCivitaiModelPayload } from '../plugins/decrypters/CivitaiComCrawler.ts';
@@ -278,7 +279,6 @@ describe('Parity C ported plugins', () => {
         expect(extractChomikFolderFiles(html, 'https://chomikuj.pl/user/Folder')).toEqual([
             {
                 url: 'https://chomikuj.pl/user/Folder/clip.mp4,777',
-                name: undefined,
                 referer: 'https://chomikuj.pl/user/Folder',
             },
         ]);
@@ -424,7 +424,7 @@ describe('Parity C ported plugins', () => {
         expect(extractHulkShareFid('https://hu.lk/dl/abc123def456')).toBe('abc123def456');
         const api = buildHulkShareApiUrl('abc123def456');
         expect(api.startsWith('https://www.hulkshare.com/api.php?q=')).toBe(true);
-        expect(decodeURIComponent(api.split('q=')[1])).toContain('"fileCode":["abc123def456"]');
+        expect(decodeURIComponent(required(api.split('q=')[1]))).toContain('"fileCode":["abc123def456"]');
 
         const html = `Download: <a href="https://s1.hulkshare.com/d/abc123def456/clip.mp3">here</a>`;
         expect(extractHulkShareDirectUrl(html, 'https://www.hulkshare.com/abc123def456')).toBe(

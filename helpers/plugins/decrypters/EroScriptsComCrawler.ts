@@ -1,5 +1,26 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
+
+const topicSchema = schema.object({
+    title: schema.optional(schema.text),
+    fancy_title: schema.optional(schema.text),
+    post_stream: schema.optional(
+        schema.object({
+            posts: schema.optional(
+                schema.array(
+                    schema.object({
+                        id: schema.optional(schema.union([schema.text, schema.number])),
+                        post_number: schema.optional(schema.number),
+                        cooked: schema.optional(schema.text),
+                    }),
+                ),
+            ),
+            stream: schema.optional(schema.array(schema.union([schema.text, schema.number]))),
+        }),
+    ),
+});
 
 const VIDEO_EXT_RE = /\.(?:mp4|mkv|wmv|mov|avi|m4v|webm)$/i;
 
@@ -14,7 +35,7 @@ export interface EroScriptsTopicPayload {
 
 function collectVideos(cooked: string, referer: string, items: CrawlItem[], seen: Set<string>): void {
     for (const m of cooked.matchAll(/href="([^"]+)"/gi)) {
-        const href = m[1];
+        const href = required(m[1]);
         if (!/^(?:https?:\/\/|\/)/i.test(href)) continue;
         let abs: string;
         try {
@@ -22,7 +43,7 @@ function collectVideos(cooked: string, referer: string, items: CrawlItem[], seen
         } catch {
             continue;
         }
-        const path = abs.split('?')[0];
+        const path = abs.split('?')[0] ?? abs;
         if (!VIDEO_EXT_RE.test(path) || seen.has(abs)) continue;
         seen.add(abs);
         items.push({ url: abs, name: decodeURIComponent(path.split('/').pop() ?? ''), referer });
@@ -56,7 +77,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     if (!resp.ok) {
         return { success: false, error: `EroScriptsComCrawler: HTTP ${resp.status}` };
     }
-    const payload = (await resp.json()) as EroScriptsTopicPayload;
+    const payload = schema.read(await schema.response(resp), topicSchema);
     const items = extractEroScriptsVideoItems(payload, ctx.url);
     const seen = new Set(items.map((i) => i.url));
 
@@ -76,7 +97,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
                 timeoutMs: 15000,
             });
             if (!pageResp.ok) break;
-            const pagePayload = (await pageResp.json()) as EroScriptsTopicPayload;
+            const pagePayload = schema.read(await schema.response(pageResp), topicSchema);
             for (const item of extractEroScriptsVideoItems(pagePayload, ctx.url)) {
                 if (seen.has(item.url)) continue;
                 seen.add(item.url);

@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -5,7 +6,7 @@ const AUDIO_EXT_RE = /\.(?:mp3|flac|m4a|ogg|opus|wav)$/i;
 
 export function parseChoMikujFid(url: string): string | null {
     const m = /,(\d+)(?:[.,/]|$)/.exec(decodeURIComponent(url));
-    return m ? m[1] : null;
+    return m?.[1] ?? null;
 }
 
 export function buildChoMikujStreamUrl(origin: string, fid: string, isAudio: boolean): string {
@@ -32,7 +33,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         pageUrl = resp.url || ctx.url;
         const html = await resp.text();
         const m = /id="fileDetails_(\d+)"/i.exec(html);
-        fid = m ? m[1] : null;
+        fid = m?.[1] ?? null;
         if (!fid) {
             return { success: false, error: 'ChoMikujPl: could not determine file id' };
         }
@@ -41,11 +42,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const path = new URL(pageUrl).pathname;
     const isAudio = AUDIO_EXT_RE.test(path);
     const url = buildChoMikujStreamUrl(new URL(pageUrl).origin, fid, isAudio);
-    return {
+    return compact({
         success: true,
         url,
         name: path.split('/').pop(),
         referer: pageUrl,
         headers: { Referer: pageUrl, Cookie: 'cookiesAccepted=1' },
-    };
+    });
 }

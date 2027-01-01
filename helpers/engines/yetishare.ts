@@ -1,6 +1,8 @@
+import { compact } from '../lib/compact.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, HosterResult, PluginContext } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { extractMediaCandidates, extractPageTitle, hasCaptchaChallenge, looksOffline } from './generic_media.ts';
 
 export function extractYetiDownloadUrl(html: string, baseUrl: string): string | null {
@@ -13,7 +15,7 @@ export function extractYetiDownloadUrl(html: string, baseUrl: string): string | 
         const m = re.exec(html);
         if (m) {
             try {
-                return new URL(unescapeHtml(m[1]), baseUrl).toString();
+                return new URL(unescapeHtml(required(m[1])), baseUrl).toString();
             } catch {}
         }
     }
@@ -26,7 +28,7 @@ export function isYetiPasswordProtected(html: string): boolean {
 
 export function extractYetiCountdown(html: string): number {
     const m = /var\s+seconds\s*=\s*(\d+)/i.exec(html) ?? /download-timer-seconds[^>]*>(\d+)</i.exec(html);
-    return m ? Number.parseInt(m[1], 10) : 0;
+    return m ? Number.parseInt(required(m[1]), 10) : 0;
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -76,13 +78,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             return { success: false, error: `${ctx.entry.id}: countdown ${waitSec}s exceeds 15s cap` };
         }
         if (waitSec > 0) await Bun.sleep(waitSec * 1000);
-        return {
+        return compact({
             success: true,
             url: directToken,
             name: title,
             referer: pageUrl,
             headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: pageUrl } : { Referer: pageUrl },
-        };
+        });
     }
 
     const sep = pageUrl.includes('?') ? '&' : '?';
@@ -96,26 +98,26 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         });
         const d1Loc = d1Resp.headers.get('location');
         if (d1Loc && d1Resp.status >= 300 && d1Resp.status < 400) {
-            return {
+            return compact({
                 success: true,
                 url: new URL(d1Loc, d1Url).toString(),
                 name: title,
                 referer: pageUrl,
                 headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: pageUrl } : { Referer: pageUrl },
-            };
+            });
         }
         if (d1Resp.ok) {
             const d1Html = await d1Resp.text();
             const d1Token = extractYetiDownloadUrl(d1Html, d1Url);
             if (d1Token) {
-                return { success: true, url: d1Token, name: title, referer: pageUrl };
+                return compact({ success: true, url: d1Token, name: title, referer: pageUrl });
             }
         }
     } catch {}
 
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
-        return { success: true, url: cands[0].url, name: title, referer: pageUrl };
+        return compact({ success: true, url: required(cands[0]).url, name: title, referer: pageUrl });
     }
 
     if (hasCaptchaChallenge(html)) {

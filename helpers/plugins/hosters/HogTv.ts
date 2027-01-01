@@ -1,6 +1,8 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { absoluteUrl, firstSpecUrl, jsSourceEntries, pickBestJdSource } from '../jd_sources.ts';
 
 const STATIC_PATTERNS = [
@@ -40,12 +42,20 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
                 timeoutMs: 15000,
             });
-            const data: unknown = api.ok ? await api.json().catch(() => null) : null;
+            const data: unknown = api.ok ? await schema.response(api).catch(() => null) : null;
             const raw =
-                typeof data === 'object' && data !== null ? (data as { downloadUrl?: unknown }).downloadUrl : '';
+                typeof data === 'object' && data !== null
+                    ? schema.read(data, schema.object({ downloadUrl: schema.optional(schema.unknown) })).downloadUrl
+                    : '';
             if (typeof raw === 'string' && raw) url = absoluteUrl(raw, pageUrl);
         }
     }
     if (!url) return { success: false, error: 'HogTv: no playable stream found' };
-    return { success: true, url, name: extractPageTitle(html), referer: pageUrl, headers: { Referer: pageUrl } };
+    return compact({
+        success: true,
+        url,
+        name: extractPageTitle(html),
+        referer: pageUrl,
+        headers: { Referer: pageUrl },
+    });
 }

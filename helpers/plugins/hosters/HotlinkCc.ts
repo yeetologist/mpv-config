@@ -1,8 +1,10 @@
 import { extractMediaCandidates, extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
 import { extractXfsDirectLink, parseXfsForm, resolve as resolveXfs } from '../../engines/xfs.ts';
+import { compact } from '../../lib/compact.ts';
 import type { CookieJar } from '../../lib/http.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function requiresHotlinkAntiBot(html: string): boolean {
     return /window\.location\.reload/.test(html);
@@ -31,7 +33,7 @@ export function applyHotlinkAntiBot(html: string, jar: CookieJar, userAgent: str
     jar.set('__jhash_', String(getHotlinkJHash(code)));
     jar.set('__jua_', encodeURIComponent(userAgent));
     const waitM = /,\s*1\s*\*\s*(\d{4})\);/.exec(html);
-    return waitM ? Number.parseInt(waitM[1], 10) : 1000;
+    return waitM ? Number.parseInt(required(waitM[1]), 10) : 1000;
 }
 
 export function extractHotlinkDirectLink(html: string, baseUrl: string): string | null {
@@ -89,19 +91,19 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         });
         const loc = post.headers.get('location');
         if (loc && post.status >= 300 && post.status < 400) {
-            return { success: true, url: new URL(loc, postUrl).toString(), name: title, referer: pageUrl };
+            return compact({ success: true, url: new URL(loc, postUrl).toString(), name: title, referer: pageUrl });
         }
         const postUrlFinal = post.url || postUrl;
         const postHtml = await post.text();
         const direct = extractHotlinkDirectLink(postHtml, postUrlFinal);
         if (direct) {
-            return {
+            return compact({
                 success: true,
                 url: direct,
                 name: title,
                 referer: postUrlFinal,
                 headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: postUrlFinal } : undefined,
-            };
+            });
         }
         if (hasCaptchaChallenge(postHtml)) {
             return { success: false, error: `${ctx.entry.id}: captcha required`, captcha_required: true };
@@ -110,13 +112,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const stream = extractMediaCandidates(html, pageUrl)[0];
     if (stream) {
-        return {
+        return compact({
             success: true,
             url: stream.url,
             name: title,
             referer: pageUrl,
             headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: pageUrl } : undefined,
-        };
+        });
     }
 
     return resolveXfs(ctx);

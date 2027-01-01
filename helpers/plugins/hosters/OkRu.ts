@@ -1,7 +1,10 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 const QUALITY_RANK: Record<string, number> = {
     ultra: 2160,
@@ -18,17 +21,32 @@ export function parseOkRuHtml(html: string): { url: string; title?: string } | n
     const optM = /data-module="OKVideo"[^>]*data-options="([^"]+)"/i.exec(html);
     if (!optM) return null;
     try {
-        const opts = JSON.parse(unescapeHtml(optM[1])) as {
-            flashvars?: { metadata?: string; metadataUrl?: string };
-        };
+        const opts = schema.read(
+            schema.parse(unescapeHtml(required(optM[1]))),
+            schema.object({
+                flashvars: schema.optional(
+                    schema.object({
+                        metadata: schema.optional(schema.text),
+                        metadataUrl: schema.optional(schema.text),
+                    }),
+                ),
+            }),
+        );
         const metaStr = opts.flashvars?.metadata;
         if (!metaStr) return null;
-        const meta = JSON.parse(metaStr) as {
-            movie?: { title?: string };
-            videos?: Array<{ name?: string; url?: string }>;
-            hlsManifestUrl?: string;
-            hlsMasterPlaylistUrl?: string;
-        };
+        const meta = schema.read(
+            schema.parse(metaStr),
+            schema.object({
+                movie: schema.optional(schema.object({ title: schema.optional(schema.text) })),
+                videos: schema.optional(
+                    schema.array(
+                        schema.object({ name: schema.optional(schema.text), url: schema.optional(schema.text) }),
+                    ),
+                ),
+                hlsManifestUrl: schema.optional(schema.text),
+                hlsMasterPlaylistUrl: schema.optional(schema.text),
+            }),
+        );
         const title = meta.movie?.title;
         const videos = (meta.videos ?? []).filter((v) => v.url);
         if (videos.length > 0) {
@@ -36,10 +54,11 @@ export function parseOkRuHtml(html: string): { url: string; title?: string } | n
                 (a, b) =>
                     (QUALITY_RANK[b.name?.toLowerCase() ?? ''] ?? 0) - (QUALITY_RANK[a.name?.toLowerCase() ?? ''] ?? 0),
             );
-            if (videos[0].url) return { url: videos[0].url, title };
+            const best = videos[0];
+            if (best?.url) return compact({ url: best.url, title });
         }
         const hls = meta.hlsMasterPlaylistUrl || meta.hlsManifestUrl;
-        if (hls) return { url: hls, title };
+        if (hls) return compact({ url: hls, title });
     } catch {
         return null;
     }
@@ -68,11 +87,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'OkRu: no video sources found (geo-blocked, deleted, or login required)' };
     }
 
-    return {
+    return compact({
         success: true,
         url: parsed.url,
         name: parsed.title || extractPageTitle(html),
         referer: 'https://ok.ru/',
         headers: { Referer: 'https://ok.ru/' },
-    };
+    });
 }

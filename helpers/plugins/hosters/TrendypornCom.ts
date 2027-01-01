@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { getPluginSpec, runSpecRegexes } from '../../lib/spec_loader.ts';
 import { parseLooseJson } from '../loose_json.ts';
 
@@ -9,7 +10,10 @@ function pickBestJsonSource(jssource: string, pageUrl: string): string | undefin
     let best: string | undefined;
     let bestQuality = 0;
     let quality = 0;
-    for (const entry of list as Record<string, unknown>[]) {
+    for (const entry of schema.read(
+        list,
+        schema.array(schema.object({ label: schema.optional(schema.unknown), src: schema.optional(schema.unknown) })),
+    )) {
         const label = entry?.label;
         if (typeof label === 'number') {
             quality = label;

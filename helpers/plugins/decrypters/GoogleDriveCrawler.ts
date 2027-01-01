@@ -1,25 +1,27 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function parseGDriveFolderHtml(html: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
 
     for (const m of html.matchAll(/data-id=["']([A-Za-z0-9_-]{20,})["'][^>]*>([\s\S]{0,600}?)<\/div>/gi)) {
-        const id = m[1];
+        const id = required(m[1]);
         if (seen.has(id)) continue;
         seen.add(id);
-        const nameM = /data-tooltip=["']([^"']+)["']|aria-label=["']([^"']+)["']/i.exec(m[2]);
+        const nameM = /data-tooltip=["']([^"']+)["']|aria-label=["']([^"']+)["']/i.exec(required(m[2]));
         const name = (nameM?.[1] || nameM?.[2] || id).trim();
         items.push({ url: `https://drive.google.com/file/d/${id}/view`, name });
     }
 
     if (items.length === 0) {
         for (const m of html.matchAll(/\/file\/d\/([A-Za-z0-9_-]{20,})/g)) {
-            if (seen.has(m[1])) continue;
-            seen.add(m[1]);
-            items.push({ url: `https://drive.google.com/file/d/${m[1]}/view`, name: m[1] });
+            if (seen.has(required(m[1]))) continue;
+            seen.add(required(m[1]));
+            items.push(compact({ url: `https://drive.google.com/file/d/${m[1]}/view`, name: m[1] }));
         }
     }
     return items;

@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { catalogSchema } from './catalog_schema.ts';
+import { compact } from './compact.ts';
 import { applyPluginCookieHeader, getPluginAuth, loadCookiesForHost } from './cookies.ts';
 import { CookieJar } from './http.ts';
 import { writePlaylistFile } from './playlist.ts';
@@ -12,7 +14,15 @@ import type {
     PluginCatalogEntry,
     PluginContext,
 } from './plugin_types.ts';
+import { required } from './required.ts';
+import * as schema from './schema.ts';
 
+function isHoster(value: unknown): value is HosterPlugin {
+    return !!value && typeof value === 'object' && 'resolve' in value && typeof value.resolve === 'function';
+}
+function isDecrypter(value: unknown): value is DecrypterPlugin {
+    return !!value && typeof value === 'object' && 'crawl' in value && typeof value.crawl === 'function';
+}
 export const MAX_CHAIN_HOPS = 4;
 
 let cachedCatalog: PluginCatalog | null = null;
@@ -35,7 +45,7 @@ export function loadCatalog(catalogPath?: string): PluginCatalog {
         if (!catalogPath) cachedCatalog = empty;
         return empty;
     }
-    const parsed = JSON.parse(readFileSync(p, 'utf8')) as PluginCatalog;
+    const parsed = schema.read(schema.parse(readFileSync(p, 'utf8')), catalogSchema);
     if (!catalogPath) cachedCatalog = parsed;
     return parsed;
 }
@@ -75,7 +85,12 @@ export async function pluginDeadlineSec(kind: 'hoster' | 'decrypter', id: string
     const imp = entry && moduleImportPath(entry);
     if (!imp) return undefined;
     try {
-        return ((await import(imp)) as { deadlineSec?: number }).deadlineSec;
+        const mod: unknown = await import(imp);
+        if (!schema.isRecord(mod)) return undefined;
+        const { deadlineSec } = mod;
+        return typeof deadlineSec === 'number' && Number.isFinite(deadlineSec) && deadlineSec > 0
+            ? deadlineSec
+            : undefined;
     } catch {
         return undefined;
     }
@@ -107,8 +122,8 @@ export async function resolveJdHoster(pluginId: string, rawUrl: string, hop = 0)
 
     const ctx = buildContext(url, entry, hop);
     try {
-        const mod = (await import(imp)) as Partial<HosterPlugin>;
-        if (typeof mod.resolve !== 'function') {
+        const mod: unknown = await import(imp);
+        if (!isHoster(mod)) {
             return { success: false, error: `Module '${imp}' does not export resolve()` };
         }
         return await mod.resolve(ctx);
@@ -142,8 +157,8 @@ export async function resolveJdDecrypter(pluginId: string, rawUrl: string, hop =
     const ctx = buildContext(url, entry, hop);
     let result: DecrypterResult;
     try {
-        const mod = (await import(imp)) as Partial<DecrypterPlugin>;
-        if (typeof mod.crawl !== 'function') {
+        const mod: unknown = await import(imp);
+        if (!isDecrypter(mod)) {
             return { success: false, error: `Module '${imp}' does not export crawl()` };
         }
         result = await mod.crawl(ctx);
@@ -174,7 +189,7 @@ export async function resolveJdDecrypter(pluginId: string, rawUrl: string, hop =
         };
     }
 
-    const single = items[0];
+    const single = required(items[0]);
     const targetHost = normalizeHost(single.url);
     if (targetHost && hop + 1 < MAX_CHAIN_HOPS) {
         const nextDecId = catalog.domainToDecrypter[targetHost];
@@ -185,18 +200,18 @@ export async function resolveJdDecrypter(pluginId: string, rawUrl: string, hop =
         if (nextHostId && catalog.hosters[nextHostId]?.implemented) {
             const hostRes = await resolveJdHoster(nextHostId, single.url, hop + 1);
             if (hostRes.success) {
-                return {
+                return compact({
                     ...hostRes,
                     is_folder: false,
                     name: hostRes.name || single.name,
-                };
+                });
             }
             return hostRes;
         }
     }
 
     const isDirectMedia = /\.(?:mp4|m3u8|mkv|webm|mpd|flv|ts|mp3|m4a|flac)(?:[?#]|$)/i.test(single.url);
-    return {
+    return compact({
         success: true,
         is_folder: false,
         url: single.url,
@@ -204,5 +219,5 @@ export async function resolveJdDecrypter(pluginId: string, rawUrl: string, hop =
         referer: single.referer,
         headers: single.headers,
         handoff_ytdl: !isDirectMedia,
-    };
+    });
 }

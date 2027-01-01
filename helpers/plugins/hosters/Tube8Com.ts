@@ -1,7 +1,16 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';
 import { parseLooseJson } from '../loose_json.ts';
+
+const qualitySchema = schema.array(
+    schema.object({
+        height: schema.optional(schema.unknown),
+        quality: schema.optional(schema.unknown),
+        videoUrl: schema.optional(schema.unknown),
+    }),
+);
 
 export interface Tube8Quality {
     height?: unknown;
@@ -30,7 +39,7 @@ export function pickTube8Quality(list: Tube8Quality[]): Tube8Quality | undefined
 export function tube8MediaDefinition(html: string): Tube8Quality[] | undefined {
     const raw = /"?mediaDefinition"?\s*:\s*(\[[^\]]+\])/.exec(html)?.[1];
     const list = raw ? parseLooseJson(raw) : undefined;
-    return Array.isArray(list) ? (list as Tube8Quality[]) : undefined;
+    return Array.isArray(list) ? schema.read(list, qualitySchema) : undefined;
 }
 
 function absolute(value: unknown, base: string): string | undefined {
@@ -75,7 +84,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const qResp = await fetchWithTimeout(qualityUrl, { jar: ctx.jar, headers, timeoutMs: 15000 });
     const list2 = parseLooseJson(await qResp.text());
-    const best2 = Array.isArray(list2) ? pickTube8Quality(list2 as Tube8Quality[]) : undefined;
+    const best2 = Array.isArray(list2) ? pickTube8Quality(schema.read(list2, qualitySchema)) : undefined;
     const master = absolute(best2?.videoUrl, finalUrl);
     if (!master) return { success: false, error: 'Tube8Com: HLS master not found' };
 

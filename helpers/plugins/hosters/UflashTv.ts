@@ -1,6 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function uflashBase64Source(html: string, fid: string): string | undefined {
     const raw = /var\s*[\w_]*\s*=\s*"(a.*?)"/.exec(html)?.[1];
@@ -11,7 +13,10 @@ export function uflashBase64Source(html: string, fid: string): string | undefine
 
 export function uflashApiSource(json: string): string | undefined {
     try {
-        const src = (JSON.parse(json) as { video_src?: unknown }).video_src;
+        const src = schema.read(
+            schema.parse(json),
+            schema.object({ video_src: schema.optional(schema.unknown) }),
+        ).video_src;
         return typeof src === 'string' && src ? unescapeHtml(src) : undefined;
     } catch {
         return undefined;
@@ -47,11 +52,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (!url) return { success: false, error: 'UflashTv: video_src not found' };
 
     const title = /VIDEO \| ([^<>"]*?) \| UFLASH\.TV/.exec(html)?.[1];
-    return {
+    return compact({
         success: true,
         url,
         name: title ? `${unescapeHtml(title).trim()}.mp4` : undefined,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

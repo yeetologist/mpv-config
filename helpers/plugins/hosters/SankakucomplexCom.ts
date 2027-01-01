@@ -1,6 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const API_URL = 'https://sankakuapi.com/v2/posts';
 const WEBSITE_HOST = 'chan.sankakucomplex.com';
@@ -18,13 +20,13 @@ export interface SankakuApiPost {
 export function parseSankakuApiPost(raw: string, fileId: string): SankakuApiPost | null {
     let parsed: unknown;
     try {
-        parsed = JSON.parse(raw);
+        parsed = schema.parse(raw);
     } catch {
         return null;
     }
     if (!Array.isArray(parsed)) {
         if (parsed && typeof parsed === 'object') {
-            const code = (parsed as { code?: string }).code;
+            const code = schema.read(parsed, schema.object({ code: schema.optional(schema.text) })).code;
             if (code === 'snackbar__content-belongs-to-premium-client') {
                 return { kind: 'accountRequired' };
             }
@@ -33,19 +35,22 @@ export function parseSankakuApiPost(raw: string, fileId: string): SankakuApiPost
         return null;
     }
     if (parsed.length === 0) return { kind: 'notfound' };
-    const item = parsed[0] as {
-        id?: string | number;
-        file_url?: string;
-        file_ext?: string;
-        is_premium?: boolean;
-    };
+    const item = schema.read(
+        parsed[0],
+        schema.object({
+            id: schema.optional(schema.union([schema.text, schema.number])),
+            file_url: schema.optional(schema.text),
+            file_ext: schema.optional(schema.text),
+            is_premium: schema.optional(schema.boolean),
+        }),
+    );
     if (!item || String(item.id ?? '') !== fileId) return { kind: 'notfound' };
-    return {
-        kind: 'ok',
+    return compact({
+        kind: 'ok' as const,
         directUrl: item.file_url || undefined,
         ext: item.file_ext || undefined,
         premiumOnly: item.is_premium === true,
-    };
+    });
 }
 
 export function extractSankakuWebsiteUrl(html: string, pageUrl: string): string | null {

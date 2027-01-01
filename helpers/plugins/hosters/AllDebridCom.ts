@@ -1,14 +1,16 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { compact } from '../../lib/compact.ts';
+import { required } from '../../lib/required.ts';
+import { adHosts, adResponse } from '../../lib/resolver_schemas.ts';
+import * as schema from '../../lib/schema.ts';
 import '../../lib/env.ts';
 import { isReservedDomain, isValidDomain } from '../../jd_catalog_builder.ts';
-import type { ResolverResult } from '../../lib/deadline.ts';
+import { type ResolverResult, runWithDeadline } from '../../lib/deadline.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
-// >>> JD-SYNC: alldebrid (generated from hoster/AllDebridCom.java; run helpers/jd_sync.ts --apply)
 export const ALLDEBRID_API_BASE = 'https://api.alldebrid.com/v4.1';
-// <<< JD-SYNC: alldebrid
 
 function parseApiKeyFromText(text: string): string {
     if (!text) return '';
@@ -19,20 +21,21 @@ function parseApiKeyFromText(text: string): string {
 
     for (const line of lines) {
         const m = /^(?:ACCOUNT_?|KEY_?)?(?:A|1)\s*=\s*([A-Za-z0-9]{20})/i.exec(line);
-        if (m) return m[1];
+        if (m) return required(m[1]);
     }
     for (const line of lines) {
         const m = /^([A-Za-z0-9]{20})$/.exec(line);
-        if (m) return m[1];
+        if (m) return required(m[1]);
     }
     const fallback = /[A-Za-z0-9]{20}/.exec(text);
     return fallback ? fallback[0] : '';
 }
 
 function getAllDebridApiKey(): string {
+    const { APPDATA, ALLDEBRID_KEY_FILE, ALLDEBRID_API_KEY } = process.env;
     const candidates = [
-        ...(process.env.ALLDEBRID_KEY_FILE ? [process.env.ALLDEBRID_KEY_FILE] : []),
-        join(process.env.APPDATA || '', 'mpv', 'alldebrid_key.txt'),
+        ...(ALLDEBRID_KEY_FILE ? [ALLDEBRID_KEY_FILE] : []),
+        join(APPDATA || '', 'mpv', 'alldebrid_key.txt'),
         join(dirname(import.meta.path), '..', '..', '..', 'alldebrid_key.txt'),
     ];
     for (const p of candidates) {
@@ -43,7 +46,7 @@ function getAllDebridApiKey(): string {
             } catch {}
         }
     }
-    const envVal = (process.env.ALLDEBRID_API_KEY || '').trim();
+    const envVal = (ALLDEBRID_API_KEY || '').trim();
     return envVal ? parseApiKeyFromText(envVal) : '';
 }
 
@@ -51,7 +54,7 @@ function getCandidatePasswords(url: string): string[] {
     const passwords: string[] = [];
     const m = /[#&]password=([^&#]+)/i.exec(url);
     if (m) {
-        passwords.push(decodeURIComponent(m[1]));
+        passwords.push(decodeURIComponent(required(m[1])));
     } else {
         try {
             const frag = new URL(url).hash.replace(/^#/, '');
@@ -61,7 +64,8 @@ function getCandidatePasswords(url: string): string[] {
         } catch {}
     }
 
-    const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
+    const { APPDATA } = process.env;
+    const pwFile = join(APPDATA || '', 'mpv', 'passwords.txt');
     if (existsSync(pwFile)) {
         try {
             for (const rawLine of readFileSync(pwFile, 'utf8').split(/\r?\n/)) {
@@ -89,28 +93,6 @@ function isDir(p: string): boolean {
     }
 }
 
-interface AdStream {
-    id?: string;
-    qualityRank?: number;
-}
-
-interface AdResponse {
-    status?: string;
-    data?: {
-        link?: string;
-        filename?: string;
-        filesize?: number;
-        id?: string;
-        delayed?: number | string;
-        status?: number;
-        streams?: AdStream[];
-    };
-    error?: {
-        code?: string;
-        message?: string;
-    };
-}
-
 export async function resolveUrl(link: string, apiKeyArg?: string): Promise<ResolverResult> {
     const apiKey = apiKeyArg || getAllDebridApiKey();
     if (!apiKey) {
@@ -123,7 +105,7 @@ export async function resolveUrl(link: string, apiKeyArg?: string): Promise<Reso
     const cleanLink =
         link.includes('mega.nz') || link.includes('mega.co.nz')
             ? link.replace(/[#&]password=[^&#]+/g, '')
-            : link.split('#')[0];
+            : link.replace(/#[\s\S]*$/, '');
 
     const candidatePasswords = getCandidatePasswords(link);
     const passwordsToTry: (string | null)[] = candidatePasswords.length > 0 ? candidatePasswords : [null];
@@ -150,7 +132,7 @@ export async function resolveUrl(link: string, apiKeyArg?: string): Promise<Reso
             const text = await resp.text();
             if (!resp.ok) {
                 try {
-                    const errJson = JSON.parse(text) as AdResponse;
+                    const errJson = schema.read(schema.parse(text), adResponse);
                     const err = errJson.error ?? {};
                     lastError = `${err.code || 'HTTP_ERROR'}: ${err.message || resp.statusText}`;
                 } catch {
@@ -159,7 +141,7 @@ export async function resolveUrl(link: string, apiKeyArg?: string): Promise<Reso
                 break;
             }
 
-            const res = JSON.parse(text) as AdResponse;
+            const res = schema.read(schema.parse(text), adResponse);
             if (res.status === 'success') {
                 const d = res.data ?? {};
                 let dlLink = d.link;
@@ -179,7 +161,7 @@ export async function resolveUrl(link: string, apiKeyArg?: string): Promise<Reso
                                 headers,
                                 timeoutMs: 10000,
                             });
-                            const pollRes = (await pollResp.json()) as AdResponse;
+                            const pollRes = schema.read(await schema.response(pollResp), adResponse);
                             if (pollRes.status === 'success' && pollRes.data?.status === 2) {
                                 dlLink = pollRes.data.link;
                                 filename = pollRes.data.filename || filename;
@@ -202,7 +184,7 @@ export async function resolveUrl(link: string, apiKeyArg?: string): Promise<Reso
                                 headers,
                                 timeoutMs: 10000,
                             });
-                            const sRes = (await sResp.json()) as AdResponse;
+                            const sRes = schema.read(await schema.response(sResp), adResponse);
                             if (sRes.status === 'success') {
                                 dlLink = sRes.data?.link;
                             }
@@ -223,11 +205,12 @@ export async function resolveUrl(link: string, apiKeyArg?: string): Promise<Reso
                 }
 
                 let streamUrl = dlLink;
-                const webdavDrives = (process.env.ALLDEBRID_WEBDAV_DRIVES || '')
+                const { ALLDEBRID_WEBDAV_DRIVES, ALLDEBRID_VFS_CACHE_DIR } = process.env;
+                const webdavDrives = (ALLDEBRID_WEBDAV_DRIVES || '')
                     .split(',')
                     .map((s) => s.trim())
                     .filter(Boolean);
-                const vfsCacheRoot = (process.env.ALLDEBRID_VFS_CACHE_DIR || '').trim();
+                const vfsCacheRoot = (ALLDEBRID_VFS_CACHE_DIR || '').trim();
                 for (const [idx, drive] of webdavDrives.entries()) {
                     if (!isDir(drive)) continue;
                     const cLink = join(drive, 'links', filename);
@@ -342,7 +325,7 @@ export async function fetchSupportedHosts(
         if (!resp.ok) {
             return { success: false, domains: [], count: 0, error: `HTTP ${resp.status}: ${resp.statusText}` };
         }
-        const json = (await resp.json()) as AdHostsPayload;
+        const json = schema.read(await schema.response(resp), adHosts);
         if (json.status !== 'success') {
             return {
                 success: false,
@@ -365,7 +348,6 @@ export async function fetchSupportedHosts(
 
 export function renderAllDebridHostsLua(domains: string[], generatedAtSec = Math.floor(Date.now() / 1000)): string {
     const lines = [
-        '-- AUTO-GENERATED (gitignored) from AllDebrid /v4.1/user/hosts.',
         'return {',
         `    generated_at = ${generatedAtSec},`,
         '    DOMAINS = {',
@@ -384,7 +366,8 @@ export async function refreshAllDebridHostsCache(
     const modDir = join(mpvDir, 'script-modules');
     mkdirSync(modDir, { recursive: true });
     const cachePath = join(modDir, 'alldebrid_hosts_cache.lua');
-    const ttlHours = Number.parseFloat(process.env.ALLDEBRID_HOSTS_TTL_HOURS || '24') || 24;
+    const { ALLDEBRID_HOSTS_TTL_HOURS } = process.env;
+    const ttlHours = Number.parseFloat(ALLDEBRID_HOSTS_TTL_HOURS || '24') || 24;
     const ttlSec = Math.max(1, ttlHours) * 3600;
 
     if (!force && existsSync(cachePath)) {
@@ -392,7 +375,7 @@ export async function refreshAllDebridHostsCache(
             const existing = readFileSync(cachePath, 'utf8');
             const m = /generated_at\s*=\s*(\d+)/.exec(existing);
             if (m) {
-                const age = Math.floor(Date.now() / 1000) - Number.parseInt(m[1], 10);
+                const age = Math.floor(Date.now() / 1000) - Number.parseInt(required(m[1]), 10);
                 if (age >= 0 && age < ttlSec) {
                     const count = (existing.match(/\]\s*=\s*true,/g) ?? []).length;
                     return { updated: false, count };
@@ -403,7 +386,7 @@ export async function refreshAllDebridHostsCache(
 
     const res = await fetchSupportedHosts();
     if (!res.success) {
-        return { updated: false, count: 0, error: res.error };
+        return compact({ updated: false, count: 0, error: res.error });
     }
     writeFileSync(cachePath, renderAllDebridHostsLua(res.domains), 'utf8');
     return { updated: true, count: res.count };
@@ -411,13 +394,14 @@ export async function refreshAllDebridHostsCache(
 
 export const deadlineSec = 45;
 export function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveUrl(ctx.url.trim()) as Promise<HosterResult>;
+    return resolveUrl(ctx.url.trim());
 }
 
 if (import.meta.main) {
-    if (process.argv.length < 3) {
+    if (process.argv[2] === undefined) {
         console.log(JSON.stringify({ success: false, error: 'No link provided' }));
         process.exit(1);
     }
-    console.log(JSON.stringify(await resolveUrl(process.argv[2])));
+    const targetUrl = process.argv[2];
+    console.log(JSON.stringify(await runWithDeadline(() => resolveUrl(targetUrl), deadlineSec, 'AllDebridCom')));
 }

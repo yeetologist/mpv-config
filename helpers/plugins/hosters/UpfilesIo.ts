@@ -1,7 +1,10 @@
 import { extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
@@ -19,7 +22,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const directM = /href=["'](https?:\/\/[^"']+\/download\/[^"']+)["']/i.exec(html);
     if (directM) {
-        return { success: true, url: unescapeHtml(directM[1]), name: title, referer: pageUrl };
+        return compact({ success: true, url: unescapeHtml(required(directM[1])), name: title, referer: pageUrl });
     }
 
     if (hasCaptchaChallenge(html)) {
@@ -39,13 +42,19 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 'X-Requested-With': 'XMLHttpRequest',
                 Referer: pageUrl,
             },
-            body: new URLSearchParams({ _csrfToken: csrfM[1], ad_form_data: adFormM[1] }).toString(),
+            body: new URLSearchParams({
+                _csrfToken: required(csrfM[1]),
+                ad_form_data: required(adFormM[1]),
+            }).toString(),
             timeoutMs: 15000,
         });
         if (postResp.ok) {
-            const json = (await postResp.json()) as { status?: string; url?: string };
+            const json = schema.read(
+                await schema.response(postResp),
+                schema.object({ status: schema.optional(schema.text), url: schema.optional(schema.text) }),
+            );
             if (json.url) {
-                return { success: true, url: json.url, name: title, referer: pageUrl };
+                return compact({ success: true, url: json.url, name: title, referer: pageUrl });
             }
         }
     }

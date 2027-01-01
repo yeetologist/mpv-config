@@ -1,7 +1,10 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 const OLD_ROW_RE = /<tr class="file-list__file">([\s\S]*?)<\/tr>/g;
 const FILE_DWN_RE = /file_dwn\('(https?:\/\/[^']+)'\)/;
@@ -29,24 +32,24 @@ export function parseSaintFolderHtml(html: string, pageUrl: string): CrawlItem[]
     if (rows.length > 0) {
         const items: CrawlItem[] = [];
         for (const row of rows) {
-            const url = FILE_DWN_RE.exec(row[1])?.[1];
+            const url = FILE_DWN_RE.exec(required(row[1]))?.[1];
             if (!url) continue;
             const abs = absolute(url, pageUrl);
             if (!abs) continue;
-            const name = /class="filename"[^>]*>([^<]+)<\/a>/.exec(row[1])?.[1];
-            items.push({ url: abs, name: name ? unescapeHtml(name).trim() : undefined, referer: pageUrl });
+            const name = /class="filename"[^>]*>([^<]+)<\/a>/.exec(required(row[1]))?.[1];
+            items.push(compact({ url: abs, name: name ? unescapeHtml(name).trim() : undefined, referer: pageUrl }));
         }
         return items;
     }
 
-    const ids = Array.from(html.matchAll(DATA_ID_RE), (m) => m[1]);
+    const ids = Array.from(html.matchAll(DATA_ID_RE), (m) => required(m[1]));
     if (ids.length > 0) {
-        const names = Array.from(html.matchAll(/data-name="([^"]+)"/g), (m) => unescapeHtml(m[1]));
+        const names = Array.from(html.matchAll(/data-name="([^"]+)"/g), (m) => unescapeHtml(required(m[1])));
         const items: CrawlItem[] = [];
-        for (let i = 0; i < ids.length; i++) {
-            const url = dataIdUrl(ids[i], pageUrl);
+        for (const [i, id] of ids.entries()) {
+            const url = dataIdUrl(id, pageUrl);
             if (!url) continue;
-            items.push({ url, name: names.length === ids.length ? names[i] : undefined, referer: pageUrl });
+            items.push(compact({ url, name: names.length === ids.length ? names[i] : undefined, referer: pageUrl }));
         }
         return items;
     }
@@ -54,13 +57,21 @@ export function parseSaintFolderHtml(html: string, pageUrl: string): CrawlItem[]
     const json = FILES_JSON_RE.exec(html)?.[1];
     if (json) {
         try {
-            const list = JSON.parse(json) as Array<{ id?: string | number; name?: string }>;
+            const list = schema.read(
+                schema.parse(json),
+                schema.array(
+                    schema.object({
+                        id: schema.optional(schema.union([schema.text, schema.number])),
+                        name: schema.optional(schema.text),
+                    }),
+                ),
+            );
             const items: CrawlItem[] = [];
             for (const entry of list) {
                 if (entry?.id === undefined || entry.id === null) continue;
                 const url = dataIdUrl(String(entry.id), pageUrl);
                 if (!url) continue;
-                items.push({ url, name: entry.name, referer: pageUrl });
+                items.push(compact({ url, name: entry.name, referer: pageUrl }));
             }
             return items;
         } catch {
@@ -99,6 +110,6 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         return { success: false, error: 'SaintToFolder: album is empty' };
     }
     const titleM = /<title>([^<]+) - Saint Video Hosting<\/title>/.exec(html) ?? /<h1[^>]*>([^<]+)<\/h1>/.exec(html);
-    const title = titleM ? unescapeHtml(titleM[1]).trim() : extractPageTitle(html) || ctx.entry.id;
+    const title = titleM ? unescapeHtml(required(titleM[1])).trim() : extractPageTitle(html) || ctx.entry.id;
     return { success: true, title, items };
 }

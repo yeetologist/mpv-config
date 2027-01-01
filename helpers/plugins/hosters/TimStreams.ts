@@ -1,9 +1,12 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { inflateSync } from 'node:zlib';
-import type { ResolverResult } from '../../lib/deadline.ts';
+import { type ResolverResult, runWithDeadline } from '../../lib/deadline.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import { streamTicket, ticketConfig } from '../../lib/resolver_schemas.ts';
+import * as schema from '../../lib/schema.ts';
 
 const SUPPORTED_HOSTS = new Set(['tim-streams.com', 'timst.top', 'timst.cfd']);
 const OBFUSCATED_RE = /var _\w+=\[([0-9,]+)\],_\w+=(\d+),_\w+=(\d+)/;
@@ -12,17 +15,10 @@ const PNG_SIG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
 
 async function fetchBytes(url: string, referer = ''): Promise<{ bytes: Uint8Array; finalUrl: string }> {
     const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
-    if (referer) {
-        headers.Referer = referer;
-        headers.Origin = referer.replace(/\/+$/, '');
-    }
+    if (referer) Object.assign(headers, { Referer: referer, Origin: referer.replace(/\/+$/, '') });
     const resp = await fetchWithTimeout(url, { headers, timeoutMs: 15000 });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     return { bytes: new Uint8Array(await resp.arrayBuffer()), finalUrl: resp.url || url };
-}
-
-function readU32BE(buf: Uint8Array, offset: number): number {
-    return ((buf[offset] << 24) | (buf[offset + 1] << 16) | (buf[offset + 2] << 8) | buf[offset + 3]) >>> 0;
 }
 
 export function decodePixelPng(data: Uint8Array): Uint8Array {
@@ -31,6 +27,7 @@ export function decodePixelPng(data: Uint8Array): Uint8Array {
         if (data[i] !== PNG_SIG[i]) return data;
     }
 
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
     let pos = 8;
     let w = 0;
     let h = 0;
@@ -42,20 +39,21 @@ export function decodePixelPng(data: Uint8Array): Uint8Array {
     let idatLen = 0;
 
     while (pos + 12 <= data.length) {
-        const length = readU32BE(data, pos);
-        const ctype = String.fromCharCode(data[pos + 4], data[pos + 5], data[pos + 6], data[pos + 7]);
+        const length = view.getUint32(pos);
+        const ctype = String.fromCharCode(...data.subarray(pos + 4, pos + 8));
         const dstart = pos + 8;
         const dend = dstart + length;
         if (dend + 4 > data.length) throw new Error(`Truncated PNG chunk: ${ctype}`);
 
         if (ctype === 'IHDR') {
-            w = readU32BE(data, dstart);
-            h = readU32BE(data, dstart + 4);
-            bitDepth = data[dstart + 8];
-            colorType = data[dstart + 9];
-            interlace = data[dstart + 12];
+            if (length !== 13) throw new Error('Invalid PNG header length');
+            w = view.getUint32(dstart);
+            h = view.getUint32(dstart + 4);
+            bitDepth = view.getUint8(dstart + 8);
+            colorType = view.getUint8(dstart + 9);
+            interlace = view.getUint8(dstart + 12);
         } else if (ctype === 'kwLn' && length === 4) {
-            kwln = readU32BE(data, dstart);
+            kwln = view.getUint32(dstart);
         } else if (ctype === 'IDAT') {
             const chunk = data.subarray(dstart, dend);
             idatChunks.push(chunk);
@@ -82,6 +80,7 @@ export function decodePixelPng(data: Uint8Array): Uint8Array {
 
     const filtered = new Uint8Array(inflateSync(idat));
     const stride = w * bpp;
+    if (filtered.length < h * (stride + 1)) throw new Error('Truncated PNG scanlines');
     const out = new Uint8Array(h * stride);
     let prev = new Uint8Array(stride);
     let fi = 0;
@@ -93,29 +92,29 @@ export function decodePixelPng(data: Uint8Array): Uint8Array {
             out.set(filtered.subarray(fi, fi + stride), base);
         } else if (f === 1) {
             for (let i = 0; i < stride; i++) {
-                const left = i >= bpp ? out[base + i - bpp] : 0;
-                out[base + i] = (filtered[fi + i] + left) & 0xff;
+                const left = i >= bpp ? required(out[base + i - bpp]) : 0;
+                out[base + i] = (required(filtered[fi + i]) + left) & 0xff;
             }
         } else if (f === 2) {
             for (let i = 0; i < stride; i++) {
-                out[base + i] = (filtered[fi + i] + prev[i]) & 0xff;
+                out[base + i] = (required(filtered[fi + i]) + required(prev[i])) & 0xff;
             }
         } else if (f === 3) {
             for (let i = 0; i < stride; i++) {
-                const left = i >= bpp ? out[base + i - bpp] : 0;
-                out[base + i] = (filtered[fi + i] + ((left + prev[i]) >> 1)) & 0xff;
+                const left = i >= bpp ? required(out[base + i - bpp]) : 0;
+                out[base + i] = (required(filtered[fi + i]) + ((left + required(prev[i])) >> 1)) & 0xff;
             }
         } else if (f === 4) {
             for (let i = 0; i < stride; i++) {
-                const a = i >= bpp ? out[base + i - bpp] : 0;
-                const b = prev[i];
-                const c = i >= bpp ? prev[i - bpp] : 0;
+                const a = i >= bpp ? required(out[base + i - bpp]) : 0;
+                const b = required(prev[i]);
+                const c = i >= bpp ? required(prev[i - bpp]) : 0;
                 const p = a + b - c;
                 const pa = Math.abs(p - a);
                 const pb = Math.abs(p - b);
                 const pc = Math.abs(p - c);
                 const pr = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-                out[base + i] = (filtered[fi + i] + pr) & 0xff;
+                out[base + i] = (required(filtered[fi + i]) + pr) & 0xff;
             }
         } else {
             throw new Error(`Bad PNG filter ${f}`);
@@ -131,7 +130,7 @@ export function decodePixelPng(data: Uint8Array): Uint8Array {
         let dst = 0;
         for (let src = 0; src < out.length; src += bpp) {
             for (let k = 0; k < keep; k++) {
-                stripped[dst++] = out[src + k];
+                stripped[dst++] = required(out[src + k]);
             }
         }
         payload = stripped;
@@ -149,7 +148,7 @@ export function decodePixelPng(data: Uint8Array): Uint8Array {
         payload[2] === 0x50 &&
         payload[3] === 0x31
     ) {
-        const dlen = readU32BE(payload, 4);
+        const dlen = new DataView(payload.buffer, payload.byteOffset, payload.byteLength).getUint32(4);
         if (8 + dlen > payload.length) {
             throw new Error(`KWP1 length ${dlen} exceeds ${payload.length - 8}`);
         }
@@ -165,8 +164,9 @@ async function resolveMediaPlaylist(masterUrl: string, referer: string): Promise
         .split(/\r?\n/)
         .map((l) => l.trim())
         .filter((l) => l && !l.startsWith('#'));
-    if (text.includes('#EXT-X-STREAM-INF') && lines.length > 0) {
-        const mediaUrl = new URL(lines[lines.length - 1], finalUrl).toString();
+    const lastLine = lines.at(-1);
+    if (text.includes('#EXT-X-STREAM-INF') && lastLine) {
+        const mediaUrl = new URL(lastLine, finalUrl).toString();
         ({ bytes, finalUrl } = await fetchBytes(mediaUrl, referer));
         text = new TextDecoder().decode(bytes);
     }
@@ -270,14 +270,16 @@ async function extractM3u8(embedUrl: string, siteOrigin: string): Promise<{ m3u8
     const m = OBFUSCATED_RE.exec(html);
     if (!m) throw new Error('Obfuscated player script not found on embed page');
 
-    const arr = m[1].split(',').map((x) => Number.parseInt(x, 10));
-    const k1 = Number.parseInt(m[2], 10);
-    const k2 = Number.parseInt(m[3], 10);
+    const arr = required(m[1])
+        .split(',')
+        .map((x) => Number.parseInt(x, 10));
+    const k1 = Number.parseInt(required(m[2]), 10);
+    const k2 = Number.parseInt(required(m[3]), 10);
     const decoded = arr.map((x) => String.fromCharCode(((((x ^ k1) - k2 + 256) % 256) + 256) % 256)).join('');
 
     const cfgMatch = CFG_RE.exec(decoded);
     if (!cfgMatch) throw new Error('Player CFG not found in decoded script');
-    const cfg = JSON.parse(cfgMatch[1]) as { ticketUrl?: string };
+    const cfg = schema.read(schema.parse(required(cfgMatch[1])), ticketConfig);
     const ticketUrl = cfg.ticketUrl;
     if (!ticketUrl) throw new Error('ticketUrl missing in player CFG');
 
@@ -285,10 +287,12 @@ async function extractM3u8(embedUrl: string, siteOrigin: string): Promise<{ m3u8
     const { bytes: ticketBytes } = await fetchBytes(ticketUrl);
     if (ticketBytes.length < 2) throw new Error('Empty ticket response');
 
-    const seed = ticketBytes[0];
+    const seed = required(ticketBytes[0]);
     let m3u8Url = '';
     for (let i = 1; i < ticketBytes.length; i++) {
-        m3u8Url += String.fromCharCode(ticketBytes[i] ^ tk.charCodeAt((i - 1) % tk.length) ^ ((seed + i - 1) & 0xff));
+        m3u8Url += String.fromCharCode(
+            required(ticketBytes[i]) ^ tk.charCodeAt((i - 1) % tk.length) ^ ((seed + i - 1) & 0xff),
+        );
     }
 
     const embedOrigin = `${new URL(finalEmbed).origin}/`;
@@ -319,7 +323,7 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
     let data: { item?: { name?: string; streams?: Array<{ url?: string }> } };
     try {
         const { bytes } = await fetchBytes(`https://${apiHost}/api/watch/${slug}`, siteOrigin);
-        data = JSON.parse(new TextDecoder().decode(bytes)) as typeof data;
+        data = schema.read(schema.parse(new TextDecoder().decode(bytes)), streamTicket);
     } catch (err) {
         return {
             success: false,
@@ -350,22 +354,21 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
     const proxyUrl = await startProxy(m3u8Url, embedOrigin);
     if (!proxyUrl) return { success: false, error: 'Failed to start local HLS proxy' };
 
-    const out: ResolverResult = { success: true, url: proxyUrl };
-    if (item.name) out.name = item.name;
-    return out;
+    return { success: true, url: proxyUrl, ...(item.name ? { name: item.name } : {}) };
 }
 
 export const deadlineSec = 25;
 export function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveUrl(ctx.url.trim()) as Promise<HosterResult>;
+    return resolveUrl(ctx.url.trim());
 }
 
 if (import.meta.main) {
-    if (process.argv[2] === '--proxy' && process.argv.length >= 5) {
+    if (process.argv[2] === '--proxy' && process.argv[3] !== undefined && process.argv[4] !== undefined) {
         runProxy(Number.parseInt(process.argv[3], 10), process.argv[4], process.argv[5] || '');
-    } else if (process.argv.length < 3) {
+    } else if (process.argv[2] === undefined) {
         console.log(JSON.stringify({ success: false, error: 'No URL provided' }));
     } else {
-        console.log(JSON.stringify(await resolveUrl(process.argv[2])));
+        const targetUrl = process.argv[2];
+        console.log(JSON.stringify(await runWithDeadline(() => resolveUrl(targetUrl), deadlineSec, 'TimStreams')));
     }
 }

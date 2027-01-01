@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { parseHlsMaster } from '../hls_master.ts';
 
 const SITE = 'https://www.adultempire.com';
@@ -31,13 +33,19 @@ export function adultempireVerifyBody(itemId: string): string {
 
 export function parseAdultempireVerify(json: string): { title?: string; playlistUrl?: string } | undefined {
     try {
-        const data = JSON.parse(json) as { item_detail?: { title?: unknown }; playlist_url?: unknown };
+        const data = schema.read(
+            schema.parse(json),
+            schema.object({
+                item_detail: schema.optional(schema.object({ title: schema.optional(schema.unknown) })),
+                playlist_url: schema.optional(schema.unknown),
+            }),
+        );
         const title = data.item_detail?.title;
         const playlist = data.playlist_url;
-        return {
+        return compact({
             title: typeof title === 'string' ? title : undefined,
             playlistUrl: typeof playlist === 'string' ? playlist : undefined,
-        };
+        });
     } catch {
         return undefined;
     }

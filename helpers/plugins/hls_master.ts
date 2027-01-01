@@ -1,3 +1,4 @@
+import { compact } from '../lib/compact.ts';
 export interface HlsVariant {
     url: string;
     bandwidth: number;
@@ -7,18 +8,19 @@ export interface HlsVariant {
 export function parseHlsMaster(text: string, baseUrl: string): HlsVariant[] {
     const lines = text.split(/\r?\n/).map((l) => l.trim());
     const out: HlsVariant[] = [];
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
+    for (const [i, line] of lines.entries()) {
         if (!line.startsWith('#EXT-X-STREAM-INF')) continue;
         const next = lines.slice(i + 1).find((l) => l.length > 0 && !l.startsWith('#'));
         if (!next) continue;
         const bw = /BANDWIDTH=(\d+)/i.exec(line);
         const res = /RESOLUTION=\d+x(\d+)/i.exec(line);
-        out.push({
-            url: new URL(next, baseUrl).toString(),
-            bandwidth: bw ? Number(bw[1]) : 0,
-            height: res ? Number(res[1]) : undefined,
-        });
+        out.push(
+            compact({
+                url: new URL(next, baseUrl).toString(),
+                bandwidth: bw ? Number(bw[1]) : 0,
+                height: res ? Number(res[1]) : undefined,
+            }),
+        );
     }
     return out;
 }

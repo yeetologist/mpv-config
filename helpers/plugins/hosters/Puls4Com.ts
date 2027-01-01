@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const QUALITIES = ['h3', 'h1', 'h2', 'h4'];
 
@@ -17,13 +19,19 @@ export function extractPuls4MobileIdFromPage(html: string): string | null {
 
 export function parsePuls4Single(json: string): { url: string; title?: string } | null {
     try {
-        const parsed = JSON.parse(json) as { title?: unknown; files?: Record<string, { url?: unknown }> };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({
+                title: schema.optional(schema.unknown),
+                files: schema.optional(schema.dictionary(schema.object({ url: schema.optional(schema.unknown) }))),
+            }),
+        );
         const files = parsed.files;
         if (!files) return null;
         for (const quality of QUALITIES) {
             const url = files[quality]?.url;
             if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
-                return { url, title: typeof parsed.title === 'string' ? parsed.title : undefined };
+                return compact({ url, title: typeof parsed.title === 'string' ? parsed.title : undefined });
             }
         }
         return null;
@@ -85,11 +93,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
 
     const pageUrl = ctx.url;
-    return {
+    return compact({
         success: true,
         url: media.url,
         name: media.title,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

@@ -1,6 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const VIDEO_ACCEPT = 'video/webm,video/ogg,video/*;q=0.9,application/ogg;q=0.7,audio/*;q=0.6,*/*;q=0.5';
 
@@ -60,7 +62,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     let entries: Record<string, unknown>;
     try {
-        entries = JSON.parse(vnfo) as Record<string, unknown>;
+        entries = schema.read(schema.parse(vnfo), schema.dictionary(schema.unknown));
     } catch {
         return { success: false, error: 'SxyprnCom: unreadable video info' };
     }
@@ -79,7 +81,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         counter = sxyprnCounter(await jsResp.text());
     }
 
-    for (const candidate of candidates as string[]) {
+    for (const candidate of schema.read(candidates, schema.array(schema.text))) {
         const url = new URL(sxyprnPath(candidate, counter), pageUrl).toString();
         const check = await fetchWithTimeout(url, {
             method: 'HEAD',
@@ -89,13 +91,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         });
         if (check.ok) {
             const title = sxyprnTitle(html);
-            return {
+            return compact({
                 success: true,
                 url: check.url || url,
                 name: title ? `${title}.mp4` : undefined,
                 referer: pageUrl,
                 headers: { Referer: pageUrl },
-            };
+            });
         }
     }
     return { success: false, error: 'SxyprnCom: no working video source' };

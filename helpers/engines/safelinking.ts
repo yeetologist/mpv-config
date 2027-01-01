@@ -1,6 +1,7 @@
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { extractPageTitle, hasCaptchaChallenge } from './generic_media.ts';
 
 export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
@@ -25,7 +26,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
     for (const m of html.matchAll(/<a[^>]+class=["'][^"']*link-url[^"']*["'][^>]*href=["']([^"']+)["']/gi)) {
-        const u = unescapeHtml(m[1]).trim();
+        const u = unescapeHtml(required(m[1])).trim();
         if (/^https?:\/\//i.test(u) && !seen.has(u)) {
             seen.add(u);
             items.push({ url: u, referer: pageUrl });

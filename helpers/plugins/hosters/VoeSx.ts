@@ -1,8 +1,11 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { resolve as resolveXfs } from '../../engines/xfs.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractVoeFuid(rawUrl: string): string | null {
     try {
@@ -15,7 +18,10 @@ export function extractVoeFuid(rawUrl: string): string | null {
 
 function pickVoeJsonUrl(value: unknown): string | null {
     if (!value || typeof value !== 'object') return null;
-    const record = value as { file?: unknown; source?: unknown };
+    const record = schema.read(
+        value,
+        schema.object({ file: schema.optional(schema.unknown), source: schema.optional(schema.unknown) }),
+    );
     for (const candidate of [record.file, record.source]) {
         if (typeof candidate === 'string' && /^https?:\/\//i.test(candidate)) return candidate;
     }
@@ -27,7 +33,7 @@ function decodeVoeBase64Payload(raw: string): string | null {
         let input = Buffer.from(unescapeHtml(raw), 'base64').toString('utf8');
         if (input.startsWith('}')) input = [...input].reverse().join('');
         if (/^https?:\/\//i.test(input)) return input;
-        return pickVoeJsonUrl(JSON.parse(input));
+        return pickVoeJsonUrl(schema.parse(input));
     } catch {
         return null;
     }
@@ -36,14 +42,14 @@ function decodeVoeBase64Payload(raw: string): string | null {
 export function extractVoeStreamFromHtml(html: string): string | null {
     for (const key of ['mp4', 'hls']) {
         const m = new RegExp(`['"]${key}['"]\\s*:\\s*['"](https?://[^'"]+)`, 'i').exec(html);
-        if (m) return m[1];
+        if (m?.[1]) return m[1];
     }
     const engineHls = /"(https?:\/\/[^/]+\/engine\/hls[^"]+)"/i.exec(html);
-    if (engineHls) return engineHls[1];
+    if (engineHls?.[1]) return engineHls[1];
 
     const hlsB64 = /['"]hls['"]\s*:\s*['"](aHR0[^'"]+)['"]/i.exec(html);
     if (hlsB64) {
-        const decoded = decodeVoeBase64Payload(hlsB64[1]);
+        const decoded = decodeVoeBase64Payload(required(hlsB64[1]));
         if (decoded) return decoded;
     }
 
@@ -52,13 +58,13 @@ export function extractVoeStreamFromHtml(html: string): string | null {
         /(?:var|let|const)\s*[^=\s]+\s*=\s*'(ey[^']+)'/i.exec(html) ??
         /(?:var|let|const)\s*[a-f0-9]+\s*=\s*'([^']+)'/i.exec(html);
     if (altB64) {
-        const decoded = decodeVoeBase64Payload(altB64[1]);
+        const decoded = decodeVoeBase64Payload(required(altB64[1]));
         if (decoded) return decoded;
     }
 
     const hlsRelative = /['"]hls['"]\s*:\s*['"]([^'"]+)['"]/i.exec(html);
     if (hlsRelative) {
-        const decoded = decodeVoeBase64Payload(hlsRelative[1]);
+        const decoded = decodeVoeBase64Payload(required(hlsRelative[1]));
         if (decoded) return decoded;
     }
     return null;
@@ -97,7 +103,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
         const jsRedir = /window\.location\.href\s*=\s*['"](https?:\/\/[^'"]+)['"]/.exec(html);
         if (jsRedir && jsRedir[1] !== pageUrl && html.length < 4000) {
-            targetUrl = jsRedir[1];
+            targetUrl = required(jsRedir[1]);
             continue;
         }
 
@@ -105,11 +111,17 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         const title = rawTitle ? cleanVoeTitle(rawTitle) : undefined;
         const voeStream = extractVoeStreamFromHtml(html);
         if (voeStream) {
-            return { success: true, url: voeStream, name: title, referer: pageUrl, headers: { Referer: pageUrl } };
+            return compact({
+                success: true,
+                url: voeStream,
+                name: title,
+                referer: pageUrl,
+                headers: { Referer: pageUrl },
+            });
         }
         const cands = extractMediaCandidates(html, pageUrl);
         if (cands.length > 0) {
-            return { success: true, url: cands[0].url, name: title, referer: pageUrl };
+            return compact({ success: true, url: required(cands[0]).url, name: title, referer: pageUrl });
         }
         break;
     }

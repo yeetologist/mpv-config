@@ -1,10 +1,14 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';
 
 export function extractAvThXyzSource(json: string): string | undefined {
     try {
-        const source = (JSON.parse(json) as { videoSource?: unknown }).videoSource;
+        const source = schema.read(
+            schema.parse(json),
+            schema.object({ videoSource: schema.optional(schema.unknown) }),
+        ).videoSource;
         return typeof source === 'string' && source.length > 0 ? source : undefined;
     } catch {
         return undefined;

@@ -4,6 +4,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DEFAULT_USER_AGENT } from './http.ts';
+import type { ResolverHeaders } from './plugin_types.ts';
+import { required } from './required.ts';
+import * as schema from './schema.ts';
 
 export const STREAM_PROXY_HOST = '127.0.0.1';
 export const STREAM_PROXY_PORT = 29482;
@@ -21,9 +24,11 @@ export interface StreamProxyConfig {
 }
 
 export function loadStreamProxyConfig(): StreamProxyConfig {
-    const concRaw = Number.parseInt(process.env.STREAM_PROXY_CONCURRENCY || '4', 10);
-    const chunkMbRaw = Number.parseFloat(process.env.STREAM_PROXY_CHUNK_MB || '2');
-    const maxBufMbRaw = Number.parseFloat(process.env.STREAM_PROXY_MAX_BUFFER_MB || '32');
+    const { STREAM_PROXY_CONCURRENCY, STREAM_PROXY_CHUNK_MB, STREAM_PROXY_MAX_BUFFER_MB } = process.env;
+
+    const concRaw = Number.parseInt(STREAM_PROXY_CONCURRENCY || '4', 10);
+    const chunkMbRaw = Number.parseFloat(STREAM_PROXY_CHUNK_MB || '2');
+    const maxBufMbRaw = Number.parseFloat(STREAM_PROXY_MAX_BUFFER_MB || '32');
 
     const concurrency = Number.isFinite(concRaw) ? Math.min(Math.max(concRaw, 1), 16) : 4;
     const chunkMb = Number.isFinite(chunkMbRaw) ? Math.min(Math.max(chunkMbRaw, 0.25), 16) : 2;
@@ -37,7 +42,9 @@ export function loadStreamProxyConfig(): StreamProxyConfig {
 }
 
 function tokenPath(): string {
-    const appData = process.env.APPDATA;
+    const { APPDATA } = process.env;
+
+    const appData = APPDATA;
     return appData ? join(appData, 'mpv', 'stream_proxy.token') : join(tmpdir(), 'stream_proxy.token');
 }
 
@@ -84,7 +91,7 @@ interface CachedSegment {
 interface StreamSession {
     id: string;
     url: string;
-    headers: Record<string, string>;
+    headers: ResolverHeaders;
     mode: 'range' | 'hls';
     createdAt: number;
     meta?: ProbeMeta;
@@ -98,7 +105,7 @@ interface StreamSession {
 }
 
 function buildUpstreamHeaders(base: Record<string, string>, range?: string): Record<string, string> {
-    const out: Record<string, string> = {
+    const out: ResolverHeaders = {
         'User-Agent': DEFAULT_USER_AGENT,
         Accept: '*/*',
     };
@@ -114,7 +121,7 @@ function buildUpstreamHeaders(base: Record<string, string>, range?: string): Rec
 
 async function fetchFollowingRedirects(
     url: string,
-    headers: Record<string, string>,
+    headers: ResolverHeaders,
     signal: AbortSignal,
     allowLoopback: boolean,
 ): Promise<{ resp: Response; finalUrl: string }> {
@@ -147,7 +154,7 @@ async function fetchFollowingRedirects(
 function parseContentRangeTotal(header: string | null): number {
     if (!header) return -1;
     const m = /bytes\s+\d+-\d+\/(\d+)/i.exec(header);
-    return m ? Number.parseInt(m[1], 10) : -1;
+    return m ? Number.parseInt(required(m[1]), 10) : -1;
 }
 
 function parseRequestRange(
@@ -161,8 +168,8 @@ function parseRequestRange(
     if (!m) {
         return { start: 0, end: totalSize - 1, isPartial: false };
     }
-    const startStr = m[1];
-    const endStr = m[2];
+    const startStr = m[1] ?? '';
+    const endStr = m[2] ?? '';
     let start = 0;
     let end = totalSize - 1;
     if (startStr === '' && endStr !== '') {
@@ -236,7 +243,7 @@ export function startStreamProxyServer(opts?: {
 
     async function probeSession(session: StreamSession): Promise<ProbeMeta> {
         if (session.meta) return session.meta;
-        if (session.probePromise) return session.probePromise;
+        if (session.probePromise !== undefined) return session.probePromise;
 
         session.probePromise = (async () => {
             const ac = new AbortController();
@@ -266,7 +273,7 @@ export function startStreamProxyServer(opts?: {
                 return meta;
             } finally {
                 clearTimeout(timer);
-                session.probePromise = undefined;
+                delete session.probePromise;
             }
         })();
 
@@ -275,7 +282,7 @@ export function startStreamProxyServer(opts?: {
 
     async function fetchChunkBuffer(
         url: string,
-        headers: Record<string, string>,
+        headers: ResolverHeaders,
         start: number,
         end: number,
         signal: AbortSignal,
@@ -594,7 +601,7 @@ export function startStreamProxyServer(opts?: {
         const cached = session.hlsCache.get(idx);
         if (cached) return Promise.resolve(cached);
         const existing = session.hlsInFlight.get(idx);
-        if (existing) return existing;
+        if (existing !== undefined) return existing;
         const segUrl = session.hlsSegUrls[idx];
         if (!segUrl) return Promise.resolve(null);
 
@@ -728,12 +735,20 @@ export function startStreamProxyServer(opts?: {
             if (parsed.pathname === '/register' && req.method === 'POST') {
                 let body: {
                     url?: string;
-                    headers?: Record<string, string>;
+                    headers?: ResolverHeaders;
                     mode?: 'auto' | 'range' | 'hls';
                     preloadBytes?: number;
                 };
                 try {
-                    body = (await req.json()) as typeof body;
+                    body = schema.read(
+                        await schema.response(req),
+                        schema.object({
+                            url: schema.optional(schema.text),
+                            headers: schema.optional(schema.dictionary(schema.text)),
+                            mode: schema.optional(schema.picklist(['auto', 'range', 'hls'])),
+                            preloadBytes: schema.optional(schema.number),
+                        }),
+                    );
                 } catch {
                     return new Response('invalid json', { status: 400 });
                 }
@@ -802,7 +817,7 @@ export function startStreamProxyServer(opts?: {
                                 }
                             } catch {
                             } finally {
-                                session.preloadPromise = undefined;
+                                delete session.preloadPromise;
                             }
                         })();
                     }
@@ -818,14 +833,14 @@ export function startStreamProxyServer(opts?: {
 
             const directMatch = /^\/s\/([a-f0-9]+)$/.exec(parsed.pathname);
             if (directMatch && (req.method === 'GET' || req.method === 'HEAD')) {
-                const session = sessions.get(directMatch[1]);
+                const session = sessions.get(required(directMatch[1]));
                 if (!session) return new Response('session not found', { status: 404 });
                 return handleDirectStream(req, session);
             }
 
             const hlsMatch = /^\/hls\/([a-f0-9]+)\/(index\.m3u8|sub|raw|seg\/(\d+))$/.exec(parsed.pathname);
             if (hlsMatch && req.method === 'GET') {
-                const session = sessions.get(hlsMatch[1]);
+                const session = sessions.get(required(hlsMatch[1]));
                 if (!session) return new Response('session not found', { status: 404 });
                 const sub = hlsMatch[2];
                 if (sub === 'index.m3u8') {
@@ -852,7 +867,7 @@ export function startStreamProxyServer(opts?: {
                         headers: { 'Content-Type': resp.headers.get('content-type') || 'application/octet-stream' },
                     });
                 }
-                const segIdx = Number.parseInt(hlsMatch[3], 10);
+                const segIdx = Number.parseInt(required(hlsMatch[3]), 10);
                 prefetchHlsAhead(session, segIdx + 1);
                 const seg = await fetchHlsSegment(session, segIdx);
                 if (!seg) return new Response('segment fetch failed', { status: 502 });
@@ -914,7 +929,7 @@ async function pingProxy(token: string, attempts: number, delayMs: number): Prom
 export async function ensureStreamProxyAndRegister(
     resolverMainPath: string,
     targetUrl: string,
-    headers: Record<string, string>,
+    headers: ResolverHeaders,
     preloadBytes?: number,
 ): Promise<{ success: boolean; url?: string; mode?: string; error?: string }> {
     const token = loadOrCreateStreamProxyToken();
@@ -934,7 +949,7 @@ export async function ensureStreamProxyAndRegister(
 
     const regUrl = `http://${STREAM_PROXY_HOST}:${STREAM_PROXY_PORT}/register?${STREAM_PROXY_TOKEN_PARAM}=${encodeURIComponent(token)}`;
     try {
-        const payload: { url: string; headers: Record<string, string>; preloadBytes?: number } = {
+        const payload: { url: string; headers: ResolverHeaders; preloadBytes?: number } = {
             url: targetUrl,
             headers,
         };
@@ -948,7 +963,14 @@ export async function ensureStreamProxyAndRegister(
         if (!resp.ok) {
             return { success: false, error: `register HTTP ${resp.status}` };
         }
-        return (await resp.json()) as { success: boolean; url?: string; mode?: string };
+        return schema.read(
+            await schema.response(resp),
+            schema.object({
+                success: schema.boolean,
+                url: schema.optional(schema.text),
+                mode: schema.optional(schema.text),
+            }),
+        );
     } catch (err) {
         return { success: false, error: err instanceof Error ? err.message : String(err) };
     }

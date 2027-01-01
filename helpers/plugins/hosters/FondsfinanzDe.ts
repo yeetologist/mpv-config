@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -37,11 +38,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
 
     const title = /<title>([^<>"]*?)<\/title>/i.exec(html)?.[1]?.trim();
-    return {
+    return compact({
         success: true,
         url: videoUrl,
         name: title,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

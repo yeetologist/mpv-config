@@ -1,18 +1,23 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function pickUpskirtSource(json: string): string | undefined {
     let data: unknown;
     try {
-        data = JSON.parse(json);
+        data = schema.parse(json);
     } catch {
         return undefined;
     }
-    const list = (data as { mp4?: unknown } | null)?.mp4;
+    const list = schema.read(data, schema.nullable(schema.object({ mp4: schema.optional(schema.unknown) })))?.mp4;
     if (!Array.isArray(list)) return undefined;
     let bestUrl: string | undefined;
     let bestQuality = -1;
-    for (const entry of list as { src?: unknown; title?: unknown }[]) {
+    for (const entry of schema.read(
+        list,
+        schema.array(schema.object({ src: schema.optional(schema.unknown), title: schema.optional(schema.unknown) })),
+    )) {
         const url = typeof entry?.src === 'string' ? entry.src : undefined;
         if (!url) continue;
         const title = typeof entry.title === 'string' ? entry.title : '';
@@ -46,11 +51,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const url = pickUpskirtSource(await api.text());
     if (!url) return { success: false, error: 'UpskirtTv: no stream in HLS list' };
     const slug = /\/play\/\d+\/([a-z0-9-]+)/i.exec(ctx.url)?.[1];
-    return {
+    return compact({
         success: true,
         url,
         name: slug ? `${slug.replace(/-/g, ' ').trim()}.mp4` : undefined,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

@@ -1,3 +1,5 @@
+import { required } from './required.ts';
+
 const PACKER_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 function toBase(num: number, radix: number): string {
@@ -24,7 +26,7 @@ function unescapePackerPayload(raw: string, quote: string): string {
 
 export function unpackPacker(source: string): string {
     const blocks = unpackAllPackers(source);
-    return blocks.length > 0 ? blocks[0] : '';
+    return blocks[0] ?? '';
 }
 
 export function unpackAllPackers(source: string): string[] {
@@ -33,12 +35,12 @@ export function unpackAllPackers(source: string): string[] {
         /eval\(function\(p,a,c,k,e,[dr]\)\{[\s\S]*?\}\(\s*(['"])([\s\S]*?)(?<!\\)\1\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(['"])([\s\S]*?)(?<!\\)\5\.split\(['"]\|['"]\)/g;
 
     for (let m = re.exec(source); m !== null; m = re.exec(source)) {
-        const payloadQuote = m[1];
-        const payload = unescapePackerPayload(m[2], payloadQuote);
-        const radix = Number.parseInt(m[3], 10);
-        let count = Number.parseInt(m[4], 10);
-        const dictQuote = m[5];
-        const symtab = unescapePackerPayload(m[6], dictQuote).split('|');
+        const payloadQuote = required(m[1]);
+        const payload = unescapePackerPayload(required(m[2]), payloadQuote);
+        const radix = Number.parseInt(required(m[3]), 10);
+        let count = Number.parseInt(required(m[4]), 10);
+        const dictQuote = required(m[5]);
+        const symtab = unescapePackerPayload(required(m[6]), dictQuote).split('|');
 
         if (!Number.isFinite(radix) || radix < 2 || radix > 62) continue;
 
@@ -104,7 +106,7 @@ export function decryptKvsUrl(videoUrl: string, licenseCode: string, hashRange =
 
     const rawHashPart = parts[7];
     const hashLen = 2 * hashRange;
-    if (rawHashPart.length < hashLen) return videoUrl;
+    if (!rawHashPart || rawHashPart.length < hashLen) return videoUrl;
 
     let hash = rawHashPart.slice(0, hashLen);
     const nonConvertHash = rawHashPart.slice(hashLen);
@@ -115,13 +117,13 @@ export function decryptKvsUrl(videoUrl: string, licenseCode: string, hashRange =
         const chars = Array.from(hash);
         let l = k;
         for (let m = k; m < seed.length; m++) {
-            l += Number.parseInt(seed[m], 10);
+            l += Number.parseInt(seed.charAt(m), 10);
         }
         while (l >= chars.length) {
             l -= chars.length;
         }
-        const tmp = chars[k];
-        chars[k] = chars[l];
+        const tmp = required(chars[k]);
+        chars[k] = required(chars[l]);
         chars[l] = tmp;
         hash = chars.join('');
     }

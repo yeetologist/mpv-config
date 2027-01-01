@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { extractTeraboxShortUrl } from '../hosters/TeraboxCom.ts';
 
 export interface TeraboxShareParams {
@@ -61,12 +63,21 @@ export interface TeraboxListPage {
 }
 
 export function parseTeraboxListPage(payload: unknown): TeraboxListPage {
-    const record = (payload && typeof payload === 'object' ? payload : {}) as {
-        errno?: unknown;
-        list?: unknown;
-    };
+    const record = schema.tryRead(
+        payload,
+        schema.object({ errno: schema.optional(schema.unknown), list: schema.optional(schema.unknown) }),
+    );
+    if (!record) return { errno: -1, list: [] };
     const errno = typeof record.errno === 'number' ? record.errno : Number.parseInt(String(record.errno ?? ''), 10);
-    const list = Array.isArray(record.list) ? (record.list as TeraboxListEntry[]) : [];
+    const list = schema.validItems(
+        record.list,
+        schema.object({
+            isdir: schema.optional(schema.number),
+            dlink: schema.optional(schema.text),
+            server_filename: schema.optional(schema.text),
+            fs_id: schema.optional(schema.number),
+        }),
+    );
     return { errno: Number.isFinite(errno) ? errno : -1, list };
 }
 
@@ -89,7 +100,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         if (!resp.ok) {
             return { success: false, error: `TeraboxComFolder: API HTTP ${resp.status}` };
         }
-        const pageData = parseTeraboxListPage(await resp.json());
+        const pageData = parseTeraboxListPage(await schema.response(resp));
         if (pageData.errno === -9) {
             passwordRequired = true;
             break;
@@ -101,7 +112,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
 
         for (const entry of pageData.list) {
             if (entry.isdir !== 0 || !entry.dlink) continue;
-            items.push({ url: entry.dlink, name: entry.server_filename, referer: ctx.url });
+            items.push(compact({ url: entry.dlink, name: entry.server_filename, referer: ctx.url }));
         }
         if (pageData.list.length < MAX_ITEMS_PER_PAGE) break;
     }

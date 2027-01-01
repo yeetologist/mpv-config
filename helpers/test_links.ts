@@ -1,12 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import * as schema from './lib/schema.ts';
 
 const MPV_DIR = dirname(dirname(import.meta.path));
 const RESOLVER_MAIN = join(MPV_DIR, 'helpers', 'resolver_main.ts');
 const linksFile = process.argv[2] || join(MPV_DIR, 'testing_links.txt');
 
-function routeSite(url: string): string | null {
+function routeSite(url: string): keyof typeof PLUGIN_ARGS | null {
     const u = url.toLowerCase();
     if (/bunkr\w*\.[a-z]+\/a\//.test(u)) return 'folder';
     if (/bunkr\w*\.[a-z]+\//.test(u)) return 'bunkr';
@@ -26,7 +27,7 @@ function routeSite(url: string): string | null {
     return null;
 }
 
-const PLUGIN_ARGS: Record<string, [string, string]> = {
+const PLUGIN_ARGS = {
     alldebrid: ['jd', 'AllDebridCom'],
     bunkr: ['jd', 'Bunkr'],
     cyberdrop: ['jd', 'CyberdropMe'],
@@ -41,7 +42,7 @@ const PLUGIN_ARGS: Record<string, [string, string]> = {
     timstreams: ['jd', 'TimStreams'],
     turbocr: ['jd', 'SaintTo'],
     folder: ['jd-crawl', 'BuiltinFolder'],
-};
+} satisfies Record<string, [string, string]>;
 
 const urls = readFileSync(linksFile, 'utf8')
     .split(/\r?\n/)
@@ -72,7 +73,15 @@ for (const url of urls) {
     }
     let parsed: TestResult | null = null;
     try {
-        parsed = JSON.parse(out) as TestResult;
+        parsed = schema.read(
+            schema.parse(out),
+            schema.object({
+                success: schema.optional(schema.boolean),
+                url: schema.optional(schema.text),
+                count: schema.optional(schema.number),
+                error: schema.optional(schema.text),
+            }),
+        );
     } catch {}
     if (parsed?.success) {
         passed++;
@@ -86,4 +95,5 @@ for (const url of urls) {
 }
 
 console.log(`\nSummary: ${passed} passed, ${failed} failed (total ${passed + failed})`);
-process.exit(failed > 0 ? 1 : 0);
+if (passed + failed === 0) console.error('No supported links found.');
+process.exit(failed > 0 || passed === 0 ? 1 : 0);

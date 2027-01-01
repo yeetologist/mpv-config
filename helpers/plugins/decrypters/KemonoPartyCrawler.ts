@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { parseKemonoPostUrl } from '../hosters/KemonoParty.ts';
 
 const MEDIA_EXT_RE = /\.(?:mp4|m4v|mkv|webm|mov|avi|flv|wmv|mp3|flac|m4a|wav|ogg|opus)(?:[?#]|$)/i;
@@ -48,7 +49,38 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         if (!resp.ok) {
             return { success: false, error: `KemonoPartyCrawler: API HTTP ${resp.status}` };
         }
-        const json = (await resp.json()) as { post?: KemonoPost } & KemonoPost;
+        const json = schema.read(
+            await schema.response(resp),
+            schema.object({
+                post: schema.optional(
+                    schema.object({
+                        id: schema.optional(schema.text),
+                        title: schema.optional(schema.text),
+                        file: schema.optional(
+                            schema.object({ name: schema.optional(schema.text), path: schema.optional(schema.text) }),
+                        ),
+                        attachments: schema.optional(
+                            schema.array(
+                                schema.object({
+                                    name: schema.optional(schema.text),
+                                    path: schema.optional(schema.text),
+                                }),
+                            ),
+                        ),
+                    }),
+                ),
+                id: schema.optional(schema.text),
+                title: schema.optional(schema.text),
+                file: schema.optional(
+                    schema.object({ name: schema.optional(schema.text), path: schema.optional(schema.text) }),
+                ),
+                attachments: schema.optional(
+                    schema.array(
+                        schema.object({ name: schema.optional(schema.text), path: schema.optional(schema.text) }),
+                    ),
+                ),
+            }),
+        );
         const post = json.post ?? json;
         const items = extractKemonoMediaItems([post], postInfo.origin, ctx.url);
         if (items.length === 0) {
@@ -71,7 +103,23 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     if (!resp.ok) {
         return { success: false, error: `KemonoPartyCrawler: profile API HTTP ${resp.status}` };
     }
-    const posts = (await resp.json()) as KemonoPost[];
+    const posts = schema.read(
+        await schema.response(resp),
+        schema.array(
+            schema.object({
+                id: schema.optional(schema.text),
+                title: schema.optional(schema.text),
+                file: schema.optional(
+                    schema.object({ name: schema.optional(schema.text), path: schema.optional(schema.text) }),
+                ),
+                attachments: schema.optional(
+                    schema.array(
+                        schema.object({ name: schema.optional(schema.text), path: schema.optional(schema.text) }),
+                    ),
+                ),
+            }),
+        ),
+    );
     const items = extractKemonoMediaItems(Array.isArray(posts) ? posts : [], u.origin, ctx.url);
     if (items.length === 0) {
         return { success: false, error: 'KemonoPartyCrawler: no playable media found for creator' };

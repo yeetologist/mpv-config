@@ -248,7 +248,6 @@ describe('parity batch A - ports', () => {
         ).toEqual({
             token: 'tok',
             status: 'READY',
-            name: undefined,
             disableDownload: false,
         });
         expect(parseFlyfileAssign('{"url":"https://streaming-1.flyfile.app","token":"abc"}')).toEqual({
@@ -458,6 +457,7 @@ describe('parity batch 2 - ports', () => {
     test('Music163Com picks the highest quality dfsId and encrypts the MP3 path', () => {
         const json = JSON.stringify({ songs: [{ hMusic: null, mMusic: { dfsId: 344580 }, lMusic: { dfsId: 1 } }] });
         expect(parseMusic163SongDfsId(json)).toBe('344580');
+        expect(parseMusic163SongDfsId('{"songs":[{"hMusic":false,"mMusic":{"dfsId":123}}]}')).toBe('123');
         expect(buildMusic163Mp3Url('344580')).toBe('http://m9.music.126.net/QLhU18M77ch7vP9FrJ74Cw==/344580.mp3');
         expect(extractMusic163Id('http://music.163.com/#/song?id=344580')).toBe('344580');
     });
@@ -486,7 +486,8 @@ describe('parity batch 2 - ports', () => {
         const player = parsePeestreamPlayer(html);
         expect(player).toEqual({ msgId: '987654', token: 'abc def', streamBase: 'https://cdn.peeplayer.com/' });
         if (!player) throw new Error('expected Peestream player config');
-        expect(buildPeestreamMasterUrl(player.streamBase as string, player.msgId, player.token)).toBe(
+        if (!player.streamBase) throw new Error('Missing stream base');
+        expect(buildPeestreamMasterUrl(player.streamBase, player.msgId, player.token)).toBe(
             'https://cdn.peeplayer.com/m/987654/master.m3u8?t=abc%20def',
         );
     });

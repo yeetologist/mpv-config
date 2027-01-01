@@ -1,10 +1,11 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
+import * as schema from '../lib/schema.ts';
 import { extractPageTitle } from './generic_media.ts';
 
 export function extractFc2Id(rawUrl: string): string | null {
     const m = /\/(?:content|a\/content)\/([A-Za-z0-9]+)/i.exec(rawUrl);
-    return m ? m[1] : null;
+    return m?.[1] ?? null;
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -40,9 +41,18 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
 
     try {
-        const json = (await apiResp.json()) as {
-            playlist?: { hq?: string; nq?: string; sample?: string };
-        };
+        const json = schema.read(
+            await schema.response(apiResp),
+            schema.object({
+                playlist: schema.optional(
+                    schema.object({
+                        hq: schema.optional(schema.text),
+                        nq: schema.optional(schema.text),
+                        sample: schema.optional(schema.text),
+                    }),
+                ),
+            }),
+        );
         const stream = json.playlist?.hq || json.playlist?.nq || json.playlist?.sample;
         if (stream) {
             return {

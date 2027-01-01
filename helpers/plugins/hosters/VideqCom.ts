@@ -1,4 +1,5 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -104,25 +105,25 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         if (!embedUrl) {
             return { success: false, error: 'VideqCom: doodstream embed iframe not found' };
         }
-        return {
+        return compact({
             success: true,
             url: embedUrl,
             name: title,
             referer: playerUrlFinal,
             headers: { Referer: playerUrlFinal },
             handoff_ytdl: true,
-        };
+        });
     }
 
     const stream = extractVideqPlayerStream(playerHtml);
     if (!stream) {
         return { success: false, error: 'VideqCom: player stream URL not found' };
     }
-    return {
+    return compact({
         success: true,
         url: stream,
         name: title,
         referer: playerUrlFinal,
         headers: { Referer: playerUrlFinal },
-    };
+    });
 }

@@ -1,5 +1,7 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export interface GivemegayIds {
     vid: string;
@@ -9,7 +11,7 @@ export interface GivemegayIds {
 export function extractGivemegayIds(url: string): GivemegayIds | null {
     const m = /givemegay\.com\/(\d+)\/([a-z0-9-]+)\.html/i.exec(url);
     if (!m) return null;
-    return { vid: m[1], filename: m[2] };
+    return { vid: required(m[1]), filename: required(m[2]) };
 }
 
 export function givemegayCookieValue(vid: string): string {
@@ -18,7 +20,10 @@ export function givemegayCookieValue(vid: string): string {
 
 export function parseGivemegayDownloadUrl(json: string): string | null {
     try {
-        const parsed = JSON.parse(json) as { data?: { download_url?: unknown } };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({ data: schema.optional(schema.object({ download_url: schema.optional(schema.unknown) })) }),
+        );
         const url = parsed.data?.download_url;
         if (typeof url === 'string' && /^https?:\/\//i.test(url)) return url;
     } catch {}

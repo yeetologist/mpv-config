@@ -1,9 +1,12 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractLinkboxItemId(rawUrl: string): string | null {
     const m = /\/(?:file|f-detail|a\/f)\/([A-Za-z0-9_-]+)/i.exec(rawUrl) ?? /[?&]itemId=([A-Za-z0-9_-]+)/i.exec(rawUrl);
-    return m ? m[1] : null;
+    return m?.[1] ?? null;
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -35,17 +38,31 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `LinkboxTo: API HTTP ${resp.status}` };
     }
 
-    const json = (await resp.json()) as {
-        status?: number;
-        msg?: string;
-        data?: {
-            itemInfo?: {
-                name?: string;
-                url?: string;
-                resolutionList?: Array<{ url?: string; resolution?: string }>;
-            };
-        };
-    };
+    const json = schema.read(
+        await schema.response(resp),
+        schema.object({
+            status: schema.optional(schema.number),
+            msg: schema.optional(schema.text),
+            data: schema.optional(
+                schema.object({
+                    itemInfo: schema.optional(
+                        schema.object({
+                            name: schema.optional(schema.text),
+                            url: schema.optional(schema.text),
+                            resolutionList: schema.optional(
+                                schema.array(
+                                    schema.object({
+                                        url: schema.optional(schema.text),
+                                        resolution: schema.optional(schema.text),
+                                    }),
+                                ),
+                            ),
+                        }),
+                    ),
+                }),
+            ),
+        }),
+    );
     const info = json.data?.itemInfo;
     if (!info) {
         return { success: false, error: `LinkboxTo: ${json.msg || 'file not found'}` };
@@ -58,12 +75,17 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 (Number.parseInt((b.resolution ?? '0').replace(/\D/g, ''), 10) || 0) -
                 (Number.parseInt((a.resolution ?? '0').replace(/\D/g, ''), 10) || 0),
         );
-        if (resList[0].url) {
-            return { success: true, url: resList[0].url, name: info.name, referer: 'https://www.linkbox.to/' };
+        if (required(resList[0]).url) {
+            return compact({
+                success: true,
+                url: required(resList[0]).url,
+                name: info.name,
+                referer: 'https://www.linkbox.to/',
+            });
         }
     }
     if (info.url) {
-        return { success: true, url: info.url, name: info.name, referer: 'https://www.linkbox.to/' };
+        return compact({ success: true, url: info.url, name: info.name, referer: 'https://www.linkbox.to/' });
     }
 
     return { success: false, error: 'LinkboxTo: no playable URL in itemInfo' };

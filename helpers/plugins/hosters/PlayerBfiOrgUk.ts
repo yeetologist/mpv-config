@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -66,11 +67,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'PlayerBfiOrgUk: ipad_url not found' };
     }
 
-    return {
+    return compact({
         success: true,
         url,
         name: /property="og:title" content="Watch ([^<>"]*?)"/.exec(html)?.[1]?.trim(),
         referer: mobileResp.url || mobileUrl,
         headers: { Referer: mobileResp.url || mobileUrl },
-    };
+    });
 }

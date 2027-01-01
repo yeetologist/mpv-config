@@ -1,26 +1,16 @@
-/**
- * Cyberdrop single-file resolver (/e/<id>, /f/<id>) -> signed CDN stream.
- *
- * Mirrors JDownloader's hoster/CyberdropMe.java: api/file/info/<id> gives name, size and an
- * auth_url; the auth_url returns {"url": signed CDN link}.
- */
 import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
+import { cyberdropAuth, cyberdropInfo } from '../lib/resolver_schemas.ts';
+import * as schema from '../lib/schema.ts';
 
-const MAIN_DOMAIN = 'cyberdrop.cr'; // CyberdropMeAlbum.MAIN_CYBERDROP_DOMAIN; old domains redirect here
+const MAIN_DOMAIN = 'cyberdrop.cr';
 const FILE_RE = /^https?:\/\/(?:www\.)?cyberdrop\.(?:cr|me|to|cc|ch)\/(?:e|f)\/([A-Za-z0-9]+)/i;
 
-interface CyberdropInfo {
-    auth_url?: string;
-    name?: string;
-    size?: number;
-}
-
-interface CyberdropAuth {
-    url?: string;
-}
-
-async function getJson<T>(url: string, referer: string): Promise<{ status: number; statusText: string; data?: T }> {
+async function getJson<S extends schema.Schema>(
+    expected: S,
+    url: string,
+    referer: string,
+): Promise<{ status: number; statusText: string; data?: schema.Input<S> }> {
     const resp = await fetchWithTimeout(url, {
         headers: { 'User-Agent': DEFAULT_USER_AGENT, Referer: referer },
         timeoutMs: 15000,
@@ -32,7 +22,7 @@ async function getJson<T>(url: string, referer: string): Promise<{ status: numbe
     if (!body.trimStart().startsWith('{')) {
         throw new Error('API did not return JSON');
     }
-    return { status: resp.status, statusText: resp.statusText, data: JSON.parse(body) as T };
+    return { status: resp.status, statusText: resp.statusText, data: schema.read(schema.parse(body), expected) };
 }
 
 export async function resolve(url: string): Promise<ResolverResult> {
@@ -45,7 +35,7 @@ export async function resolve(url: string): Promise<ResolverResult> {
     const api = `https://api.${MAIN_DOMAIN}/api/file`;
 
     try {
-        const infoRes = await getJson<CyberdropInfo>(`${api}/info/${fileId}`, referer);
+        const infoRes = await getJson(cyberdropInfo, `${api}/info/${fileId}`, referer);
         if (infoRes.status === 404) return { success: false, error: 'File not found (HTTP 404)' };
         if (infoRes.status === 403) {
             return { success: false, error: 'Cyberdrop API refused (HTTP 403, too many connections?)' };
@@ -60,7 +50,7 @@ export async function resolve(url: string): Promise<ResolverResult> {
             return { success: false, error: `Unexpected auth_url host: ${authUrl}` };
         }
 
-        const authRes = await getJson<CyberdropAuth>(authUrl, referer);
+        const authRes = await getJson(cyberdropAuth, authUrl, referer);
         if (authRes.status === 404) return { success: false, error: 'File not found (HTTP 404)' };
         if (authRes.status === 403) {
             return { success: false, error: 'Cyberdrop API refused (HTTP 403, too many connections?)' };

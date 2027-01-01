@@ -1,6 +1,8 @@
 import { resolve as kvsResolve } from '../engines/kvs.ts';
+import { compact } from '../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
-import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
+import type { HosterResult, PluginContext, ResolverHeaders } from '../lib/plugin_types.ts';
+import * as schema from '../lib/schema.ts';
 
 const FORMAT_HEIGHT: Record<string, number> = {
     '_sd.mp4': 480,
@@ -11,9 +13,9 @@ const FORMAT_HEIGHT: Record<string, number> = {
 };
 
 export function playResult(ctx: PluginContext, url: string, referer: string, name?: string): HosterResult {
-    const headers: Record<string, string> = { Referer: referer };
+    const headers: ResolverHeaders = { Referer: referer };
     if (ctx.jar.size > 0) headers.Cookie = ctx.jar.toHeader();
-    return { success: true, url, name, referer, headers };
+    return compact({ success: true, url, name, referer, headers });
 }
 
 export function decryptPlainRendition(raw: string): string | undefined {
@@ -28,11 +30,9 @@ export function decryptPlainRendition(raw: string): string | undefined {
 }
 
 export function pickVideoFileRendition(renditions: unknown): { url: string; height: number } | undefined {
-    if (!Array.isArray(renditions)) return undefined;
     let best: { url: string; height: number } | undefined;
-    for (const item of renditions) {
-        const { format, video_url: raw } = (item ?? {}) as { format?: unknown; video_url?: unknown };
-        if (typeof format !== 'string' || typeof raw !== 'string') continue;
+    const rendition = schema.object({ format: schema.text, video_url: schema.text });
+    for (const { format, video_url: raw } of schema.validItems(renditions, rendition)) {
         const url = decryptPlainRendition(raw);
         if (!url) continue;
         const height = FORMAT_HEIGHT[format.toLowerCase()] ?? 1;
@@ -55,6 +55,6 @@ export async function kvsVideoFileResolve(ctx: PluginContext): Promise<HosterRes
         },
         timeoutMs: 15000,
     });
-    const best = resp.ok ? pickVideoFileRendition(await resp.json().catch(() => undefined)) : undefined;
+    const best = resp.ok ? pickVideoFileRendition(await schema.response(resp).catch(() => undefined)) : undefined;
     return best ? playResult(ctx, best.url, ctx.url) : kvsResolve(ctx);
 }

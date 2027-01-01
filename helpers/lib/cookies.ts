@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { compact } from './compact.ts';
+import { required } from './required.ts';
 import './env.ts';
 import type { CookieJar } from './http.ts';
 
@@ -24,7 +26,9 @@ let cachedCookiesPath: string | null = null;
 let cachedCookies: NetscapeCookie[] | null = null;
 
 function defaultCookiesPath(): string {
-    if (process.env.MPV_COOKIES_FILE) return process.env.MPV_COOKIES_FILE;
+    const { MPV_COOKIES_FILE } = process.env;
+
+    if (MPV_COOKIES_FILE) return MPV_COOKIES_FILE;
     return join(dirname(dirname(dirname(import.meta.path))), 'cookies.txt');
 }
 
@@ -37,12 +41,12 @@ export function parseNetscapeCookies(text: string): NetscapeCookie[] {
         if (cleaned.startsWith('#')) continue;
         const parts = cleaned.split('\t');
         if (parts.length < 7) continue;
-        const domain = parts[0].trim().toLowerCase();
-        const includeSubdomains = parts[1].trim().toUpperCase() === 'TRUE';
-        const path = parts[2].trim() || '/';
-        const secure = parts[3].trim().toUpperCase() === 'TRUE';
-        const expiry = Number.parseInt(parts[4].trim(), 10) || 0;
-        const name = parts[5].trim();
+        const domain = required(parts[0]).trim().toLowerCase();
+        const includeSubdomains = required(parts[1]).trim().toUpperCase() === 'TRUE';
+        const path = required(parts[2]).trim() || '/';
+        const secure = required(parts[3]).trim().toUpperCase() === 'TRUE';
+        const expiry = Number.parseInt(required(parts[4]).trim(), 10) || 0;
+        const name = required(parts[5]).trim();
         const value = parts.slice(6).join('\t').trim();
         if (!domain || !name) continue;
         out.push({ domain, includeSubdomains, path, secure, expiry, name, value });
@@ -103,7 +107,7 @@ export function getPluginAuth(pluginId: string): PluginAuth {
     const pass = process.env[`${prefix}PASS`]?.trim() || undefined;
     const token = process.env[`${prefix}TOKEN`]?.trim() || undefined;
     const cookie = process.env[`${prefix}COOKIE`]?.trim() || undefined;
-    return { user, pass, token, cookie };
+    return compact({ user, pass, token, cookie });
 }
 
 export function applyPluginCookieHeader(cookieHeader: string | undefined, jar: CookieJar): number {

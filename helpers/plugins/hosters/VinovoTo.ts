@@ -1,7 +1,9 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { resolve as resolveXfs } from '../../engines/xfs.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const OFFLINE_RE = />\s*Video not found/i;
 
@@ -11,10 +13,10 @@ export interface VinovoConfig {
 }
 
 export function extractVinovoConfig(html: string): VinovoConfig {
-    return {
+    return compact({
         token: /name="token"\s+content="([a-f0-9]{32})"/i.exec(html)?.[1],
         cdn: /data-base="(http[^"]+)"/i.exec(html)?.[1],
-    };
+    });
 }
 
 export function extractVinovoFuid(url: string): string | null {
@@ -78,7 +80,14 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             timeoutMs: 15000,
         });
         if (!apiResp.ok) return resolveXfs(ctx);
-        const payload = JSON.parse(await apiResp.text()) as { status?: string; token?: string; message?: string };
+        const payload = schema.read(
+            schema.parse(await apiResp.text()),
+            schema.object({
+                status: schema.optional(schema.text),
+                token: schema.optional(schema.text),
+                message: schema.optional(schema.text),
+            }),
+        );
         if (payload.status?.toLowerCase() !== 'ok' || !payload.token) {
             return { success: false, error: `${ctx.entry.id}: ${payload.message || 'stream token request failed'}` };
         }
@@ -90,13 +99,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         }
         if (!cdn) return resolveXfs(ctx);
 
-        return {
+        return compact({
             success: true,
             url: buildVinovoStreamUrl(cdn, payload.token),
             name: extractPageTitle(page.html),
             referer: page.pageUrl,
             headers: { Referer: page.pageUrl },
-        };
+        });
     } catch {
         return resolveXfs(ctx);
     }

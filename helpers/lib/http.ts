@@ -1,8 +1,10 @@
+import type { ResolverHeaders } from './plugin_types.ts';
+import * as schema from './schema.ts';
 export const DEFAULT_USER_AGENT =
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 export interface FetchOptions extends Omit<RequestInit, 'headers'> {
-    headers?: Record<string, string>;
+    headers?: ResolverHeaders;
     timeoutMs?: number;
     jar?: CookieJar;
     maxRedirects?: number;
@@ -22,7 +24,7 @@ export class CookieJar {
     }
 
     setFromResponse(resp: Response): void {
-        const getSetCookie = (resp.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie;
+        const getSetCookie = resp.headers.getSetCookie;
         if (typeof getSetCookie === 'function') {
             for (const c of getSetCookie.call(resp.headers)) {
                 this.setFromHeader(c);
@@ -79,7 +81,7 @@ export async function fetchWithTimeout(url: string, opts: FetchOptions = {}): Pr
     const follow = (redirect ?? 'follow') === 'follow';
 
     for (let hop = 0; hop <= maxRedirects; hop++) {
-        const hopHeaders: Record<string, string> = { ...mergedHeaders };
+        const hopHeaders: ResolverHeaders = { ...mergedHeaders };
         const cookieStr = jar.toHeader();
         if (cookieStr) {
             hopHeaders.Cookie = hopHeaders.Cookie ? `${hopHeaders.Cookie}; ${cookieStr}` : cookieStr;
@@ -88,7 +90,7 @@ export async function fetchWithTimeout(url: string, opts: FetchOptions = {}): Pr
         const resp = await fetch(currentUrl, {
             ...rest,
             method: currentMethod,
-            body: currentBody,
+            body: currentBody ?? null,
             headers: hopHeaders,
             redirect: 'manual',
             signal: AbortSignal.timeout(timeoutMs),
@@ -122,10 +124,10 @@ export async function fetchText(
     return { status: resp.status, url: resp.url || url, text, headers: resp.headers };
 }
 
-export async function fetchJson<T = unknown>(
+export async function fetchJson(
     url: string,
     opts: FetchOptions = {},
-): Promise<{ status: number; url: string; data: T }> {
+): Promise<{ status: number; url: string; data: unknown }> {
     const resp = await fetchWithTimeout(url, {
         ...opts,
         headers: { Accept: 'application/json', ...(opts.headers ?? {}) },
@@ -134,5 +136,5 @@ export async function fetchJson<T = unknown>(
     if (!resp.ok) {
         throw new Error(`HTTP ${resp.status} from ${url}: ${text.slice(0, 200)}`);
     }
-    return { status: resp.status, url: resp.url || url, data: JSON.parse(text) as T };
+    return { status: resp.status, url: resp.url || url, data: schema.parse(text) };
 }

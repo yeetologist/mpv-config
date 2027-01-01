@@ -1,14 +1,15 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function extractDeluxemusicConfigUrls(html: string): string[] {
     const ids: string[] = [];
     const seen = new Set<string>();
     for (const re of [/dataId\s*:\s*"([a-f0-9-]+)"/gi, /id="player3q" data-id="([a-f0-9-]+)"/gi]) {
         for (const m of html.matchAll(re)) {
-            if (seen.has(m[1])) continue;
-            seen.add(m[1]);
-            ids.push(m[1]);
+            if (seen.has(required(m[1]))) continue;
+            seen.add(required(m[1]));
+            ids.push(required(m[1]));
         }
     }
     return ids.map((id) => `https://playout.3qsdn.com/config/${id}?key=0&timestamp=0`);

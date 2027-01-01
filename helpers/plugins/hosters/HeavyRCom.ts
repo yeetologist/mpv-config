@@ -1,4 +1,5 @@
 import { extractVideoFromSpecHtml } from '../../engines/jd_video_spec.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { getPluginSpec } from '../../lib/spec_loader.ts';
@@ -31,11 +32,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'HeavyRCom: no playable stream found' };
     }
 
-    return {
+    return compact({
         success: true,
         url: extracted.url,
         name: extracted.title,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

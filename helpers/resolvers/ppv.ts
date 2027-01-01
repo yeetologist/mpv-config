@@ -1,35 +1,14 @@
-/**
- * PPV.st / taifood-blog.asia live stream resolver for mpv.
- *
- * Queries api.ppv.st/api/streams (with api.ppv.cx fallback) for title, parent stream_id,
- * and embed iframe URL, uses in-process Playwright to capture the .m3u8 URL, and spawns
- * a short-lived local Bun.serve HTTP proxy that strips the CDN's fake RIFF/WEBPVP8L
- * header from each MPEG-TS segment.
- */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import { getBrowserExecutablePath, type LaunchOptions, loadPlaywright } from '../lib/playwright.ts';
+import { ppvStreams } from '../lib/resolver_schemas.ts';
+import * as schema from '../lib/schema.ts';
 
 const PPV_DOMAINS = new Set(['ppv.st', 'ppv.tj', 'ppvs.pk', 'ppv.rw', 'ppv.ms', 'ppv.bi', 'ppv.ug']);
 const EMBED_DOMAINS = new Set(['taifood-blog.asia']);
 const API_ENDPOINTS = ['https://api.ppv.st/api/streams', 'https://api.ppv.cx/api/streams'];
-
-interface RawSubstream {
-    id?: number | string;
-    name?: string;
-    uri_name?: string;
-    iframe?: string;
-}
-
-interface RawStream {
-    id?: number | string;
-    name?: string;
-    uri_name?: string;
-    iframe?: string;
-    substreams?: RawSubstream[];
-}
 
 async function lookupPpvStream(
     uriName: string,
@@ -42,7 +21,7 @@ async function lookupPpvStream(
                 timeoutMs: 8000,
             });
             if (!resp.ok) continue;
-            const data = (await resp.json()) as { streams?: Array<{ streams?: RawStream[] }> };
+            const data = schema.read(await schema.response(resp), ppvStreams);
             for (const cat of data.streams ?? []) {
                 for (const stream of cat.streams ?? []) {
                     const parentId = stream.id ?? null;
@@ -60,9 +39,7 @@ async function lookupPpvStream(
                     }
                 }
             }
-        } catch {
-            // Try fallback endpoint
-        }
+        } catch {}
     }
     return { name: null, iframe: null, streamId: null };
 }
@@ -71,10 +48,11 @@ async function captureM3u8WithPlaywright(embedUrl: string, referer: string): Pro
     const playwright = loadPlaywright();
     if (!playwright) return { success: false, error: 'playwright-core not found' };
 
+    const executablePath = getBrowserExecutablePath();
     const launchOptions: LaunchOptions = {
         headless: true,
         args: ['--disable-blink-features=AutomationControlled', '--no-sandbox'],
-        executablePath: getBrowserExecutablePath(),
+        ...(executablePath === undefined ? {} : { executablePath }),
     };
 
     let browser: Awaited<ReturnType<typeof playwright.chromium.launch>> | null = null;
@@ -99,9 +77,7 @@ async function captureM3u8WithPlaywright(embedUrl: string, referer: string): Pro
             try {
                 const host = new URL(reqUrl).hostname;
                 if (host === embedHost || host.endsWith(`.${embedHost}`)) return route.continue();
-            } catch {
-                // abort below
-            }
+            } catch {}
             return route.abort();
         });
 
@@ -138,8 +114,10 @@ export function stripFakeHeader(data: Uint8Array): Uint8Array {
 }
 
 async function fetchBytes(url: string, referer: string): Promise<{ bytes: Uint8Array; finalUrl: string }> {
-    const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
-    if (referer) headers.Referer = referer;
+    const headers: Record<string, string> = {
+        'User-Agent': DEFAULT_USER_AGENT,
+        ...(referer ? { Referer: referer } : {}),
+    };
     const resp = await fetchWithTimeout(url, { headers, timeoutMs: 15000 });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     return { bytes: new Uint8Array(await resp.arrayBuffer()), finalUrl: resp.url || url };
@@ -152,8 +130,9 @@ async function resolveMediaPlaylist(masterUrl: string, referer: string): Promise
         .split(/\r?\n/)
         .map((l) => l.trim())
         .filter((l) => l && !l.startsWith('#'));
-    if (text.includes('#EXT-X-STREAM-INF') && lines.length > 0) {
-        const mediaUrl = new URL(lines[lines.length - 1], finalUrl).toString();
+    const lastLine = lines.at(-1);
+    if (text.includes('#EXT-X-STREAM-INF') && lastLine) {
+        const mediaUrl = new URL(lastLine, finalUrl).toString();
         ({ bytes, finalUrl } = await fetchBytes(mediaUrl, referer));
         text = new TextDecoder().decode(bytes);
     }
@@ -289,18 +268,21 @@ export async function resolve(url: string): Promise<ResolverResult> {
     }
 
     const pwRes = await captureM3u8WithPlaywright(embedUrl, referer);
-    if (!pwRes.success || typeof pwRes.url !== 'string') {
+    const { url: mediaUrl } = pwRes;
+    if (!pwRes.success || typeof mediaUrl !== 'string') {
         return { success: false, error: pwRes.error || 'Failed to capture .m3u8 stream' };
     }
 
     const embedOrigin = `${new URL(embedUrl).origin}/`;
-    const proxyUrl = await startProxy(pwRes.url, embedOrigin);
+    const proxyUrl = await startProxy(mediaUrl, embedOrigin);
     if (!proxyUrl) return { success: false, error: 'Failed to start local HLS proxy' };
 
-    const out: ResolverResult = { success: true, url: proxyUrl };
-    if (title) out.name = title;
-    if (streamId !== null) out.stream_id = streamId;
-    return out;
+    return {
+        success: true,
+        url: proxyUrl,
+        ...(title ? { name: title } : {}),
+        ...(streamId !== null ? { stream_id: streamId } : {}),
+    };
 }
 
 export async function cli(target: string): Promise<ResolverResult> {
@@ -308,9 +290,9 @@ export async function cli(target: string): Promise<ResolverResult> {
 }
 
 if (import.meta.main) {
-    if (process.argv[2] === '--proxy' && process.argv.length >= 5) {
+    if (process.argv[2] === '--proxy' && process.argv[3] !== undefined && process.argv[4] !== undefined) {
         runProxy(Number.parseInt(process.argv[3], 10), process.argv[4], process.argv[5] || '');
-    } else if (process.argv.length < 3) {
+    } else if (process.argv[2] === undefined) {
         console.log(JSON.stringify({ success: false, error: 'No URL provided' }));
     } else {
         console.log(JSON.stringify(await cli(process.argv[2])));

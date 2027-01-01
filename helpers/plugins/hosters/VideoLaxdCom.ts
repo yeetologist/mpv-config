@@ -1,6 +1,7 @@
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export interface VideoFc2Playlist {
     hq?: string;
@@ -78,7 +79,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     let uploader: string | undefined;
     if (playerResp.ok) {
         try {
-            const player = (await playerResp.json()) as { title?: string; owner?: { name?: string } };
+            const player = schema.read(
+                await schema.response(playerResp),
+                schema.object({
+                    title: schema.optional(schema.text),
+                    owner: schema.optional(schema.object({ name: schema.optional(schema.text) })),
+                }),
+            );
             title = player.title;
             uploader = player.owner?.name;
         } catch {}
@@ -93,7 +100,20 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `VideoLaxdCom: playlist API HTTP ${playlistResp.status}` };
     }
     try {
-        const json = (await playlistResp.json()) as { playlist?: VideoFc2Playlist };
+        const json = schema.read(
+            await schema.response(playlistResp),
+            schema.object({
+                playlist: schema.optional(
+                    schema.object({
+                        hq: schema.optional(schema.text),
+                        nq: schema.optional(schema.text),
+                        lq: schema.optional(schema.text),
+                        master: schema.optional(schema.text),
+                        sample: schema.optional(schema.text),
+                    }),
+                ),
+            }),
+        );
         const stream = json.playlist ? pickVideoFc2Stream(json.playlist) : null;
         if (stream) {
             return {

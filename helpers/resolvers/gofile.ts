@@ -1,12 +1,12 @@
-/**
- * Gofile.io single-file/folder-first-file resolver.
- * Mirrors JDownloader's GofileIo.java & GoFileIoCrawler.java.
- */
+import { gofileAccount, gofileContent } from '../lib/resolver_schemas.ts';
+import * as schema from '../lib/schema.ts';
+import '../lib/env.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
 import { fetchWithTimeout } from '../lib/http.ts';
+import { required } from '../lib/required.ts';
 
 function sha256Hex(input: string): string {
     return createHash('sha256').update(input, 'utf8').digest('hex');
@@ -17,19 +17,18 @@ function getCandidatePasswords(url: string): string[] {
 
     const m = /[#&]password=([^&#]+)/i.exec(url);
     if (m) {
-        passwords.push(decodeURIComponent(m[1]));
+        passwords.push(decodeURIComponent(required(m[1])));
     } else {
         try {
             const frag = new URL(url).hash.replace(/^#/, '');
             if (frag && !frag.startsWith('file=') && !frag.startsWith('mpv')) {
                 passwords.push(decodeURIComponent(frag));
             }
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
 
-    const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
+    const { APPDATA } = process.env;
+    const pwFile = join(APPDATA || '', 'mpv', 'passwords.txt');
     if (existsSync(pwFile)) {
         try {
             for (const rawLine of readFileSync(pwFile, 'utf8').split(/\r?\n/)) {
@@ -46,9 +45,7 @@ function getCandidatePasswords(url: string): string[] {
                     passwords.push(line);
                 }
             }
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
 
     return Array.from(new Set(passwords));
@@ -82,15 +79,14 @@ export async function resolve(urlOrCid: string): Promise<ResolverResult> {
 
     if (urlOrCid.startsWith('http')) {
         const mCid = /gofile\.io\/(?:#download#|\?c=|d\/)([A-Za-z0-9\-_]+)/.exec(urlOrCid);
-        contentId = mCid ? mCid[1] : urlOrCid.replace(/\/+$/, '').split('/').pop() || urlOrCid;
+        contentId = mCid ? required(mCid[1]) : urlOrCid.replace(/\/+$/, '').split('/').pop() || urlOrCid;
         const mFile = /[#&]file=([a-fA-F0-9-]+)/.exec(urlOrCid);
-        if (mFile) targetFileId = mFile[1];
+        if (mFile) targetFileId = required(mFile[1]);
         passwords = getCandidatePasswords(urlOrCid);
     }
 
     const ua = 'JDownloader<->Gofile';
     try {
-        // 1. POST /accounts (GofileIo.java lines 209-229)
         const r1 = await fetchWithTimeout('https://api.gofile.io/accounts', {
             method: 'POST',
             body: '{}',
@@ -102,15 +98,13 @@ export async function resolve(urlOrCid: string): Promise<ResolverResult> {
             },
             timeoutMs: 10000,
         });
-        const accData = (await r1.json()) as { data?: { token?: string } };
+        const accData = schema.read(await schema.response(r1), gofileAccount);
         const token = accData.data?.token;
         if (!token) return { success: false, error: 'Failed to obtain Gofile guest token' };
 
-        // 2. Compute X-Website-Token (GoFileIoCrawler.java lines 55-63)
         const timeBlock = Math.floor(Date.now() / 1000 / 14400);
         const wt = sha256Hex(`${ua}::::${token}::${timeBlock}::9844d94d963d30`);
 
-        // 3. Query /contents/<id> with password attempts if necessary
         const candidates: (string | null)[] = passwords.length > 0 ? passwords : [null];
         let res: GofileContentResponse | null = null;
 
@@ -130,7 +124,7 @@ export async function resolve(urlOrCid: string): Promise<ResolverResult> {
                 },
                 timeoutMs: 10000,
             });
-            res = (await r2.json()) as GofileContentResponse;
+            res = schema.read(await schema.response(r2), gofileContent);
             if (res.status === 'ok') break;
             const pwStatus = String(res.data?.passwordStatus ?? '').toLowerCase();
             if (!pwStatus.includes('password')) break;

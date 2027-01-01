@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -16,7 +17,7 @@ export function parsePeestreamPlayer(html: string): PeestreamPlayer | null {
     const token = /var STOK\s*=\s*"([^"]+)"/.exec(html)?.[1];
     if (!msgId || !token) return null;
     const streamBase = /var STRIM_BASE\s*=\s*"(https?:\/\/[^"]+)"/.exec(html)?.[1];
-    return { msgId, token, streamBase };
+    return compact({ msgId, token, streamBase });
 }
 
 export function buildPeestreamMasterUrl(streamBase: string, msgId: string, token: string): string {
@@ -54,11 +55,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
 
     const streamBase = player.streamBase || new URL(pageUrl).origin;
-    return {
+    return compact({
         success: true,
         url: buildPeestreamMasterUrl(streamBase, player.msgId, player.token),
         name: /var INFO_TITLE\s*=\s*"((?:[^"\\]|\\.)*)"/.exec(html)?.[1] ?? undefined,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

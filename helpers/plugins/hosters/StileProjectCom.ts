@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 import { decryptKvsUrl } from '../../lib/unpack.ts';
 
 const PATTERN_EMBED = /\/embed\/(\d+)/i;
@@ -32,14 +34,14 @@ export function stileKvsUrl(html: string, pageUrl: string): string | undefined {
     let best: { quality: number; url: string } | undefined;
     for (const m of html.matchAll(/([a-z0-9_]+_text)\s*:\s*'(\d+)p'/gi)) {
         const quality = Number(m[2]);
-        const varName = m[1].replace('_text', '');
+        const varName = required(m[1]).replace('_text', '');
         const raw = new RegExp(`${varName}\\s*:\\s*'((?:http|/|function/0/)[^<>"']*?)'`, 'i').exec(html)?.[1];
         const url = raw ? decryptKvs(raw, licenseCode, pageUrl) : undefined;
         if (url && (!best || quality >= best.quality)) best = { quality, url };
     }
     if (best) return best.url;
     for (const m of html.matchAll(/(function\/0\/https?:\/\/[A-Za-z0-9.\-/]+\/get_file\/[^<>"']*?)(?:&amp|'|")/g)) {
-        const url = decryptKvs(m[1], licenseCode, pageUrl);
+        const url = decryptKvs(required(m[1]), licenseCode, pageUrl);
         if (url) return url;
     }
     return undefined;
@@ -114,11 +116,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const url = stileKvsUrl(html, pageUrl) ?? stileLegacyUrl(html, pageUrl) ?? (await stileCdnUrl(ctx, pageUrl, html));
     if (!url) return { success: false, error: 'StileProjectCom: no download URL found' };
     const title = stileTitle(pageUrl) ?? stileTitle(ctx.url);
-    return {
+    return compact({
         success: true,
         url,
         name: title ? `${title}.mp4` : undefined,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

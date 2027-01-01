@@ -1,5 +1,7 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 const SOURCES_RE = /videoSources\s*=\s*(\[[\s\S]*?\]);/i;
 const OBJECT_RE = /\{[^{}]*\}/g;
@@ -35,7 +37,7 @@ export function findAnimeggEmbedUrls(html: string, baseUrl: string): string[] {
     const out: string[] = [];
     for (const m of html.matchAll(/<iframe\b[^>]*src=["']([^"']*\/embed\/\d+[^"']*)["']/gi)) {
         try {
-            out.push(new URL(m[1], baseUrl).toString());
+            out.push(new URL(required(m[1]), baseUrl).toString());
         } catch {}
     }
     return out;
@@ -46,8 +48,19 @@ export function parseAnimeggSources(html: string): string | null {
     if (!raw) return null;
 
     try {
-        const parsed = JSON.parse(raw) as unknown;
-        if (Array.isArray(parsed)) return pickBest(parsed as AnimeggSource[]);
+        const parsed = schema.parse(raw);
+        if (Array.isArray(parsed))
+            return pickBest(
+                schema.read(
+                    parsed,
+                    schema.array(
+                        schema.object({
+                            label: schema.optional(schema.unknown),
+                            file: schema.optional(schema.unknown),
+                        }),
+                    ),
+                ),
+            );
     } catch {}
 
     const sources: AnimeggSource[] = [];

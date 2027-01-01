@@ -1,5 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function buildYandexDownloadUrl(publicUrl: string): string {
     return `https://cloud-api.yandex.com/v1/disk/public/resources/download?public_key=${encodeURIComponent(publicUrl)}`;
@@ -19,15 +22,18 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `DiskYandexNet: API HTTP ${resp.status}` };
     }
 
-    const json = (await resp.json()) as { href?: string; message?: string };
+    const json = schema.read(
+        await schema.response(resp),
+        schema.object({ href: schema.optional(schema.text), message: schema.optional(schema.text) }),
+    );
     if (!json.href) {
         return { success: false, error: `DiskYandexNet: ${json.message || 'no download href returned'}` };
     }
 
     const fnM = /[?&]filename=([^&]+)/.exec(json.href);
-    return {
+    return compact({
         success: true,
         url: json.href,
-        name: fnM ? decodeURIComponent(fnM[1]) : undefined,
-    };
+        name: fnM ? decodeURIComponent(required(fnM[1])) : undefined,
+    });
 }

@@ -1,6 +1,8 @@
+import { compact } from '../lib/compact.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { type CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 
 export interface SexPage {
     status: number;
@@ -87,12 +89,12 @@ export function sexImageOrExternal(page: SexPage): CrawlItem[] {
     const ext = /\.(gif|jpe?g|png|webp)(?:[?#]|$)/i.exec(url)?.[0]?.toLowerCase() ?? '.webp';
     const title = sexTitle(page.html);
     return [
-        {
+        compact({
             url,
             name: title ? `${title}${ext}` : undefined,
             referer: page.url,
             headers: { Accept: IMAGE_ACCEPT },
-        },
+        }),
     ];
 }
 
@@ -100,7 +102,7 @@ function pageLinks(html: string, base: string): string[] {
     const out: string[] = [];
     for (const m of html.matchAll(/href\s*=\s*["']([^"'#]+)/gi)) {
         try {
-            out.push(new URL(unescapeHtml(m[1]), base).toString());
+            out.push(new URL(unescapeHtml(required(m[1])), base).toString());
         } catch {}
     }
     return out;

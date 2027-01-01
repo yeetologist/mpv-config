@@ -1,13 +1,14 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function parseVoeFolderFileIds(html: string): string[] {
     const out: string[] = [];
     const seen = new Set<string>();
     for (const m of html.matchAll(/([a-z0-9]{12})"/g)) {
-        if (!seen.has(m[1])) {
-            seen.add(m[1]);
-            out.push(m[1]);
+        if (!seen.has(required(m[1]))) {
+            seen.add(required(m[1]));
+            out.push(required(m[1]));
         }
     }
     return out;
@@ -17,7 +18,7 @@ export function parseVoeFolderMaxPage(html: string, folderId: string): number {
     let maxPage = 1;
     const re = new RegExp(`/folder/${folderId}\\?page=(\\d+)`, 'g');
     for (const m of html.matchAll(re)) {
-        const page = Number.parseInt(m[1], 10);
+        const page = Number.parseInt(required(m[1]), 10);
         if (page > maxPage) maxPage = page;
     }
     return maxPage;
@@ -25,7 +26,7 @@ export function parseVoeFolderMaxPage(html: string, folderId: string): number {
 
 export function parseVoeFolderTitle(html: string, folderId: string): string {
     const m = /<h1[^>]*>([^<]+)<\/h1>/i.exec(html);
-    return m ? m[1].trim() : folderId;
+    return m ? required(m[1]).trim() : folderId;
 }
 
 async function crawlFolder(ctx: PluginContext, folderId: string): Promise<DecrypterResult> {
@@ -73,7 +74,7 @@ async function crawlFolder(ctx: PluginContext, folderId: string): Promise<Decryp
 export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const folderM = /\/folder\/([a-zA-Z0-9]+)/i.exec(ctx.url);
     if (folderM) {
-        return crawlFolder(ctx, folderM[1]);
+        return crawlFolder(ctx, required(folderM[1]));
     }
 
     const resp = await fetchWithTimeout(ctx.url, {
@@ -84,7 +85,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const pageUrl = resp.ok ? resp.url || ctx.url : ctx.url;
     const html = resp.ok ? await resp.text() : '';
     const jsRedir = /window\.location\.href\s*=\s*['"](https?:\/\/[^'"]+)['"]/.exec(html);
-    const target = jsRedir ? jsRedir[1] : pageUrl;
+    const target = jsRedir?.[1] ?? pageUrl;
     return {
         success: true,
         items: [{ url: target, referer: pageUrl }],

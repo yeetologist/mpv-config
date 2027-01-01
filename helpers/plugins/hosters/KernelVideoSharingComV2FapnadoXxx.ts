@@ -14,7 +14,10 @@ export function unfashFapnadoUrl(url: string, magic: string): string {
         let b = c;
         for (let d = c; d < 32; d++) b += Number.parseInt(magic[d] ?? '0', 36);
         while (b >= chars.length) b -= chars.length;
-        [chars[c], chars[b]] = [chars[b] as string, chars[c] as string];
+        const left = chars[c],
+            right = chars[b];
+        if (left === undefined || right === undefined) return url;
+        [chars[c], chars[b]] = [right, left];
     }
     return url.split(encoded).join(chars.join(''));
 }

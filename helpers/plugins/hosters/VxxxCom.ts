@@ -1,12 +1,8 @@
 import { resolve as kvsResolve } from '../../engines/kvs.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { pickVideoFileRendition, playResult } from '../kvs_shared.ts';
-
-interface VxxxVideo {
-    status_id?: unknown;
-    is_private?: unknown;
-}
 
 export function vxxxCroppedVideoId(videoId: string): string | undefined {
     return videoId.length > 3 ? `${videoId.slice(0, -3)}000` : undefined;
@@ -30,7 +26,18 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     });
     if (meta.status === 404) return { success: false, error: `${ctx.entry.id}: video not found (HTTP 404)` };
     if (!meta.ok) return kvsResolve(ctx);
-    const video = ((await meta.json().catch(() => undefined)) as { video?: VxxxVideo } | undefined)?.video;
+    const video = schema.tryRead(
+        await schema.response(meta).catch(() => undefined),
+
+        schema.object({
+            video: schema.optional(
+                schema.object({
+                    status_id: schema.optional(schema.unknown),
+                    is_private: schema.optional(schema.unknown),
+                }),
+            ),
+        }),
+    )?.video;
     if (!video) return kvsResolve(ctx);
     if (String(video.status_id) !== '1') return { success: false, error: `${ctx.entry.id}: video offline` };
     if (Number(video.is_private) === 1) {
@@ -41,6 +48,6 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         headers,
         timeoutMs: 15000,
     });
-    const best = rend.ok ? pickVideoFileRendition(await rend.json().catch(() => undefined)) : undefined;
+    const best = rend.ok ? pickVideoFileRendition(await schema.response(rend).catch(() => undefined)) : undefined;
     return best ? playResult(ctx, best.url, ctx.url) : kvsResolve(ctx);
 }

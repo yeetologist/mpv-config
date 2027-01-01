@@ -1,6 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { EngineType, PluginCatalog, PluginCatalogEntry, PluginSpec } from './lib/plugin_types.ts';
+import { catalogSchema } from './lib/catalog_schema.ts';
+import type { EngineType, PluginCatalog, PluginCatalogEntry, PluginFlags, PluginSpec } from './lib/plugin_types.ts';
+import * as schema from './lib/schema.ts';
+
+const targetsSchema = schema.object({ hosters: schema.array(schema.text), decrypters: schema.array(schema.text) });
 
 export interface TargetList {
     hosters: string[];
@@ -253,7 +257,7 @@ export function parseTargetMarkdown(mdPath: string): TargetList {
         else if (line.startsWith('## ')) section = '';
 
         const m = /^\| `([^`]+)`/.exec(line);
-        if (m && section) {
+        if (m?.[1] && section) {
             if (section === 'hoster') hosters.push(m[1]);
             else decrypters.push(m[1]);
         }
@@ -274,21 +278,24 @@ function extractDomainsFromJava(
     const deadDomains = new Set<string>();
 
     const gpdM = /getPluginDomains\s*\(\s*\)\s*\{([\s\S]{0,12000}?)\n {4}\}/.exec(src);
-    if (gpdM) {
+    if (gpdM?.[1]) {
         const body = gpdM[1];
         for (const m of body.matchAll(/new\s+String\[\]\s*\{([^}]*)\}/gs)) {
+            if (!m[1]) continue;
             for (const s of m[1].matchAll(/"([^"]+)"/g)) {
+                if (!s[1]) continue;
                 const d = s[1].toLowerCase().replace(/^www\./, '');
                 if (isValidDomain(d)) domains.add(d);
             }
         }
         for (const m of body.matchAll(/\.add\(\s*"([^"]+)"\s*\)/g)) {
+            if (!m[1]) continue;
             const d = m[1].toLowerCase().replace(/^www\./, '');
             if (isValidDomain(d)) domains.add(d);
         }
         if (domains.size === 0 && depth < 3) {
             const deleg = /return\s+(?:[\w.]+\.)?(\w+)\.getPluginDomains\s*\(/.exec(body);
-            if (deleg) {
+            if (deleg?.[1]) {
                 const targetClass = deleg[1];
                 for (const sub of ['decrypter', 'hoster']) {
                     const p = join(pluginsBase, sub, `${targetClass}.java`);
@@ -305,8 +312,9 @@ function extractDomainsFromJava(
 
     if (domains.size === 0) {
         const annot = /@(?:HostPlugin|DecrypterPlugin)\s*\([\s\S]*?names\s*=\s*\{([^}]*)\}/m.exec(src);
-        if (annot) {
+        if (annot?.[1]) {
             for (const s of annot[1].matchAll(/"([^"]+)"/g)) {
+                if (!s[1]) continue;
                 const d = s[1].toLowerCase().replace(/^www\./, '');
                 if (isValidDomain(d)) domains.add(d);
             }
@@ -314,7 +322,7 @@ function extractDomainsFromJava(
     }
     if (domains.size === 0 && depth < 3) {
         const depM = /dependencies\s*=\s*\{\s*(?:[\w.]+\.)?(\w+)\.class\s*\}/.exec(src);
-        if (depM) {
+        if (depM?.[1]) {
             const targetClass = depM[1];
             for (const sub of ['decrypter', 'hoster']) {
                 const p = join(pluginsBase, sub, `${targetClass}.java`);
@@ -330,8 +338,9 @@ function extractDomainsFromJava(
 
     if (domains.size === 0) {
         const firstArr = /new\s+String\[\]\s*\{([^}]*)\}/s.exec(src.slice(0, 8000));
-        if (firstArr) {
+        if (firstArr?.[1]) {
             for (const s of firstArr[1].matchAll(/"([^"]+)"/g)) {
+                if (!s[1]) continue;
                 const d = s[1].toLowerCase().replace(/^www\./, '');
                 if (isValidDomain(d)) domains.add(d);
             }
@@ -344,6 +353,7 @@ function extractDomainsFromJava(
         const endIdx = chunk.indexOf('\n    }');
         const body = endIdx > 0 ? chunk.slice(0, endIdx) : chunk.slice(0, 4000);
         for (const m of body.matchAll(/"([^"]+)"/g)) {
+            if (!m[1]) continue;
             const d = m[1].toLowerCase().replace(/^www\./, '');
             if (isValidDomain(d)) deadDomains.add(d);
         }
@@ -352,7 +362,7 @@ function extractDomainsFromJava(
     let mainDomain: string | undefined;
     const mainM =
         /(?:MAIN_[A-Z0-9_]*DOMAIN|getMainDomain\(\)\s*\{[\s\S]{0,120}?return)\s*=?\s*"([^"]+)"/.exec(src) || undefined;
-    if (mainM && isValidDomain(mainM[1])) {
+    if (mainM?.[1] && isValidDomain(mainM[1])) {
         mainDomain = mainM[1].toLowerCase().replace(/^www\./, '');
     } else if (domains.size > 0) {
         mainDomain = Array.from(domains)[0];
@@ -361,12 +371,12 @@ function extractDomainsFromJava(
     return {
         domains: Array.from(domains).sort(),
         deadDomains: Array.from(deadDomains).sort(),
-        mainDomain,
+        ...(mainDomain ? { mainDomain } : {}),
     };
 }
 
-function extractFlags(engine: EngineType, src: string): Record<string, boolean | string | number | string[]> {
-    const flags: Record<string, boolean | string | number | string[]> = {};
+function extractFlags(engine: EngineType, src: string): PluginFlags {
+    const flags: PluginFlags = {};
     if (engine === 'xfs') {
         if (/isVideohosterEmbed\s*\([\s\S]{0,120}?return\s+true/.test(src)) flags.isVideohosterEmbed = true;
         if (/isVideohoster_enforce_video_filename\s*\([\s\S]{0,120}?return\s+true/.test(src)) {
@@ -387,7 +397,7 @@ function extractFlags(engine: EngineType, src: string): Record<string, boolean |
         }
     } else if (engine === 'adlinkfly') {
         const waitM = /getWaitSeconds\s*\([\s\S]{0,120}?return\s+(\d+)/.exec(src);
-        if (waitM) flags.waitSeconds = Number.parseInt(waitM[1], 10);
+        if (waitM?.[1]) flags.waitSeconds = Number.parseInt(waitM[1], 10);
     }
     return flags;
 }
@@ -511,16 +521,17 @@ export function extractPluginSpec(src: string, kind: 'hoster' | 'decrypter'): Pl
     };
 
     for (const m of src.matchAll(/\.getRegex\(\s*"((?:[^"\\]|\\.)+)"\s*\)/g)) {
-        addRegex(m[1]);
+        if (m[1]) addRegex(m[1]);
     }
     for (const m of src.matchAll(/Pattern\.compile\(\s*"((?:[^"\\]|\\.)+)"/g)) {
-        addRegex(m[1]);
+        if (m[1]) addRegex(m[1]);
     }
 
     const offlineRegexes: string[] = [];
     const seenOff = new Set<string>();
     for (const m of src.matchAll(/containsHTML\(\s*"((?:[^"\\]|\\.)+)"\s*\)[\s\S]{0,160}?FILE_NOT_FOUND/g)) {
         if (offlineRegexes.length >= 4) break;
+        if (!m[1]) continue;
         const clean = sanitizeJavaRegexToJs(m[1]);
         if (clean && !seenOff.has(clean)) {
             seenOff.add(clean);
@@ -530,13 +541,13 @@ export function extractPluginSpec(src: string, kind: 'hoster' | 'decrypter'): Pl
 
     const jsonKeys = new Set<string>();
     for (const m of src.matchAll(/(?:PluginJSonUtils\.getJson\([^,]+,\s*|\.get\(\s*)"([A-Za-z0-9_]+)"\s*\)/g)) {
-        if (SPEC_JSON_MEDIA_KEYS.has(m[1])) jsonKeys.add(m[1]);
+        if (m[1] && SPEC_JSON_MEDIA_KEYS.has(m[1])) jsonKeys.add(m[1]);
     }
 
     const apiUrls = new Set<string>();
     for (const m of src.matchAll(/"((?:https?:\/\/[^"\s]+)?\/(?:api|ajax|v1|v2)\/[a-zA-Z0-9_/-]{2,80})"/g)) {
         if (apiUrls.size >= 4) break;
-        apiUrls.add(m[1]);
+        if (m[1]) apiUrls.add(m[1]);
     }
 
     const formM = /getFormby(?:Action|Property|Key)\(\s*(?:"[^"]*"\s*,\s*)?"([^"]{2,80})"\s*\)/.exec(src);
@@ -545,7 +556,7 @@ export function extractPluginSpec(src: string, kind: 'hoster' | 'decrypter'): Pl
     if (offlineRegexes.length > 0) spec.offlineRegexes = offlineRegexes;
     if (apiUrls.size > 0) spec.apiUrls = Array.from(apiUrls);
     if (jsonKeys.size > 0) spec.jsonKeys = Array.from(jsonKeys).sort();
-    if (formM) spec.formMatch = formM[1];
+    if (formM?.[1]) spec.formMatch = formM[1];
     if (/getRedirectLocation\s*\(/.test(src)) spec.followsRedirect = true;
     if (kind === 'decrypter' && /HTMLParser\.getHttpLinks/.test(src)) spec.usesHttpLinks = true;
     if (/FEATURE\.COOKIE_LOGIN_ONLY/.test(src)) spec.cookieLoginOnly = true;
@@ -589,8 +600,6 @@ function renderLuaRegistry(catalog: PluginCatalog): string {
     const uniqueFolders = dedup(folderEntries);
 
     const lines: string[] = [
-        '-- AUTO-GENERATED by helpers/jd_sync.ts --build-catalog. Do not edit by hand.',
-        '-- Pure O(1) domain lookup tables for implemented JDownloader engines & standalone plugins.',
         'local M = {}',
         '',
         'M.HOST_MAP = {',
@@ -629,7 +638,7 @@ export function buildCatalogAndRegistry(
         targets = parseTargetMarkdown(listMdPath);
         writeFileSync(targetListPath, `${JSON.stringify(targets, null, 2)}\n`, 'utf8');
     } else if (existsSync(targetListPath)) {
-        targets = JSON.parse(readFileSync(targetListPath, 'utf8')) as TargetList;
+        targets = schema.read(schema.parse(readFileSync(targetListPath, 'utf8')), targetsSchema);
     } else {
         throw new Error(
             `Target list not found at ${targetListPath}. Pass --list-md <path-to-jdownloader_not_in_ytdlp.md> once to initialize it.`,
@@ -662,7 +671,7 @@ export function buildCatalogAndRegistry(
             if (!existsSync(javaPath)) continue;
             const src = readFileSync(javaPath, 'utf8');
             const parentM = /class\s+\w+\s+extends\s+([\w.]+)/.exec(src);
-            const parent = parentM ? parentM[1] : '';
+            const parent = parentM?.[1] ?? '';
 
             const exReason = classifyExclusion(id, kind, parent, src);
             if (exReason) {
@@ -773,9 +782,28 @@ function computeAudit(
 
 export function auditCoverage(mpvDir: string): CoverageAudit {
     const genDir = join(mpvDir, 'helpers', 'generated');
-    const targets = JSON.parse(readFileSync(join(genDir, 'jd_target_list.json'), 'utf8')) as TargetList;
-    const catalog = JSON.parse(readFileSync(join(genDir, 'jd_catalog.json'), 'utf8')) as PluginCatalog;
-    const exclusions = JSON.parse(readFileSync(join(genDir, 'jd_exclusions.json'), 'utf8')) as ExclusionEntry[];
+    const targets = schema.read(schema.parse(readFileSync(join(genDir, 'jd_target_list.json'), 'utf8')), targetsSchema);
+    const catalog = schema.read(schema.parse(readFileSync(join(genDir, 'jd_catalog.json'), 'utf8')), catalogSchema);
+    const exclusions = schema.read(
+        schema.parse(readFileSync(join(genDir, 'jd_exclusions.json'), 'utf8')),
+        schema.array(
+            schema.object({
+                id: schema.text,
+                kind: schema.picklist(['hoster', 'decrypter']),
+                reason: schema.picklist([
+                    'usenet',
+                    'captcha_solver',
+                    'multihoster',
+                    'pastebin',
+                    'jd_internal',
+                    'static_image_or_manga',
+                    'ebook_doc',
+                    'software_apk_rom_mod',
+                    'text_or_lyrics_or_subs',
+                ]),
+            }),
+        ),
+    );
     const alreadyImplemented =
         targets.hosters.filter((id) => EXISTING_HOSTERS.has(id)).length +
         targets.decrypters.filter((id) => EXISTING_DECRYPTERS.has(id)).length;

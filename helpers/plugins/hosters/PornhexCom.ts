@@ -1,12 +1,12 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
-
-type SourceObject = Record<string, unknown>;
+import * as schema from '../../lib/schema.ts';
 
 function parseSourceArray(raw: string): unknown[] | undefined {
     const relaxed = raw.replace(/'/g, '"').replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":');
     try {
-        const v: unknown = JSON.parse(relaxed);
+        const v: unknown = schema.parse(relaxed);
         return Array.isArray(v) ? v : undefined;
     } catch {
         return undefined;
@@ -31,7 +31,16 @@ export function pickPornhexSource(html: string): string | undefined {
             continue;
         }
         if (typeof e !== 'object' || e === null) continue;
-        const obj = e as SourceObject;
+        const obj = schema.read(
+            e,
+            schema.object({
+                file: schema.optional(schema.unknown),
+                src: schema.optional(schema.unknown),
+                key: schema.optional(schema.unknown),
+                label: schema.optional(schema.unknown),
+                res: schema.optional(schema.unknown),
+            }),
+        );
         const rawUrl = 'file' in obj ? obj.file : obj.src;
         if (typeof rawUrl !== 'string' || !rawUrl || rawUrl.includes('.mpd')) continue;
         const url = obj.key != null ? `${rawUrl}?h=${String(obj.key)}` : rawUrl;
@@ -61,11 +70,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const src = pickPornhexSource(html);
     if (!src) return { success: false, error: 'PornhexCom: no stream found' };
     const slug = isEmbed ? /clickUrl = 'https?:\/\/[^/]+\/video\/([\w-]+)/.exec(html)?.[1] : fid;
-    return {
+    return compact({
         success: true,
         url: new URL(src, pageUrl).toString(),
         name: slug ? slug.replace(/-/g, ' ').trim() : undefined,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

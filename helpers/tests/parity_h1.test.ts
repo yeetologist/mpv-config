@@ -351,10 +351,10 @@ function base164Encode(text: string): string {
         const c2 = (((b1 ?? 0) & 15) << 2) | ((b2 ?? 0) >> 6);
         const c3 = (b2 ?? 0) & 63;
         out +=
-            BASE164_ALPHABET[c0] +
-            BASE164_ALPHABET[c1] +
-            (b1 === undefined ? '~' : BASE164_ALPHABET[c2]) +
-            (b2 === undefined ? '~' : BASE164_ALPHABET[c3]);
+            BASE164_ALPHABET.charAt(c0) +
+            BASE164_ALPHABET.charAt(c1) +
+            (b1 === undefined ? '~' : BASE164_ALPHABET.charAt(c2)) +
+            (b2 === undefined ? '~' : BASE164_ALPHABET.charAt(c3));
     }
     return out;
 }

@@ -1,6 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const FILE_BLOCK_RES = [
     /<li class="fileItemContainer"([\s\S]*?)href="javascript:;"/gi,
@@ -19,25 +21,25 @@ export function extractChomikFolderFiles(html: string, baseUrl: string): CrawlIt
             const abs = new URL(unescapeHtml(rawUrl), baseUrl).toString();
             if (!/^https?:\/\//i.test(abs) || seen.has(abs)) return;
             seen.add(abs);
-            items.push({ url: abs, name: name?.trim() || undefined, referer: baseUrl });
+            items.push(compact({ url: abs, name: name?.trim() || undefined, referer: baseUrl }));
         } catch {}
     };
 
     for (const blockRe of FILE_BLOCK_RES) {
         let found = 0;
         for (const block of html.matchAll(blockRe)) {
-            const body = block[1];
+            const body = required(block[1]);
             if (!/rel="\d+"/.test(body)) continue;
             const hrefM = /<li><a href="(\/[^"]*?)"/i.exec(body);
             if (!hrefM) continue;
             const nameM = /downloadContext" href="[^"]+" title="([^<"]+)"/i.exec(body);
-            add(hrefM[1], nameM?.[1]);
+            add(required(hrefM[1]), nameM?.[1]);
             found++;
         }
         if (found > 0) return items;
     }
 
-    for (const m of html.matchAll(SUBFOLDER_RE)) add(m[1], m[2]);
+    for (const m of html.matchAll(SUBFOLDER_RE)) add(required(m[1]), m[2]);
     return items;
 }
 

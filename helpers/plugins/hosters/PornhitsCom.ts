@@ -1,7 +1,9 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { isKvsOfflineHtml } from '../../engines/kvs.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
-import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import type { HosterResult, PluginContext, ResolverHeaders } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export const BASE164_ALPHABET = 'АВСDЕFGHIJKLМNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,~';
 const KEEP_ONLY = /[^АВСЕМA-Za-z0-9.,~\\]/g;
@@ -42,12 +44,19 @@ export function parsePornhitsVideoUrl(html: string): string | undefined {
     if (!magic) return undefined;
     let qualities: unknown;
     try {
-        qualities = JSON.parse(decodeMagic(magic));
+        qualities = schema.parse(decodeMagic(magic));
     } catch {
         return undefined;
     }
     if (!Array.isArray(qualities)) return undefined;
-    for (const q of qualities as ({ format?: unknown; video_url?: unknown } | null)[]) {
+    for (const q of schema.read(
+        qualities,
+        schema.array(
+            schema.nullable(
+                schema.object({ format: schema.optional(schema.unknown), video_url: schema.optional(schema.unknown) }),
+            ),
+        ),
+    )) {
         if (String(q?.format ?? '').toLowerCase() === '_hq.mp4' && typeof q?.video_url === 'string') {
             return decodeMagic(q.video_url);
         }
@@ -70,14 +79,14 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         if (isKvsOfflineHtml(html)) return { success: false, error: 'PornhitsCom: video offline' };
         return { success: false, error: 'PornhitsCom: plugin defect, no _hq.mp4 quality in page' };
     }
-    const outHeaders: Record<string, string> = { Referer: pageUrl };
+    const outHeaders: ResolverHeaders = { Referer: pageUrl };
     if (ctx.jar.size > 0) outHeaders.Cookie = ctx.jar.toHeader();
     const title = /vit\s*:\s*"([^"]+)/.exec(html)?.[1] ?? extractPageTitle(html);
-    return {
+    return compact({
         success: true,
         url: new URL(video, pageUrl).toString(),
         name: title,
         referer: pageUrl,
         headers: outHeaders,
-    };
+    });
 }

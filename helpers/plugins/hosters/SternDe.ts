@@ -1,5 +1,7 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export interface BrightcovePageConfig {
     accountId: string;
@@ -38,7 +40,23 @@ interface BrightcoveSource {
 export function pickBrightcoveHttpSource(json: string): string | null {
     let sources: BrightcoveSource[];
     try {
-        sources = (JSON.parse(json) as { sources?: BrightcoveSource[] }).sources ?? [];
+        sources =
+            schema.read(
+                schema.parse(json),
+                schema.object({
+                    sources: schema.optional(
+                        schema.array(
+                            schema.object({
+                                src: schema.optional(schema.unknown),
+                                type: schema.optional(schema.unknown),
+                                container: schema.optional(schema.unknown),
+                                avg_bitrate: schema.optional(schema.unknown),
+                                bitrate: schema.optional(schema.unknown),
+                            }),
+                        ),
+                    ),
+                }),
+            ).sources ?? [];
     } catch {
         return null;
     }
@@ -49,7 +67,7 @@ export function pickBrightcoveHttpSource(json: string): string | null {
     });
     if (http.length === 0) return null;
     http.sort((a, b) => Number(b.avg_bitrate ?? b.bitrate ?? 0) - Number(a.avg_bitrate ?? a.bitrate ?? 0));
-    const src = http[0].src;
+    const src = required(http[0]).src;
     return typeof src === 'string' ? src : null;
 }
 

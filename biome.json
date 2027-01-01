@@ -1,6 +1,43 @@
 {
     "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
-    "files": { "includes": ["helpers/**/*.ts", "script-opts/*.ts"] },
-    "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 120 },
-    "javascript": { "formatter": { "quoteStyle": "single" } }
+    "files": {
+        "includes": ["helpers/**/*.ts", "script-opts/*.ts"]
+    },
+    "linter": {
+        "rules": {
+            "preset": "recommended",
+            "suspicious": {
+                "noExplicitAny": "error"
+            },
+            "correctness": {
+                "noUnusedImports": "error",
+                "noUnusedVariables": "error",
+                "noUnreachable": "error",
+                "noUndeclaredVariables": "error",
+                "noUnusedFunctionParameters": "error",
+                "noUndeclaredDependencies": "error"
+            },
+            "style": {
+                "noNonNullAssertion": "error"
+            },
+            "nursery": {
+                "noUnsafeTypeAssertion": "error",
+                "noUnsafeReturn": "error",
+                "noMisusedPromises": "error",
+                "noFloatingPromises": "error",
+                "useAwaitThenable": "error"
+            }
+        }
+    },
+    "formatter": {
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 120
+    },
+    "javascript": {
+        "globals": ["Bun"],
+        "formatter": {
+            "quoteStyle": "single"
+        }
+    }
 }

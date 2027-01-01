@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -8,7 +9,7 @@ const HASH_RE = /data:\s*\{hash:\s*'([a-f0-9]+)'\}/i;
 
 export function parseAncensoredPage(html: string): { dllink?: string; hash?: string } {
     const raw = PLAYER_RE.exec(html)?.[1] ?? SOURCE_RE.exec(html)?.[3];
-    return { dllink: raw ? unescapeHtml(raw) : undefined, hash: HASH_RE.exec(html)?.[1] };
+    return compact({ dllink: raw ? unescapeHtml(raw) : undefined, hash: HASH_RE.exec(html)?.[1] });
 }
 
 export function extractAncensoredSrc(json: string): string | undefined {

@@ -1,15 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
-
-interface MaisUolFormat {
-    id?: number | string;
-    url?: unknown;
-}
-
-interface MaisUolItem {
-    audioUrl?: unknown;
-    formats?: unknown;
-}
+import * as schema from '../../lib/schema.ts';
 
 function normalizeUrl(value: unknown): string | null {
     if (typeof value !== 'string' || !value) return null;
@@ -26,7 +18,15 @@ export function extractMaisUolMediaId(url: string): string | null {
 }
 
 export function pickMaisUolMedia(json: unknown): string | null {
-    const item = (json as { item?: MaisUolItem } | null)?.item;
+    const item = schema.tryRead(
+        json,
+        schema.object({
+            item: schema.object({
+                audioUrl: schema.optional(schema.unknown),
+                formats: schema.optional(schema.unknown),
+            }),
+        }),
+    )?.item;
     if (!item) return null;
 
     const audio = normalizeUrl(item.audioUrl);
@@ -34,7 +34,7 @@ export function pickMaisUolMedia(json: unknown): string | null {
 
     const formats = item.formats;
     if (Array.isArray(formats)) {
-        for (const format of formats as MaisUolFormat[]) {
+        for (const format of schema.validItems(formats, schema.object({ id: schema.number, url: schema.text }))) {
             if (format.id === 9 || format.id === 2) {
                 const url = normalizeUrl(format.url);
                 if (url) return url;
@@ -42,11 +42,8 @@ export function pickMaisUolMedia(json: unknown): string | null {
         }
         return null;
     }
-    if (formats && typeof formats === 'object') {
-        const hls = (formats as { HLS?: MaisUolFormat }).HLS;
-        return normalizeUrl(hls?.url);
-    }
-    return null;
+    const hls = schema.tryRead(formats, schema.object({ HLS: schema.object({ url: schema.text }) }))?.HLS;
+    return normalizeUrl(hls?.url);
 }
 
 async function resolveMediaId(ctx: PluginContext, headers: Record<string, string>): Promise<string | null> {
@@ -81,7 +78,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     let data: unknown;
     try {
-        data = JSON.parse(await resp.text());
+        data = schema.parse(await resp.text());
     } catch {
         return { success: false, error: 'MaisUolComBr: invalid player API JSON' };
     }
@@ -91,12 +88,15 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'MaisUolComBr: no HLS/download URL in player data' };
     }
 
-    const title = (data as { item?: { title?: unknown } }).item?.title;
-    return {
+    const title = schema.read(
+        data,
+        schema.object({ item: schema.optional(schema.object({ title: schema.optional(schema.unknown) })) }),
+    ).item?.title;
+    return compact({
         success: true,
         url,
         name: typeof title === 'string' ? title : undefined,
         referer: ctx.url,
         headers: { Referer: ctx.url },
-    };
+    });
 }

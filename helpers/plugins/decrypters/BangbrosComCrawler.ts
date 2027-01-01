@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -37,9 +38,9 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     }
     const media = extractBangbrosTrailerMedia(html);
     if (!media) return { success: false, error: 'BangbrosComCrawler: trailer media not found' };
-    return {
+    return compact({
         success: true,
         title,
-        items: [{ url: media, name: title ? `${title}.mp4` : undefined, referer: resp.url || pageUrl }],
-    };
+        items: [compact({ url: media, name: title ? `${title}.mp4` : undefined, referer: resp.url || pageUrl })],
+    });
 }

@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractVeohPermalink(url: string): string | null {
     return /watch\/([A-Za-z0-9]+)/.exec(url)?.[1] ?? null;
@@ -10,7 +12,15 @@ export function parseVeohVideoJson(
 ): { url: string | null; title: string | null; offline: boolean } | null {
     let parsed: { HQ?: unknown; Regular?: unknown; title?: unknown; error?: unknown };
     try {
-        parsed = JSON.parse(json) as typeof parsed;
+        parsed = schema.read(
+            schema.parse(json),
+            schema.object({
+                HQ: schema.optional(schema.unknown),
+                Regular: schema.optional(schema.unknown),
+                title: schema.optional(schema.unknown),
+                error: schema.optional(schema.unknown),
+            }),
+        );
     } catch {
         return null;
     }
@@ -56,11 +66,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'VeohCom: no HQ/Regular URL (legacy encrypted stream)' };
     }
 
-    return {
+    return compact({
         success: true,
         url: info.url,
         name: info.title ?? undefined,
         referer: ctx.url,
         headers: { Referer: ctx.url },
-    };
+    });
 }

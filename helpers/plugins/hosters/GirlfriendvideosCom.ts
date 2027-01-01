@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -38,11 +39,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const name = /"name"\s*:\s*"([^"]+)"/.exec(html)?.[1];
     const ext = url.endsWith('.flv') ? '.flv' : '.mp4';
-    return {
+    return compact({
         success: true,
         url,
         name: name ? `${unescapeHtml(name).trim()}${ext}` : undefined,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

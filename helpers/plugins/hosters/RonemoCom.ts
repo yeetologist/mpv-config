@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractRonemoFid(url: string): string | null {
     return /\/video\/([A-Za-z0-9\-_]+)/.exec(url)?.[1] ?? null;
@@ -7,7 +8,7 @@ export function extractRonemoFid(url: string): string | null {
 
 export function parseRonemoLink(json: string): string | null {
     try {
-        const parsed = JSON.parse(json) as { link?: unknown };
+        const parsed = schema.read(schema.parse(json), schema.object({ link: schema.optional(schema.unknown) }));
         return typeof parsed.link === 'string' && parsed.link ? parsed.link : null;
     } catch {
         return null;

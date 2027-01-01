@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -41,5 +42,5 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const url = encoded ? decodeVidsonicUrl(encoded) : null;
     if (!url) return { success: false, error: 'VidsonicNet: encoded video URL not found on embed page' };
 
-    return { success: true, url, name: title, referer: embedUrl, headers: { Referer: embedUrl } };
+    return compact({ success: true, url, name: title, referer: embedUrl, headers: { Referer: embedUrl } });
 }

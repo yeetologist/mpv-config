@@ -1,6 +1,7 @@
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { extractPageTitle } from './generic_media.ts';
 
 const MEDIA_EXT_RE = /\.(?:mp4|mkv|avi|mov|webm|ts|flv|m4v|wmv|mpg|mpeg|m3u8|mp3|flac|m4a|aac|wav|ogg|opus)(?:[?#]|$)/i;
@@ -10,8 +11,8 @@ export function parseHttpDirectoryHtml(html: string, baseUrl: string): CrawlItem
     const seen = new Set<string>();
 
     for (const m of html.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([^<]*)<\/a>/gi)) {
-        const rawHref = unescapeHtml(m[1]).trim();
-        const rawText = unescapeHtml(m[2]).trim();
+        const rawHref = unescapeHtml(required(m[1])).trim();
+        const rawText = unescapeHtml(required(m[2])).trim();
         if (!rawHref || rawHref.startsWith('?') || rawHref === '../' || rawHref === './' || rawHref.startsWith('#')) {
             continue;
         }

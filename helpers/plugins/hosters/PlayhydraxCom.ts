@@ -1,8 +1,11 @@
 import { createCipheriv, createHash } from 'node:crypto';
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import { sniffMediaUrl } from '../../lib/playwright.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 const CHUNK_SIZE = 2097152;
 const PLAYER_REFERER = 'https://playhydrax.com/';
@@ -27,17 +30,37 @@ function md5Hex(input: Buffer | string): string {
 export function pickPlayhydraxSource(html: string): PlayhydraxSource | undefined {
     const b64 = /const datas = "([^"]+)"/.exec(html)?.[1];
     if (!b64) return undefined;
-    const datas = JSON.parse(Buffer.from(b64, 'base64').toString('latin1')) as {
-        user_id?: number;
-        slug?: string;
-        md5_id?: number | string;
-        media?: string;
-    };
+    const datas = schema.read(
+        schema.parse(Buffer.from(b64, 'base64').toString('latin1')),
+        schema.object({
+            user_id: schema.optional(schema.number),
+            slug: schema.optional(schema.text),
+            md5_id: schema.optional(schema.union([schema.text, schema.number])),
+            media: schema.optional(schema.text),
+        }),
+    );
     const md5Id = String(datas.md5_id);
     const key = md5Hex(`${datas.user_id}:${datas.slug}:${md5Id}`);
-    const media = JSON.parse(aesCtr(Buffer.from(datas.media ?? '', 'latin1'), key).toString('utf8')) as {
-        mp4?: { sources?: { status?: boolean; size?: number; res_id?: number; sub?: string }[]; domains?: string[] };
-    };
+    const media = schema.read(
+        schema.parse(aesCtr(Buffer.from(datas.media ?? '', 'latin1'), key).toString('utf8')),
+        schema.object({
+            mp4: schema.optional(
+                schema.object({
+                    sources: schema.optional(
+                        schema.array(
+                            schema.object({
+                                status: schema.optional(schema.boolean),
+                                size: schema.optional(schema.number),
+                                res_id: schema.optional(schema.number),
+                                sub: schema.optional(schema.text),
+                            }),
+                        ),
+                    ),
+                    domains: schema.optional(schema.array(schema.text)),
+                }),
+            ),
+        }),
+    );
     const domains = media.mp4?.domains ?? [];
     let best: { status?: boolean; size?: number; res_id?: number; sub?: string } | undefined;
     for (const s of media.mp4?.sources ?? []) {
@@ -48,6 +71,7 @@ export function pickPlayhydraxSource(html: string): PlayhydraxSource | undefined
     const sub = best.sub;
     const domain =
         (sub !== undefined ? domains.find((d) => d.includes(sub)) : undefined) ?? domains[size % domains.length];
+    if (!domain) return undefined;
     return { domain, md5Id, resId: best.res_id ?? 0, size };
 }
 
@@ -76,17 +100,18 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
     if (src && src.size > 0 && src.size <= CHUNK_SIZE) {
         const playerHeaders = { Referer: PLAYER_REFERER, Origin: 'https://playhydrax.com' };
-        return {
+        return compact({
             success: true,
             url: playhydraxChunkUrl(src, 0),
             name: title,
             referer: PLAYER_REFERER,
             headers: playerHeaders,
-        };
+        });
     }
     const cands = extractMediaCandidates(html, pageUrl);
-    if (cands.length > 0) return { success: true, url: cands[0].url, name: title, referer: pageUrl };
+    if (cands.length > 0) return compact({ success: true, url: required(cands[0]).url, name: title, referer: pageUrl });
     const sniffed = await sniffMediaUrl(pageUrl, { timeoutMs: 12000, referer: pageUrl });
-    if (sniffed.url) return { success: true, url: sniffed.url, name: title || sniffed.title, referer: pageUrl };
+    if (sniffed.url)
+        return compact({ success: true, url: sniffed.url, name: title || sniffed.title, referer: pageUrl });
     return { success: false, error: 'PlayhydraxCom: no playable sources found' };
 }

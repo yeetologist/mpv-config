@@ -1,6 +1,8 @@
+import { compact } from '../lib/compact.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { extractSpecJsonUrls, getPluginSpec, matchesOfflineSpec, runSpecRegexes } from '../lib/spec_loader.ts';
 import { extractEmbedIframes, extractMediaCandidates, extractPageTitle, looksOffline } from './generic_media.ts';
 
@@ -23,7 +25,7 @@ export function extractFolderItemsFromHtml(
             if (SKIP_NAV_RE.test(abs)) return;
             if (seen.has(abs)) return;
             seen.add(abs);
-            items.push({ url: abs, name, referer: pageUrl });
+            items.push(compact({ url: abs, name, referer: pageUrl }));
         } catch {}
     };
 
@@ -35,8 +37,8 @@ export function extractFolderItemsFromHtml(
     if (spec.usesHttpLinks && items.length === 0) {
         for (const m of html.matchAll(/href=["'](https?:\/\/[^"'<>\s]+)["']/gi)) {
             try {
-                const h = new URL(m[1]).hostname.toLowerCase().replace(/^www\./, '');
-                if (h !== selfHost) add(m[1]);
+                const h = new URL(required(m[1])).hostname.toLowerCase().replace(/^www\./, '');
+                if (h !== selfHost) add(required(m[1]));
             } catch {}
         }
     }

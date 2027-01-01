@@ -1,6 +1,7 @@
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function parseRedditMediaEmbed(html: string, pageUrl: string): string | null {
     for (const re of [
@@ -11,7 +12,7 @@ export function parseRedditMediaEmbed(html: string, pageUrl: string): string | n
         const m = re.exec(html);
         if (!m) continue;
         try {
-            return new URL(unescapeHtml(m[1]), pageUrl).toString();
+            return new URL(unescapeHtml(required(m[1])), pageUrl).toString();
         } catch {}
     }
     return null;
@@ -48,7 +49,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     }
 
     const pageUrl = resp.url || embedUrl;
-    if (!pageUrl.includes(idM[1])) {
+    if (!pageUrl.includes(required(idM[1]))) {
         return { success: false, error: 'RedditComCrawlerRedditMedia: media not found (redirected)' };
     }
     const html = await resp.text();

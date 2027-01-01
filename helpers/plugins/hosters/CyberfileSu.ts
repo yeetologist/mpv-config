@@ -1,3 +1,6 @@
+import { cyberfileContent } from '../../lib/resolver_schemas.ts';
+import * as schema from '../../lib/schema.ts';
+import '../../lib/env.ts';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,16 +11,17 @@ import {
     PROXY_TOKEN_PARAM,
     runCyberfileProxyDaemon,
 } from '../../lib/cyberfile_proxy.ts';
-import type { ResolverResult } from '../../lib/deadline.ts';
+import { type ResolverResult, runWithDeadline } from '../../lib/deadline.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 function getCandidatePasswords(url: string): string[] {
     const passwords: string[] = [];
     const m = /[#&]password=([^&#]+)/i.exec(url);
     if (m) {
-        passwords.push(decodeURIComponent(m[1]));
+        passwords.push(decodeURIComponent(required(m[1])));
     } else {
         try {
             const frag = new URL(url).hash.replace(/^#/, '');
@@ -27,7 +31,8 @@ function getCandidatePasswords(url: string): string[] {
         } catch {}
     }
 
-    const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
+    const { APPDATA } = process.env;
+    const pwFile = join(APPDATA || '', 'mpv', 'passwords.txt');
     if (existsSync(pwFile)) {
         try {
             for (const rawLine of readFileSync(pwFile, 'utf8').split(/\r?\n/)) {
@@ -77,14 +82,14 @@ function killPortOwner(): void {
     try {
         const out = spawnSync('netstat', ['-ano', '-p', 'TCP'], { encoding: 'utf8', timeout: 10000 }).stdout || '';
         for (const line of out.split(/\r?\n/)) {
-            const parts = line.trim().split(/\s+/);
+            const [protocol, local, , state, pid] = line.trim().split(/\s+/);
             if (
-                parts.length >= 5 &&
-                parts[0].toUpperCase() === 'TCP' &&
-                parts[1].endsWith(`:${PROXY_PORT}`) &&
-                parts[3].toUpperCase() === 'LISTENING'
+                pid !== undefined &&
+                protocol?.toUpperCase() === 'TCP' &&
+                local?.endsWith(`:${PROXY_PORT}`) &&
+                state?.toUpperCase() === 'LISTENING'
             ) {
-                spawnSync('taskkill', ['/PID', parts[4], '/F'], { timeout: 10000 });
+                spawnSync('taskkill', ['/PID', pid, '/F'], { timeout: 10000 });
             }
         }
     } catch {}
@@ -122,7 +127,7 @@ function extractStreamUrl(h: string): string | null {
     ]) {
         const m = pat.exec(h);
         if (m) {
-            let su = unescapeHtml(m[1].replace(/\\\//g, '/'));
+            let su = unescapeHtml(required(m[1]).replace(/\\\//g, '/'));
             if (su.startsWith('//')) su = `https:${su}`;
             return su;
         }
@@ -133,14 +138,14 @@ function extractStreamUrl(h: string): string | null {
 export async function resolveUrl(url: string): Promise<ResolverResult> {
     const mDom = /^https?:\/\/(?:www\.)?(cyberfile\.(?:me|su))\//i.exec(url);
     if (!mDom) return { success: false, error: 'Invalid Cyberfile URL' };
-    const domain = mDom[1].toLowerCase();
+    const domain = required(mDom[1]).toLowerCase();
 
     const jar = new CookieJar();
     const fidM = /[#&]fileId=(\d+)/.exec(url);
     let fileId = fidM ? fidM[1] : null;
     const passM = /[#&]password=([^&#]+)/.exec(url);
-    const filePassword = passM ? decodeURIComponent(passM[1]) : null;
-    const cleanUrl = url.split('#')[0];
+    const filePassword = passM ? decodeURIComponent(required(passM[1])) : null;
+    const cleanUrl = url.replace(/#[\s\S]*$/, '');
 
     if (!fileId) {
         for (let attempt = 0; attempt < 4; attempt++) {
@@ -198,7 +203,7 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
                 lastErr = `HTTP ${resp2.status}`;
                 break;
             }
-            data = (await resp2.json()) as { html?: string; page_title?: string };
+            data = schema.read(await schema.response(resp2), cyberfileContent);
             break;
         } catch (err) {
             lastErr = err instanceof Error ? err.message : String(err);
@@ -231,7 +236,7 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
                         },
                         timeoutMs: 15000,
                     });
-                    const rJson = (await rResp.json()) as { html?: string; page_title?: string };
+                    const rJson = schema.read(await schema.response(rResp), cyberfileContent);
                     const rHtml = rJson.html || '';
                     const su = extractStreamUrl(rHtml);
                     if (su) {
@@ -287,7 +292,12 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
 
     let filename = (data.page_title || '').trim();
     if (!filename) {
-        const pathPart = streamUrl.split('?')[0].replace(/\/+$/, '').split('/').pop() || fileId;
+        const pathPart =
+            streamUrl
+                .replace(/\?[\s\S]*$/, '')
+                .replace(/\/+$/, '')
+                .split('/')
+                .pop() || fileId;
         try {
             filename = decodeURIComponent(pathPart).replaceAll('_', ' ');
         } catch {
@@ -314,7 +324,7 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
 
 export const deadlineSec = 90;
 export function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveUrl(ctx.url.trim()) as Promise<HosterResult>;
+    return resolveUrl(ctx.url.trim());
 }
 
 export { runCyberfileProxyDaemon };
@@ -322,10 +332,11 @@ export { runCyberfileProxyDaemon };
 if (import.meta.main) {
     if (process.argv[2] === '--proxy-daemon') {
         runCyberfileProxyDaemon();
-    } else if (process.argv.length < 3) {
+    } else if (process.argv[2] === undefined) {
         console.log(JSON.stringify({ success: false, error: 'No URL provided' }));
         process.exit(1);
     } else {
-        console.log(JSON.stringify(await resolveUrl(process.argv[2])));
+        const targetUrl = process.argv[2];
+        console.log(JSON.stringify(await runWithDeadline(() => resolveUrl(targetUrl), deadlineSec, 'CyberfileSu')));
     }
 }

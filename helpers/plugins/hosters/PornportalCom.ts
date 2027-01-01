@@ -1,7 +1,9 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { getPluginAuth } from '../../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const auth = getPluginAuth(ctx.entry.id);
@@ -25,13 +27,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const html = await resp.text();
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
-        return {
+        return compact({
             success: true,
-            url: cands[0].url,
+            url: required(cands[0]).url,
             name: extractPageTitle(html),
             referer: pageUrl,
             headers: { Cookie: ctx.jar.toHeader(), Referer: pageUrl },
-        };
+        });
     }
     return { success: false, error: 'PornportalCom: no stream found (cookies may be expired)', auth_required: true };
 }

@@ -1,22 +1,47 @@
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const QUALITIES = ['1080p', '720p', '480p', '360p', '320p', '240p'];
 
-type JsonObject = Record<string, unknown>;
+type JsonObject = { src?: unknown; clip?: unknown; downloadUrl?: unknown; sources?: unknown; quality?: unknown };
 
 export function sexuDirectUrl(html: string): string | undefined {
     const settings = /var\s*playerSettings\s*=\s*(\{.*?\})\s*;\s*<\/script/is.exec(html)?.[1];
     if (!settings) return undefined;
     let clip: JsonObject = {};
     try {
-        clip = ((JSON.parse(settings) as JsonObject).clip as JsonObject | undefined) ?? {};
+        clip =
+            schema.read(
+                schema.parse(settings),
+                schema.object({
+                    clip: schema.optional(
+                        schema.object({
+                            downloadUrl: schema.optional(schema.unknown),
+                            sources: schema.optional(schema.unknown),
+                        }),
+                    ),
+                }),
+            ).clip ?? {};
     } catch {}
     if (typeof clip.downloadUrl === 'string' && clip.downloadUrl) return clip.downloadUrl;
     const meta = /<meta property="og:video:url" content="([^<>"]+)" \/>/.exec(html)?.[1];
     if (meta) return unescapeHtml(meta);
-    const sources = Array.isArray(clip.sources) ? (clip.sources as JsonObject[]) : [];
+    const sources = Array.isArray(clip.sources)
+        ? schema.read(
+              clip.sources,
+              schema.array(
+                  schema.object({
+                      src: schema.optional(schema.unknown),
+                      clip: schema.optional(schema.unknown),
+                      downloadUrl: schema.optional(schema.unknown),
+                      sources: schema.optional(schema.unknown),
+                      quality: schema.optional(schema.unknown),
+                  }),
+              ),
+          )
+        : [];
     for (const quality of QUALITIES) {
         const hit = sources.find((s) => typeof s.quality === 'string' && s.quality.includes(quality));
         if (typeof hit?.src === 'string') return hit.src;
@@ -38,7 +63,16 @@ async function sexuApiUrl(ctx: PluginContext, pageUrl: string, fid: string): Pro
         timeoutMs: 15000,
     });
     try {
-        const url = (JSON.parse(await resp.text()) as JsonObject).downloadUrl;
+        const url = schema.read(
+            schema.parse(await resp.text()),
+            schema.object({
+                src: schema.optional(schema.unknown),
+                clip: schema.optional(schema.unknown),
+                downloadUrl: schema.optional(schema.unknown),
+                sources: schema.optional(schema.unknown),
+                quality: schema.optional(schema.unknown),
+            }),
+        ).downloadUrl;
         return typeof url === 'string' ? url : undefined;
     } catch {
         return undefined;

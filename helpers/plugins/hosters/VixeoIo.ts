@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const ORIGIN = 'https://vixeo.io';
 
@@ -17,16 +19,19 @@ export function parseVixeoConfig(html: string): VixeoConfig | null {
     const b64 = /id="streamsonic-player-root"[^>]*data-config="([A-Za-z0-9+/=]+)"/.exec(html)?.[1];
     if (!b64) return null;
     try {
-        const parsed = JSON.parse(Buffer.from(b64, 'base64').toString('utf8')) as {
-            title?: unknown;
-            source?: unknown;
-            isMp4?: unknown;
-        };
-        return {
+        const parsed = schema.read(
+            schema.parse(Buffer.from(b64, 'base64').toString('utf8')),
+            schema.object({
+                title: schema.optional(schema.unknown),
+                source: schema.optional(schema.unknown),
+                isMp4: schema.optional(schema.unknown),
+            }),
+        );
+        return compact({
             title: typeof parsed.title === 'string' ? parsed.title.trim() : undefined,
             source: typeof parsed.source === 'string' ? parsed.source : undefined,
             isMp4: parsed.isMp4 === true,
-        };
+        });
     } catch {
         return null;
     }
@@ -63,5 +68,5 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const url = config.source ? decodeVixeoSource(config.source) : null;
     if (!url) return { success: false, error: 'VixeoIo: failed to decode stream URL' };
 
-    return { success: true, url, name: config.title, referer: embedUrl, headers: { Referer: embedUrl } };
+    return compact({ success: true, url, name: config.title, referer: embedUrl, headers: { Referer: embedUrl } });
 }

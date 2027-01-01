@@ -2,12 +2,13 @@ import { resolve as resolveVideoSpec } from '../../engines/jd_video_spec.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const EMBED_RE = /^https?:\/\/(?:www\.)?media\.xxxaporn\.com\/video\/(\d+)/i;
 
 export function extractXxxAPornEmbedSrc(xml: string): string | null {
     const m = /<src>(http:\/\/[^<>"]*?)<\/src>/i.exec(xml);
-    return m ? unescapeHtml(m[1]) : null;
+    return m ? unescapeHtml(required(m[1])) : null;
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {

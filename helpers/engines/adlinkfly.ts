@@ -1,35 +1,42 @@
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { DecrypterResult, PluginContext } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
+import * as schema from '../lib/schema.ts';
 import { hasCaptchaChallenge } from './generic_media.ts';
+
+interface FormFields extends Record<string, string> {
+    _csrfToken?: string;
+    ad_form_data?: string;
+}
 
 export interface AdLinkFlyForm {
     action: string;
-    fields: Record<string, string>;
+    fields: FormFields;
     waitSeconds: number;
 }
 
 export function parseAdLinkFlyForm(html: string): AdLinkFlyForm | null {
     for (const fm of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
-        const attrs = fm[1];
-        const body = fm[2];
+        const attrs = required(fm[1]);
+        const body = required(fm[2]);
         const isGoLink = /id=["']go-link["']|action=["'][^"']*\/links\/go["']/i.test(attrs);
         if (!isGoLink) continue;
 
-        const fields: Record<string, string> = {};
+        const fields: FormFields = {};
         for (const inp of body.matchAll(/<input\b([^>]*)>/gi)) {
-            const a = inp[1];
+            const a = required(inp[1]);
             const nameM = /\bname=["']([^"']+)["']/i.exec(a);
             if (!nameM) continue;
             const valM = /\bvalue=["']([^"']*)["']/i.exec(a);
-            fields[nameM[1]] = valM ? unescapeHtml(valM[1]) : '';
+            fields[required(nameM[1])] = valM ? unescapeHtml(required(valM[1])) : '';
         }
         const actionM = /\baction=["']([^"']+)["']/i.exec(attrs);
         const timerM =
             /id=["']timer["'][^>]*>\s*(\d+)\s*</i.exec(html) ?? /"counter_value"\s*:\s*"?(\d+)"?/i.exec(html);
-        const waitSeconds = timerM ? Number.parseInt(timerM[1], 10) : 0;
+        const waitSeconds = timerM ? Number.parseInt(required(timerM[1]), 10) : 0;
         return {
-            action: actionM ? unescapeHtml(actionM[1]) : '/links/go',
+            action: actionM ? unescapeHtml(required(actionM[1])) : '/links/go',
             fields,
             waitSeconds,
         };
@@ -96,7 +103,14 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
 
     const text = await postResp.text();
     try {
-        const json = JSON.parse(text) as { status?: string; url?: string; message?: string };
+        const json = schema.read(
+            schema.parse(text),
+            schema.object({
+                status: schema.optional(schema.text),
+                url: schema.optional(schema.text),
+                message: schema.optional(schema.text),
+            }),
+        );
         if (json.status === 'success' && json.url) {
             return {
                 success: true,

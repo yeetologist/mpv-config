@@ -1,14 +1,16 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const HOST = 'https://www.bitporno.to';
 
 function parseLooseJson(raw: string): unknown {
     try {
-        return JSON.parse(raw);
+        return schema.parse(raw);
     } catch {
-        return JSON.parse(raw.replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/'/g, '"'));
+        return schema.parse(raw.replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/'/g, '"'));
     }
 }
 
@@ -21,13 +23,11 @@ export function pickBitpornoSourcesJson(html: string, preferred = 'Source'): str
     } catch {
         return null;
     }
-    if (!Array.isArray(entries)) return null;
     let best: string | null = null;
     let bestValue = 0;
-    for (const entry of entries as Array<{ label?: unknown; file?: unknown }>) {
-        const label = entry?.label;
-        const file = entry?.file;
-        if (typeof label !== 'string' || typeof file !== 'string' || !label || !file) continue;
+    const source = schema.object({ label: schema.text, file: schema.text });
+    for (const { label, file } of schema.validItems(entries, source)) {
+        if (!label || !file) continue;
         if (label.toLowerCase() === preferred.toLowerCase()) return file;
         const value = label.includes('Source') ? 100000 : Number.parseInt(/(\d+)p?/.exec(label)?.[1] ?? '0', 10);
         if (value > bestValue) {
@@ -101,13 +101,16 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         const target = new URL(form.url);
         const isPost = form.method === 'post';
         if (!isPost) for (const [k, v] of form.params) target.searchParams.set(k, v);
-        const submitted = await fetchWithTimeout(target.toString(), {
-            jar: ctx.jar,
-            method: isPost ? 'POST' : 'GET',
-            body: isPost ? form.params.toString() : undefined,
-            headers: isPost ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {},
-            timeoutMs: 15000,
-        });
+        const submitted = await fetchWithTimeout(
+            target.toString(),
+            compact({
+                jar: ctx.jar,
+                method: isPost ? 'POST' : 'GET',
+                body: isPost ? form.params.toString() : undefined,
+                headers: isPost ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {},
+                timeoutMs: 15000,
+            }),
+        );
         embedUrl = submitted.url || embedUrl;
         html = await submitted.text();
     }
@@ -115,11 +118,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const fileUrl = /file\s*:\s*"((?:https?:\/\/|\/)[^<>"]+)"/.exec(html)?.[1];
     const raw = pickBitpornoSourcesJson(html) ?? pickBitpornoSourceTags(html) ?? fileUrl ?? null;
     if (!raw) return { success: false, error: 'BitpornoCom: no source found (plugin defect)' };
-    return {
+    return compact({
         success: true,
         url: new URL(raw, embedUrl).toString(),
         name: title ? unescapeHtml(title).trim() : undefined,
         referer: embedUrl,
         headers: { Referer: embedUrl },
-    };
+    });
 }

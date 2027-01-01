@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractYounowFid(url: string): string | null {
     return /(\d+)\/?$/.exec(url.trim())?.[1] ?? null;
@@ -13,13 +15,16 @@ export interface YounowApi {
 
 export function parseYounowApi(json: string, fid = ''): YounowApi {
     try {
-        const parsed = JSON.parse(json) as {
-            errorCode?: unknown;
-            videoAvailable?: unknown;
-            hls?: unknown;
-            profileUrlString?: unknown;
-            broadcastTitle?: unknown;
-        };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({
+                errorCode: schema.optional(schema.unknown),
+                videoAvailable: schema.optional(schema.unknown),
+                hls: schema.optional(schema.unknown),
+                profileUrlString: schema.optional(schema.unknown),
+                broadcastTitle: schema.optional(schema.unknown),
+            }),
+        );
         const errorCode = Number(parsed.errorCode ?? 0);
         if (errorCode === 247) return { url: null, privateContent: true };
         if (errorCode > 0 || parsed.videoAvailable !== true) return { url: null, privateContent: false };
@@ -28,7 +33,7 @@ export function parseYounowApi(json: string, fid = ''): YounowApi {
         const profile = typeof parsed.profileUrlString === 'string' ? parsed.profileUrlString : '';
         const title = typeof parsed.broadcastTitle === 'string' ? parsed.broadcastTitle : '';
         const name = profile && title ? `${profile}_${fid} - ${title}.mp4` : undefined;
-        return { url: hls, privateContent: false, name };
+        return compact({ url: hls, privateContent: false, name });
     } catch {
         return { url: null, privateContent: false };
     }
@@ -51,5 +56,5 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (parsed.privateContent) return { success: false, error: 'YounowCom: private broadcast' };
     if (!parsed.url) return { success: false, error: 'YounowCom: broadcast not available' };
 
-    return { success: true, url: parsed.url, name: parsed.name, referer: api, headers: { Referer: api } };
+    return compact({ success: true, url: parsed.url, name: parsed.name, referer: api, headers: { Referer: api } });
 }

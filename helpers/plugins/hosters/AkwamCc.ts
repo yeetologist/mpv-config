@@ -1,7 +1,10 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
@@ -19,12 +22,12 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const btnM = /class=["']btn-loader["'][^>]*>\s*<a[^>]+href=["'](https?:\/\/[^"']+)["']/i.exec(html);
     if (btnM) {
-        return { success: true, url: unescapeHtml(btnM[1]), name: title, referer: pageUrl };
+        return compact({ success: true, url: unescapeHtml(required(btnM[1])), name: title, referer: pageUrl });
     }
 
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
-        return { success: true, url: cands[0].url, name: title, referer: pageUrl };
+        return compact({ success: true, url: required(cands[0]).url, name: title, referer: pageUrl });
     }
 
     try {
@@ -36,9 +39,12 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             timeoutMs: 12000,
         });
         if (ajaxResp.ok) {
-            const json = (await ajaxResp.json()) as { direct_link?: string };
+            const json = schema.read(
+                await schema.response(ajaxResp),
+                schema.object({ direct_link: schema.optional(schema.text) }),
+            );
             if (json.direct_link) {
-                return { success: true, url: json.direct_link, name: title, referer: pageUrl };
+                return compact({ success: true, url: json.direct_link, name: title, referer: pageUrl });
             }
         }
     } catch {}

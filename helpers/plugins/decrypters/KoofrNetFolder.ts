@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
@@ -24,11 +25,20 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         return { success: false, error: `KoofrNetFolder: bundle API HTTP ${bundleResp.status}` };
     }
 
-    const json = (await bundleResp.json()) as {
-        link?: { name?: string; hasPassword?: boolean };
-        files?: Array<{ name?: string; type?: string }>;
-        file?: { name?: string; type?: string };
-    };
+    const json = schema.read(
+        await schema.response(bundleResp),
+        schema.object({
+            link: schema.optional(
+                schema.object({ name: schema.optional(schema.text), hasPassword: schema.optional(schema.boolean) }),
+            ),
+            files: schema.optional(
+                schema.array(schema.object({ name: schema.optional(schema.text), type: schema.optional(schema.text) })),
+            ),
+            file: schema.optional(
+                schema.object({ name: schema.optional(schema.text), type: schema.optional(schema.text) }),
+            ),
+        }),
+    );
     if (json.link?.hasPassword) {
         return { success: false, error: 'KoofrNetFolder: folder is password protected', password_required: true };
     }

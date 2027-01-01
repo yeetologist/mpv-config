@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractPeerTubeFid(url: string): string | null {
     return /\/(?:videos\/(?:watch|embed)|w)\/([\w+-]+)/.exec(url)?.[1] ?? null;
@@ -13,28 +15,23 @@ export function buildPeerTubeApiUrl(url: string, fid: string): string | null {
     }
 }
 
-interface PeerTubeFile {
-    fileDownloadUrl?: unknown;
-}
-
-interface PeerTubePlaylist {
-    playlistUrl?: unknown;
-    files?: PeerTubeFile[];
-}
-
-interface PeerTubeVideo {
-    files?: PeerTubeFile[];
-    streamingPlaylists?: PeerTubePlaylist[];
-    error?: unknown;
-    name?: unknown;
-}
+const files = schema.array(schema.object({ fileDownloadUrl: schema.optional(schema.unknown) }));
+const videoSchema = schema.object({
+    files: schema.optional(files),
+    streamingPlaylists: schema.optional(
+        schema.array(schema.object({ playlistUrl: schema.optional(schema.unknown), files: schema.optional(files) })),
+    ),
+    error: schema.optional(schema.unknown),
+    name: schema.optional(schema.unknown),
+});
+type PeerTubeVideo = schema.Input<typeof videoSchema>;
 
 function httpUrl(value: unknown): string | null {
     return typeof value === 'string' && /^https?:\/\//i.test(value) ? value : null;
 }
 
 export function pickPeerTubeMedia(data: unknown): string | null {
-    const root = data as PeerTubeVideo | null;
+    const root = schema.tryRead(data, videoSchema);
     const direct = httpUrl(root?.files?.[0]?.fileDownloadUrl);
     if (direct) return direct;
 
@@ -70,7 +67,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     let data: PeerTubeVideo;
     try {
-        data = JSON.parse(await resp.text()) as PeerTubeVideo;
+        data = schema.read(await schema.response(resp), videoSchema);
     } catch {
         return { success: false, error: 'JoinPeerTubeOrg: invalid API JSON' };
     }
@@ -83,11 +80,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'JoinPeerTubeOrg: API response has no download URL' };
     }
 
-    return {
+    return compact({
         success: true,
         url,
         name: typeof data.name === 'string' ? data.name : undefined,
         referer: ctx.url,
         headers: { Referer: ctx.url },
-    };
+    });
 }

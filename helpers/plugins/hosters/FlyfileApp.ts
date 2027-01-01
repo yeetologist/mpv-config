@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const API_BASE = 'https://api.flyfile.app/api';
 
@@ -14,19 +16,22 @@ export function parseFlyfilePublic(json: string): {
     disableDownload: boolean;
 } | null {
     try {
-        const parsed = JSON.parse(json) as {
-            token?: unknown;
-            status?: unknown;
-            name?: unknown;
-            videoSettings?: { disableDownload?: unknown };
-        };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({
+                token: schema.optional(schema.unknown),
+                status: schema.optional(schema.unknown),
+                name: schema.optional(schema.unknown),
+                videoSettings: schema.optional(schema.object({ disableDownload: schema.optional(schema.unknown) })),
+            }),
+        );
         if (typeof parsed.token !== 'string' || typeof parsed.status !== 'string') return null;
-        return {
+        return compact({
             token: parsed.token,
             status: parsed.status,
             name: typeof parsed.name === 'string' ? parsed.name : undefined,
             disableDownload: parsed.videoSettings?.disableDownload === true,
-        };
+        });
     } catch {
         return null;
     }
@@ -34,7 +39,10 @@ export function parseFlyfilePublic(json: string): {
 
 export function parseFlyfileAssign(json: string): { url: string; token: string } | null {
     try {
-        const parsed = JSON.parse(json) as { url?: unknown; token?: unknown };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({ url: schema.optional(schema.unknown), token: schema.optional(schema.unknown) }),
+        );
         if (typeof parsed.url !== 'string' || typeof parsed.token !== 'string') return null;
         return { url: parsed.url, token: parsed.token };
     } catch {
@@ -85,11 +93,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const assign = parseFlyfileAssign(await assignResp.text());
     if (!assign) return { success: false, error: 'FlyfileApp: malformed streaming assign response' };
 
-    return {
+    return compact({
         success: true,
         url: buildFlyfileHls(assign),
         name: meta.name,
         referer: ctx.url,
         headers: { Referer: ctx.url },
-    };
+    });
 }

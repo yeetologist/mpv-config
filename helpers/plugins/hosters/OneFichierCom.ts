@@ -1,7 +1,9 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
@@ -45,12 +47,12 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const postHtml = await postResp.text();
     const dlM = /href=["'](https?:\/\/[a-z0-9-]+\.1fichier\.com\/[^"']+)["']/i.exec(postHtml);
     if (dlM) {
-        return {
+        return compact({
             success: true,
-            url: unescapeHtml(dlM[1]),
+            url: unescapeHtml(required(dlM[1])),
             name: title,
             referer: pageUrl,
-        };
+        });
     }
 
     return { success: false, error: 'OneFichierCom: unable to extract free download link (use AllDebrid)' };

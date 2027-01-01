@@ -1,7 +1,9 @@
 import { createDecipheriv, createHash } from 'node:crypto';
 import { extractVideoFromSpecHtml } from '../../engines/jd_video_spec.ts';
+import { compact } from '../../lib/compact.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { getPluginSpec } from '../../lib/spec_loader.ts';
 
 export function decryptDesihoesSrc(src: string, vitem: string): string | null {
@@ -35,14 +37,20 @@ export function findDesihoesEncryptedUrl(html: string): string | null {
         .replace(/,\s*}/g, '}');
     let files: unknown;
     try {
-        files = (JSON.parse(json) as { vid_files?: unknown }).vid_files;
+        files = schema.read(
+            schema.parse(json),
+            schema.object({ vid_files: schema.optional(schema.unknown) }),
+        ).vid_files;
     } catch {
         return null;
     }
     if (!Array.isArray(files)) return null;
     let bestSrc: string | null = null;
     let bestRes = -1;
-    for (const entry of files as Array<{ res?: unknown; src?: unknown }>) {
+    for (const entry of schema.read(
+        files,
+        schema.array(schema.object({ res: schema.optional(schema.unknown), src: schema.optional(schema.unknown) })),
+    )) {
         const res = Number.parseInt(String(entry?.res), 10);
         if (!Number.isNaN(res) && res > bestRes && entry.src !== undefined) {
             bestRes = res;
@@ -64,11 +72,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (encrypted) return { success: true, url: encrypted, referer: pageUrl, headers: { Referer: pageUrl } };
     const extracted = extractVideoFromSpecHtml(html, pageUrl, getPluginSpec('hoster', ctx.entry.id));
     if (!extracted) return { success: false, error: 'DesihoesCom: no playable stream found' };
-    return {
+    return compact({
         success: true,
         url: extracted.url,
         name: extracted.title,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

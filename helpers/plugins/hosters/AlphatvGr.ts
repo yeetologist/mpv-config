@@ -1,22 +1,24 @@
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 const AJAX_BASE = 'https://www.alphatv.gr/ajax/Isobar.AlphaTv.Components.PopUpVideo.PopUpVideo.PlayMedia/?';
 
 export function parseAlphatvMedia(html: string): string | null {
     const direct = /id="currentvideourl"[^>]*data-url="(https?:\/\/[^"]+)"/i.exec(html);
-    if (direct) return direct[1];
+    if (direct?.[1]) return direct[1];
 
     const jsonAttr = /id="currentvideourl"[^>]*data-plugin-k?player="([^"]+)"/i.exec(html);
     if (jsonAttr) {
-        const decoded = unescapeHtml(jsonAttr[1]);
+        const decoded = unescapeHtml(required(jsonAttr[1]));
         try {
-            const parsed = JSON.parse(decoded) as { url?: unknown };
+            const parsed = schema.read(schema.parse(decoded), schema.object({ url: schema.optional(schema.unknown) }));
             if (typeof parsed.url === 'string' && /^https?:\/\//i.test(parsed.url)) return parsed.url;
         } catch {}
         const urlMatch = /"url"\s*:\s*"([^"]+)"/.exec(decoded);
-        if (urlMatch) return urlMatch[1].replace(/\\\//g, '/');
+        if (urlMatch) return required(urlMatch[1]).replace(/\\\//g, '/');
     }
     return null;
 }

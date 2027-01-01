@@ -1,12 +1,13 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
 export function extractSextvxFid(url: string): string | null {
     const embed = /\/embed\/(\d+)/i.exec(url);
-    if (embed) return embed[1];
+    if (embed?.[1]) return embed[1];
     const normal = /\/video\/(\d+)\//i.exec(url);
-    return normal ? normal[1] : null;
+    return normal?.[1] ?? null;
 }
 
 export function isSextvxEmbedUrl(url: string): boolean {
@@ -59,11 +60,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'SextvxCom: invalid final media URL' };
     }
 
-    return {
+    return compact({
         success: true,
         url,
         name: /<h1>([^<>]*?)<\/h1>/.exec(html)?.[1]?.trim(),
         referer: finalPage,
         headers: { Referer: finalPage },
-    };
+    });
 }

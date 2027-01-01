@@ -1,7 +1,9 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function extractXfsLinks(html: string, pageUrl: string): CrawlItem[] {
     const items: CrawlItem[] = [];
@@ -9,10 +11,10 @@ export function extractXfsLinks(html: string, pageUrl: string): CrawlItem[] {
     for (const m of html.matchAll(
         /<a[^>]+href=["'](https?:\/\/[^"']+\/[a-z0-9]{12}(?:\/[^"']*)?)["'][^>]*>([^<]*)<\/a>/gi,
     )) {
-        const u = unescapeHtml(m[1]).trim();
+        const u = unescapeHtml(required(m[1])).trim();
         if (u === pageUrl || seen.has(u)) continue;
         seen.add(u);
-        items.push({ url: u, name: unescapeHtml(m[2]).trim() || undefined, referer: pageUrl });
+        items.push(compact({ url: u, name: unescapeHtml(required(m[2])).trim() || undefined, referer: pageUrl }));
     }
     return items;
 }
@@ -39,14 +41,14 @@ export function parseXfsPagination(html: string): XfsPagination | null {
     let fld_id = /fld_id:\s*'(\w+)'/.exec(blob)?.[1];
     if (op === 'user_public' && fld_id == null) fld_id = '';
     if (!op || (!usr_login && !usr_id) || fld_id == null) return null;
-    return {
+    return compact({
         op,
         usr_login,
         usr_id,
         fld_id,
         token,
         total: totalStr ? Number(totalStr) : undefined,
-    };
+    });
 }
 
 export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {

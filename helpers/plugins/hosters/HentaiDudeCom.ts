@@ -1,6 +1,8 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const OFFLINE_TEXT = '404 - Sorry, nothing found. But feel free to jerk off to one of these videos:';
 const NONCE_RE =
@@ -9,7 +11,7 @@ const CDN_RE = /^https?:\/\/cdn[0-9]+\.hentaidude\.com\/index/;
 
 export function extractHentaiDudeNonce(html: string): { id: string; nonce: string } | undefined {
     const m = NONCE_RE.exec(html);
-    return m ? { id: m[1], nonce: m[2] } : undefined;
+    return m ? { id: required(m[1]), nonce: required(m[2]) } : undefined;
 }
 
 export function pickHentaiDudeCdnUrl(response: string): string | undefined {
@@ -54,5 +56,5 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `HentaiDudeCom: source not downloadable (HTTP ${head.status})` };
     }
     const title = extractPageTitle(html)?.replace(/\s*[|-]\s*Hentaidude\.com\s*$/i, '');
-    return { success: true, url: cdn, name: title, referer: pageUrl, headers: { Referer: pageUrl } };
+    return compact({ success: true, url: cdn, name: title, referer: pageUrl, headers: { Referer: pageUrl } });
 }

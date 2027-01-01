@@ -1,7 +1,25 @@
 import type { ResolverResult } from './deadline.ts';
 import type { CookieJar } from './http.ts';
 
-export type ResolverHeaders = Record<string, string>;
+export interface ResolverHeaders extends Record<string, string> {
+    Authorization?: string;
+    Cookie?: string;
+    Range?: string;
+    Referer?: string;
+    referer?: string;
+}
+export interface PluginFlags {
+    isVideohosterEmbed?: boolean;
+    isVideohoster_enforce_video_filename?: boolean;
+    isVideohosterMultiQuality?: boolean;
+    isVideohosterEmbedHTML?: boolean;
+    supports_availablecheck_alt?: boolean;
+    useAPI?: boolean;
+    hasCaptcha?: boolean;
+    isEmbed?: boolean;
+    supports_availablecheck_filename_abuse?: boolean;
+    waitSeconds?: number;
+}
 
 export type EngineType =
     | 'xfs'
@@ -46,7 +64,7 @@ export interface PluginCatalogEntry {
     deadDomains: string[];
     mainDomain?: string;
     urlPattern?: string;
-    flags?: Record<string, boolean | string | number | string[]>;
+    flags?: PluginFlags;
 }
 
 export interface PluginCatalog {

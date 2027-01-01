@@ -1,5 +1,14 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
+
+const videosSchema = schema.object({
+    total: schema.optional(schema.number),
+    data: schema.optional(
+        schema.array(schema.object({ url: schema.optional(schema.text), embedPath: schema.optional(schema.text) })),
+    ),
+});
 
 const CHANNEL_PATH_RE = /\/(?:c|a)\/([^/]+)\/videos/i;
 const MAX_PAGES = 40;
@@ -40,7 +49,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     if (!channelM) {
         return { success: false, error: 'PeerTubeCrawler: unsupported channel URL' };
     }
-    const channelName = decodeURIComponent(channelM[1]);
+    const channelName = decodeURIComponent(required(channelM[1]));
     const channelNameEncoded = encodeURIComponent(channelName);
     const origin = pageUrl.origin;
     const headers: Record<string, string> = {
@@ -67,7 +76,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     }
     let total = 0;
     try {
-        total = Number(((await totalResp.json()) as PeerTubeVideosPayload).total ?? 0);
+        total = Number(schema.read(await schema.response(totalResp), videosSchema).total ?? 0);
     } catch {
         return { success: false, error: 'PeerTubeCrawler: invalid JSON response' };
     }
@@ -86,7 +95,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         }
         let payload: PeerTubeVideosPayload;
         try {
-            payload = (await resp.json()) as PeerTubeVideosPayload;
+            payload = schema.read(await schema.response(resp), videosSchema);
         } catch {
             return { success: false, error: 'PeerTubeCrawler: invalid JSON response' };
         }

@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -52,10 +53,10 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const url = xxxBunkerPlayerSource(await player.text());
     if (!url) return { success: false, error: 'XxxBunkerCom: no playable stream found' };
     const title = /property="og:title" content="([^<>"]*?)"/i.exec(page.html)?.[1];
-    return {
+    return compact({
         success: true,
         url,
         name: title ? unescapeHtml(title).trim() : undefined,
         headers: { 'User-Agent': USER_AGENT, Cookie: COOKIES },
-    };
+    });
 }

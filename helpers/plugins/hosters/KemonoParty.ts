@@ -1,5 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 const VIDEO_EXT_RE = /\.(?:mp4|m4v|mkv|webm|mov|avi|flv|wmv|mp3|flac|m4a|wav|ogg|opus)(?:[?#]|$)/i;
 
@@ -10,7 +13,7 @@ export function parseKemonoPostUrl(
         const u = new URL(rawUrl);
         const m = /^\/([^/]+)\/user\/([^/]+)\/post\/([a-z0-9]+)/i.exec(u.pathname);
         if (!m) return null;
-        return { origin: u.origin, service: m[1], userId: m[2], postId: m[3] };
+        return { origin: u.origin, service: required(m[1]), userId: required(m[2]), postId: required(m[3]) };
     } catch {
         return null;
     }
@@ -48,21 +51,36 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `KemonoParty: API HTTP ${resp.status}` };
     }
 
-    const json = (await resp.json()) as {
-        post?: {
-            title?: string;
-            file?: { name?: string; path?: string };
-            attachments?: Array<{ name?: string; path?: string }>;
-        };
-        title?: string;
-        file?: { name?: string; path?: string };
-        attachments?: Array<{ name?: string; path?: string }>;
-    };
+    const json = schema.read(
+        await schema.response(resp),
+        schema.object({
+            post: schema.optional(
+                schema.object({
+                    title: schema.optional(schema.text),
+                    file: schema.optional(
+                        schema.object({ name: schema.optional(schema.text), path: schema.optional(schema.text) }),
+                    ),
+                    attachments: schema.optional(
+                        schema.array(
+                            schema.object({ name: schema.optional(schema.text), path: schema.optional(schema.text) }),
+                        ),
+                    ),
+                }),
+            ),
+            title: schema.optional(schema.text),
+            file: schema.optional(
+                schema.object({ name: schema.optional(schema.text), path: schema.optional(schema.text) }),
+            ),
+            attachments: schema.optional(
+                schema.array(schema.object({ name: schema.optional(schema.text), path: schema.optional(schema.text) })),
+            ),
+        }),
+    );
     const post = json.post ?? json;
     const candidates: Array<{ name?: string; path: string }> = [];
-    if (post.file?.path) candidates.push({ name: post.file.name, path: post.file.path });
+    if (post.file?.path) candidates.push(compact({ name: post.file.name, path: post.file.path }));
     for (const att of post.attachments ?? []) {
-        if (att.path) candidates.push({ name: att.name, path: att.path });
+        if (att.path) candidates.push(compact({ name: att.name, path: att.path }));
     }
 
     const media = candidates.find((c) => VIDEO_EXT_RE.test(c.path) || VIDEO_EXT_RE.test(c.name || '')) ?? candidates[0];

@@ -1,29 +1,40 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
+
+const trailerSchema = schema.object({
+    trailer: schema.optional(schema.unknown),
+    sources: schema.optional(schema.unknown),
+    title: schema.optional(schema.unknown),
+});
 
 export function pickKinkTrailer(html: string): { url: string; title?: string } | undefined {
     const raw = /data-setup="([^"]+)/.exec(html)?.[1];
     if (!raw) return undefined;
     let json: unknown;
     try {
-        json = JSON.parse(unescapeHtml(raw));
+        json = schema.parse(unescapeHtml(raw));
     } catch {
         return undefined;
     }
-    const data = typeof json === 'object' && json !== null ? (json as Record<string, unknown>) : {};
+    const data = typeof json === 'object' && json !== null ? schema.read(json, trailerSchema) : {};
     const trailer =
-        typeof data.trailer === 'object' && data.trailer !== null ? (data.trailer as Record<string, unknown>) : {};
+        typeof data.trailer === 'object' && data.trailer !== null ? schema.read(data.trailer, trailerSchema) : {};
     const list: unknown[] = Array.isArray(trailer.sources) ? trailer.sources : [];
     let best: { url: string; height: number } | undefined;
     for (const s of list) {
         if (typeof s !== 'object' || s === null) continue;
-        const src = s as { resolution?: unknown; url?: unknown };
+        const src = schema.read(
+            s,
+            schema.object({ resolution: schema.optional(schema.unknown), url: schema.optional(schema.unknown) }),
+        );
         if (typeof src.url !== 'string' || typeof src.resolution !== 'number') continue;
         if (!best || src.resolution > best.height) best = { url: src.url, height: src.resolution };
     }
     if (!best) return undefined;
-    return { url: best.url, title: typeof data.title === 'string' ? data.title : undefined };
+    return compact({ url: best.url, title: typeof data.title === 'string' ? data.title : undefined });
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -43,5 +54,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             auth_required: true,
         };
     }
-    return { success: true, url: trailer.url, name: trailer.title, referer: pageUrl, headers: { Referer: pageUrl } };
+    return compact({
+        success: true,
+        url: trailer.url,
+        name: trailer.title,
+        referer: pageUrl,
+        headers: { Referer: pageUrl },
+    });
 }

@@ -1,7 +1,9 @@
+import { compact } from '../lib/compact.ts';
 import { getPluginAuth } from '../lib/cookies.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
-import type { HosterResult, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
+import type { HosterResult, PluginContext, PluginSpec, ResolverHeaders } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { extractSpecJsonUrls, getPluginSpec, matchesOfflineSpec, runSpecRegexes } from '../lib/spec_loader.ts';
 import { extractMediaCandidates, extractPageTitle, hasCaptchaChallenge, looksOffline } from './generic_media.ts';
 
@@ -13,12 +15,12 @@ export interface ParsedGenericForm {
 
 export function findMatchingForm(html: string, formMatch?: string): ParsedGenericForm | null {
     for (const fm of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
-        const attrs = fm[1];
-        const body = fm[2];
+        const attrs = required(fm[1]);
+        const body = required(fm[2]);
         const actionM = /\baction=["']([^"']*)["']/i.exec(attrs);
         const methodM = /\bmethod=["']([^"']*)["']/i.exec(attrs);
-        const action = actionM ? unescapeHtml(actionM[1]) : '';
-        const method = (methodM ? methodM[1] : 'POST').toUpperCase();
+        const action = actionM ? unescapeHtml(required(actionM[1])) : '';
+        const method = (methodM?.[1] ?? 'POST').toUpperCase();
 
         const matches = formMatch
             ? attrs.toLowerCase().includes(formMatch.toLowerCase()) ||
@@ -28,11 +30,11 @@ export function findMatchingForm(html: string, formMatch?: string): ParsedGeneri
 
         const fields: Record<string, string> = {};
         for (const inp of body.matchAll(/<input\b([^>]*)>/gi)) {
-            const a = inp[1];
+            const a = required(inp[1]);
             const nameM = /\bname=["']([^"']+)["']/i.exec(a);
             if (!nameM) continue;
             const valM = /\bvalue=["']([^"']*)["']/i.exec(a);
-            fields[nameM[1]] = valM ? unescapeHtml(valM[1]) : '';
+            fields[required(nameM[1])] = valM ? unescapeHtml(required(valM[1])) : '';
         }
         return { action, method, fields };
     }
@@ -53,14 +55,14 @@ export function extractDirectFileUrlFromHtml(html: string, pageUrl: string, spec
         const m = re.exec(html);
         if (m) {
             try {
-                const abs = new URL(unescapeHtml(m[1]), pageUrl).toString();
+                const abs = new URL(unescapeHtml(required(m[1])), pageUrl).toString();
                 if (abs !== pageUrl) return abs;
             } catch {}
         }
     }
 
     const media = extractMediaCandidates(html, pageUrl);
-    return media.length > 0 ? media[0].url : null;
+    return media.length > 0 ? required(media[0]).url : null;
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -74,7 +76,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         };
     }
 
-    const headers: Record<string, string> = {
+    const headers: ResolverHeaders = {
         'User-Agent': DEFAULT_USER_AGENT,
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     };
@@ -117,9 +119,9 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const direct = extractDirectFileUrlFromHtml(html, pageUrl, spec);
     if (direct) {
-        const outHeaders: Record<string, string> = { Referer: pageUrl };
+        const outHeaders: ResolverHeaders = { Referer: pageUrl };
         if (ctx.jar.size > 0) outHeaders.Cookie = ctx.jar.toHeader();
-        return { success: true, url: direct, name: title, referer: pageUrl, headers: outHeaders };
+        return compact({ success: true, url: direct, name: title, referer: pageUrl, headers: outHeaders });
     }
 
     const form = findMatchingForm(html, spec.formMatch);
@@ -128,39 +130,42 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             return { success: false, error: `${ctx.entry.id}: captcha required`, captcha_required: true };
         }
         const waitM = /(?:var\s+(?:count|seconds|wait)\s*=\s*|wait\s+)(\d+)\s*(?:;|sec)/i.exec(html);
-        const waitSec = waitM ? Number.parseInt(waitM[1], 10) : 0;
+        const waitSec = waitM ? Number.parseInt(required(waitM[1]), 10) : 0;
         if (waitSec > 15) {
             return { success: false, error: `${ctx.entry.id}: host enforces ${waitSec}s wait (>15s cap)` };
         }
         if (waitSec > 0) await Bun.sleep(waitSec * 1000);
 
         const postUrl = form.action ? new URL(form.action, pageUrl).toString() : pageUrl;
-        const postResp = await fetchWithTimeout(postUrl, {
-            method: form.method === 'GET' ? 'GET' : 'POST',
-            jar: ctx.jar,
-            redirect: 'manual',
-            headers: {
-                ...headers,
-                'Content-Type': 'application/x-www-form-urlencoded',
-                Referer: pageUrl,
-            },
-            body: form.method === 'GET' ? undefined : new URLSearchParams(form.fields).toString(),
-            timeoutMs: 15000,
-        });
+        const postResp = await fetchWithTimeout(
+            postUrl,
+            compact({
+                method: form.method === 'GET' ? 'GET' : 'POST',
+                jar: ctx.jar,
+                redirect: 'manual' as const,
+                headers: {
+                    ...headers,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    Referer: pageUrl,
+                },
+                body: form.method === 'GET' ? undefined : new URLSearchParams(form.fields).toString(),
+                timeoutMs: 15000,
+            }),
+        );
         const loc = postResp.headers.get('location');
         if (loc && postResp.status >= 300 && postResp.status < 400) {
-            return {
+            return compact({
                 success: true,
                 url: new URL(loc, postUrl).toString(),
                 name: title,
                 referer: pageUrl,
-            };
+            });
         }
         if (postResp.ok) {
             const postHtml = await postResp.text();
             const after = extractDirectFileUrlFromHtml(postHtml, postResp.url || postUrl, spec);
             if (after) {
-                return { success: true, url: after, name: title, referer: pageUrl };
+                return compact({ success: true, url: after, name: title, referer: pageUrl });
             }
         }
     }

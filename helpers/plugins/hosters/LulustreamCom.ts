@@ -1,11 +1,11 @@
-import type { ResolverResult } from '../../lib/deadline.ts';
+import { type ResolverResult, runWithDeadline } from '../../lib/deadline.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const MAIN_DOMAIN = 'lulustream.com';
 
-// >>> JD-SYNC: lulustream (generated from hoster/LulustreamCom.java; run helpers/jd_sync.ts --apply)
 export const SUPPORTED_DOMAINS = new Set([
     'cdn1.site',
     'lulu.st',
@@ -19,7 +19,6 @@ export const SUPPORTED_DOMAINS = new Set([
     'tnmr.org',
 ]);
 export const DEAD_DOMAINS = new Set(['luluvdo.com', 'tnmr.org']);
-// <<< JD-SYNC: lulustream
 
 const ID_PATTERNS = [/\/(?:d|e)\/([A-Za-z0-9]+)/, /\/embed[-/]([a-z0-9]{12})/, /\/([a-z0-9]{12})(?:\/[^/]*)?\/?$/];
 
@@ -48,8 +47,8 @@ async function fetchLulu(
     const headers: Record<string, string> = {
         'User-Agent': DEFAULT_USER_AGENT,
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        ...(referer ? { Referer: referer } : {}),
     };
-    if (referer) headers.Referer = referer;
     const resp = await fetchWithTimeout(url, { headers, timeoutMs });
     if (!resp.ok) throw new HttpStatusError(resp.status, resp.statusText);
     return { status: resp.status, body: await resp.text(), finalUrl: resp.url || url };
@@ -79,9 +78,9 @@ export function unpack(body: string): string[] {
         const slice = body.slice(payloadStart + 2, payloadEnd);
         const match = /^([\s\S]*)',(\d+),(\d+),'([\s\S]*)$/.exec(slice);
         if (!match) continue;
-        const packed = match[1];
-        const base = Number.parseInt(match[2], 10);
-        const words = match[4].split('|');
+        const packed = required(match[1]);
+        const base = Number.parseInt(required(match[2]), 10);
+        const words = required(match[4]).split('|');
 
         out.push(
             packed.replace(/\b[0-9a-z]+\b/g, (raw) => {
@@ -102,7 +101,7 @@ function extractName(body: string, fileId: string): string {
     ]) {
         const m = pat.exec(body);
         if (m) {
-            let name = unescapeHtml(m[1]).trim();
+            let name = unescapeHtml(required(m[1])).trim();
             name = name.replace(/\s*-\s*LuluStream(?:\.(?:mp4|m3u8))?\s*$/i, '');
             name = name.replace(/\.(?:mp4|m3u8)$/i, '');
             if (name && name.toLowerCase() !== 'lulustream') return name;
@@ -114,14 +113,14 @@ function extractName(body: string, fileId: string): string {
 function parseUrl(url: string): { host: string; fileId: string } {
     const m = /^https?:\/\/([^/]+)(\/.*)?$/i.exec(url);
     if (!m) throw new Error(`Unsupported URL for LuluStream resolver: ${url}`);
-    const host = m[1]
+    const host = required(m[1])
         .toLowerCase()
-        .split(':')[0]
+        .replace(/:.*/, '')
         .replace(/^www\./, '');
     const path = m[2] || '/';
     for (const pat of ID_PATTERNS) {
         const found = pat.exec(path);
-        if (found) return { host, fileId: found[1] };
+        if (found) return { host, fileId: required(found[1]) };
     }
     throw new Error(`No file id in ${url} (expected /d/<id>, /e/<id>, /embed-<id> or /<12 chars>)`);
 }
@@ -130,7 +129,7 @@ function extractStreamUrl(body: string): { url: string | null; kind: 'mp4' | 'hl
     const candidates: string[] = [];
     for (const pat of STREAM_PATTERNS) {
         for (const m of body.matchAll(pat)) {
-            let cand = m[1];
+            let cand = required(m[1]);
             if (cand.startsWith('//')) cand = `https:${cand}`;
             if (cand.startsWith('http')) candidates.push(cand);
         }
@@ -228,10 +227,10 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
 
 export const deadlineSec = 30;
 export function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveUrl(ctx.url.trim()) as Promise<HosterResult>;
+    return resolveUrl(ctx.url.trim());
 }
 
 if (import.meta.main) {
     const target = process.argv[2] || 'https://lulustream.com/wx293snjzo8f';
-    console.log(JSON.stringify(await resolveUrl(target)));
+    console.log(JSON.stringify(await runWithDeadline(() => resolveUrl(target), deadlineSec, 'LulustreamCom')));
 }

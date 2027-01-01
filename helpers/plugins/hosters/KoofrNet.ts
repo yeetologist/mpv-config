@@ -1,5 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
@@ -23,14 +26,19 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `KoofrNet: bundle API HTTP ${bundleResp.status}` };
     }
 
-    const json = (await bundleResp.json()) as {
-        link?: { name?: string; hasPassword?: boolean };
-        file?: { name?: string };
-    };
+    const json = schema.read(
+        await schema.response(bundleResp),
+        schema.object({
+            link: schema.optional(
+                schema.object({ name: schema.optional(schema.text), hasPassword: schema.optional(schema.boolean) }),
+            ),
+            file: schema.optional(schema.object({ name: schema.optional(schema.text) })),
+        }),
+    );
     if (json.link?.hasPassword) {
         return { success: false, error: 'KoofrNet: link is password protected', password_required: true };
     }
-    const name = json.file?.name || json.link?.name || idM[1];
+    const name = json.file?.name || json.link?.name || required(idM[1]);
     const dlUrl = `${origin}/content/links/${idM[1]}/files/get/${encodeURIComponent(name)}?path=%2F`;
-    return { success: true, url: dlUrl, name, referer: finalUrl };
+    return compact({ success: true, url: dlUrl, name, referer: finalUrl });
 }

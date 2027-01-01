@@ -259,7 +259,7 @@ describe('VinovoTo port', () => {
             token: '0123456789abcdef0123456789abcdef',
             cdn: 'https://cdn.vinovo.to/',
         });
-        expect(extractVinovoConfig('<html></html>')).toEqual({ token: undefined, cdn: undefined });
+        expect(extractVinovoConfig('<html></html>')).toEqual({});
     });
 
     test('builds the stream endpoint JD plays', () => {

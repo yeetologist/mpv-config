@@ -1,6 +1,8 @@
+import { compact } from '../lib/compact.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { extractSpecJsonUrls, getPluginSpec, matchesOfflineSpec, runSpecRegexes } from '../lib/spec_loader.ts';
 import { extractEmbedIframes, extractMediaCandidates, extractPageTitle, hasCaptchaChallenge } from './generic_media.ts';
 import { findMatchingForm } from './jd_file_spec.ts';
@@ -25,15 +27,15 @@ export function extractRedirectTargetsFromHtml(
     };
 
     const metaM = /<meta[^>]+http-equiv=["']refresh["'][^>]*content=["']\d+\s*;\s*url=([^"']+)["']/i.exec(html);
-    if (metaM) add(metaM[1]);
+    if (metaM) add(required(metaM[1]));
 
     const jsM = /(?:window\.)?location(?:\.href)?\s*=\s*["'](https?:\/\/[^"']+)["']/i.exec(html);
-    if (jsM) add(jsM[1]);
+    if (jsM) add(required(jsM[1]));
 
     const atobM = /atob\(\s*["'](aHR0[^"']+)["']\s*\)/.exec(html);
     if (atobM) {
         try {
-            const dec = Buffer.from(atobM[1], 'base64').toString('utf8');
+            const dec = Buffer.from(required(atobM[1]), 'base64').toString('utf8');
             if (/^https?:\/\//i.test(dec)) add(dec);
         } catch {}
     }
@@ -99,7 +101,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const title = extractPageTitle(html);
     const items = extractRedirectTargetsFromHtml(html, pageUrl, ctx.host, spec);
     if (items.length > 0) {
-        return { success: true, title, items };
+        return compact({ success: true, title, items });
     }
 
     const form = findMatchingForm(html, spec.formMatch);
@@ -108,18 +110,21 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
             return { success: false, error: `${ctx.entry.id}: captcha required`, captcha_required: true };
         }
         const postUrl = form.action ? new URL(form.action, pageUrl).toString() : pageUrl;
-        const postResp = await fetchWithTimeout(postUrl, {
-            method: form.method === 'GET' ? 'GET' : 'POST',
-            jar: ctx.jar,
-            redirect: 'manual',
-            headers: {
-                ...headers,
-                'Content-Type': 'application/x-www-form-urlencoded',
-                Referer: pageUrl,
-            },
-            body: form.method === 'GET' ? undefined : new URLSearchParams(form.fields).toString(),
-            timeoutMs: 15000,
-        });
+        const postResp = await fetchWithTimeout(
+            postUrl,
+            compact({
+                method: form.method === 'GET' ? 'GET' : 'POST',
+                jar: ctx.jar,
+                redirect: 'manual' as const,
+                headers: {
+                    ...headers,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    Referer: pageUrl,
+                },
+                body: form.method === 'GET' ? undefined : new URLSearchParams(form.fields).toString(),
+                timeoutMs: 15000,
+            }),
+        );
         const postLoc = postResp.headers.get('location');
         if (postLoc && postResp.status >= 300 && postResp.status < 400) {
             return { success: true, items: [{ url: new URL(postLoc, postUrl).toString(), referer: pageUrl }] };
@@ -128,7 +133,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
             const postHtml = await postResp.text();
             const postItems = extractRedirectTargetsFromHtml(postHtml, postResp.url || postUrl, ctx.host, spec);
             if (postItems.length > 0) {
-                return { success: true, title, items: postItems };
+                return compact({ success: true, title, items: postItems });
             }
         }
     }

@@ -1,6 +1,9 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const slugM = /\/videos\/hentai\/([^/?#]+)/i.exec(ctx.url);
@@ -12,7 +15,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (slugM) {
         try {
             const apiResp = await fetchWithTimeout(
-                `https://hanime.tv/api/v8/video?id=${encodeURIComponent(slugM[1])}`,
+                `https://hanime.tv/api/v8/video?id=${encodeURIComponent(required(slugM[1]))}`,
                 {
                     jar: ctx.jar,
                     headers: { ...headers, Accept: 'application/json' },
@@ -20,14 +23,31 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 },
             );
             if (apiResp.ok) {
-                const json = (await apiResp.json()) as {
-                    hentai_video?: { name?: string };
-                    videos_manifest?: {
-                        servers?: Array<{
-                            streams?: Array<{ url?: string; height?: string; is_guest_allowed?: boolean }>;
-                        }>;
-                    };
-                };
+                const json = schema.read(
+                    await schema.response(apiResp),
+                    schema.object({
+                        hentai_video: schema.optional(schema.object({ name: schema.optional(schema.text) })),
+                        videos_manifest: schema.optional(
+                            schema.object({
+                                servers: schema.optional(
+                                    schema.array(
+                                        schema.object({
+                                            streams: schema.optional(
+                                                schema.array(
+                                                    schema.object({
+                                                        url: schema.optional(schema.text),
+                                                        height: schema.optional(schema.text),
+                                                        is_guest_allowed: schema.optional(schema.boolean),
+                                                    }),
+                                                ),
+                                            ),
+                                        }),
+                                    ),
+                                ),
+                            }),
+                        ),
+                    }),
+                );
                 const streams: Array<{ url: string; height: number }> = [];
                 for (const srv of json.videos_manifest?.servers ?? []) {
                     for (const st of srv.streams ?? []) {
@@ -38,13 +58,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 }
                 if (streams.length > 0) {
                     streams.sort((a, b) => b.height - a.height);
-                    return {
+                    return compact({
                         success: true,
-                        url: streams[0].url,
+                        url: required(streams[0]).url,
                         name: json.hentai_video?.name || slugM[1],
                         referer: 'https://hanime.tv/',
                         headers: { Referer: 'https://hanime.tv/' },
-                    };
+                    });
                 }
             }
         } catch {}
@@ -57,7 +77,12 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const html = await resp.text();
     const cands = extractMediaCandidates(html, resp.url || ctx.url);
     if (cands.length > 0) {
-        return { success: true, url: cands[0].url, name: extractPageTitle(html), referer: 'https://hanime.tv/' };
+        return compact({
+            success: true,
+            url: required(cands[0]).url,
+            name: extractPageTitle(html),
+            referer: 'https://hanime.tv/',
+        });
     }
     return { success: false, error: 'HanimeTv: no playable streams found' };
 }

@@ -1,14 +1,17 @@
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function parseBadoinkIds(url: string): { videoId: string; slug: string } | undefined {
     const m = /\/(?:members\/)?[\w-]+\/([a-z0-9_-]+)-(\d+)\/?/i.exec(new URL(url).pathname);
-    return m ? { slug: m[1], videoId: m[2] } : undefined;
+    return m ? { slug: required(m[1]), videoId: required(m[2]) } : undefined;
 }
 
 export function extractBadoinkTrailerUrl(html: string): string | undefined {
-    const urls = [...html.matchAll(/<source[^<]*src="(https?:\/\/[^"]+)"[^<]*type="video\/mp4"/gi)].map((m) => m[1]);
+    const urls = [...html.matchAll(/<source[^<]*src="(https?:\/\/[^"]+)"[^<]*type="video\/mp4"/gi)].map((m) =>
+        required(m[1]),
+    );
     return urls.length > 0 ? urls[urls.length - 1] : undefined;
 }
 

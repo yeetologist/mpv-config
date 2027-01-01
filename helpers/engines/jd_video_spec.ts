@@ -1,7 +1,9 @@
+import { compact } from '../lib/compact.ts';
 import { getPluginAuth } from '../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import { sniffMediaUrl } from '../lib/playwright.ts';
-import type { HosterResult, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
+import type { HosterResult, PluginContext, PluginSpec, ResolverHeaders } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { extractSpecJsonUrls, getPluginSpec, matchesOfflineSpec, runSpecRegexes } from '../lib/spec_loader.ts';
 import { unpackAllPackers } from '../lib/unpack.ts';
 import {
@@ -24,26 +26,26 @@ export function extractVideoFromSpecHtml(
 
     const specUrls = runSpecRegexes(corpus, spec.regexes, pageUrl);
     const directSpec = specUrls.find((u) => PLAYABLE_MEDIA_RE.test(u));
-    if (directSpec) return { url: directSpec, title };
+    if (directSpec) return compact({ url: directSpec, title });
 
     const jsonUrls = extractSpecJsonUrls(corpus, spec.jsonKeys, pageUrl);
     const directJson = jsonUrls.find((u) => PLAYABLE_MEDIA_RE.test(u));
-    if (directJson) return { url: directJson, title };
+    if (directJson) return compact({ url: directJson, title });
 
     const generic = extractMediaCandidates(html, pageUrl);
-    if (generic.length > 0) return { url: generic[0].url, title };
+    if (generic.length > 0) return compact({ url: required(generic[0]).url, title });
 
     if (spec.isAudio) {
         const audioM = /<(?:audio|source)[^>]+src=["']([^"']+\.(?:mp3|flac|m4a|ogg|opus|wav)[^"']*)["']/i.exec(corpus);
         if (audioM) {
             try {
-                return { url: new URL(audioM[1], pageUrl).toString(), title };
+                return compact({ url: new URL(required(audioM[1]), pageUrl).toString(), title });
             } catch {}
         }
     }
 
     const fallback = [...specUrls, ...jsonUrls].find((u) => u !== pageUrl);
-    if (fallback) return { url: fallback, title };
+    if (fallback) return compact({ url: fallback, title });
 
     return null;
 }
@@ -59,7 +61,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         };
     }
 
-    const headers: Record<string, string> = {
+    const headers: ResolverHeaders = {
         'User-Agent': DEFAULT_USER_AGENT,
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     };
@@ -81,15 +83,15 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const extracted = extractVideoFromSpecHtml(html, pageUrl, spec);
     if (extracted) {
-        const outHeaders: Record<string, string> = { Referer: pageUrl };
+        const outHeaders: ResolverHeaders = { Referer: pageUrl };
         if (ctx.jar.size > 0) outHeaders.Cookie = ctx.jar.toHeader();
-        return {
+        return compact({
             success: true,
             url: extracted.url,
             name: extracted.title,
             referer: pageUrl,
             headers: outHeaders,
-        };
+        });
     }
 
     for (const iframeUrl of extractEmbedIframes(html, pageUrl).slice(0, 2)) {
@@ -103,13 +105,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             const iHtml = await iResp.text();
             const iRes = extractVideoFromSpecHtml(iHtml, iResp.url || iframeUrl, spec);
             if (iRes) {
-                return {
+                return compact({
                     success: true,
                     url: iRes.url,
                     name: extractPageTitle(html) || iRes.title,
                     referer: iResp.url || iframeUrl,
                     headers: { Referer: iResp.url || iframeUrl },
-                };
+                });
             }
         } catch {}
     }
@@ -123,13 +125,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const sniffed = await sniffMediaUrl(pageUrl, { timeoutMs: 12000, referer: ctx.url });
     if (sniffed.url) {
-        return {
+        return compact({
             success: true,
             url: sniffed.url,
             name: extractPageTitle(html) || sniffed.title,
             referer: sniffed.headers?.Referer || pageUrl,
             headers: sniffed.headers,
-        };
+        });
     }
 
     return { success: false, error: `${ctx.entry.id}: no playable stream found` };

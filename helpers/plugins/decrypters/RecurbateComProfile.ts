@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const VIDEO_RE = /(\/video\/\d+\/play)/g;
 const MAX_PAGES = 50;
@@ -27,7 +28,7 @@ export function findRecurbateNextPage(html: string, usernameSlug: string, page: 
 export function parseRecurbateProfilePage(html: string, pageUrl: string, seen: Set<string>): CrawlItem[] {
     const items: CrawlItem[] = [];
     for (const m of html.matchAll(VIDEO_RE)) {
-        const path = m[1];
+        const path = required(m[1]);
         if (seen.has(path)) continue;
         seen.add(path);
         try {

@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -42,11 +43,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (!mediaUrl) return { success: false, error: 'FypttTo: no playable source found' };
 
     const slug = /\/\d+\/([a-z0-9-]+)\/?/i.exec(new URL(pageUrl).pathname)?.[1];
-    return {
+    return compact({
         success: true,
         url: mediaUrl,
         name: slug ? `${slug.replace(/-/g, ' ').trim()}.mp4` : undefined,
         referer: embedPage,
         headers: { Referer: embedPage },
-    };
+    });
 }

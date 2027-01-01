@@ -1,14 +1,16 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function parseOneFichierFolderHtml(html: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     const seen = new Set<string>();
     for (const m of html.matchAll(/href=["'](https?:\/\/1fichier\.com\/\?[a-z0-9]{10,24})["'][^>]*>([^<]*)</gi)) {
-        if (seen.has(m[1])) continue;
-        seen.add(m[1]);
-        items.push({ url: m[1], name: m[2].trim() || undefined });
+        if (seen.has(required(m[1]))) continue;
+        seen.add(required(m[1]));
+        items.push(compact({ url: required(m[1]), name: required(m[2]).trim() || undefined }));
     }
     return items;
 }

@@ -1,4 +1,5 @@
 import { parsePornEmbedHtml } from '../../engines/porn_embed.ts';
+import { compact } from '../../lib/compact.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import {
     getSexPage,
@@ -30,11 +31,11 @@ async function videoItems(page: SexPage, ctx: PluginContext): Promise<CrawlItem[
         /src: '([^<>']+)',\s*type: 'video\/mp4'/.exec(body.html)?.[1];
     if (stream) {
         return [
-            {
+            compact({
                 url: new URL(stream, body.url).toString(),
                 name: title ? `${title}.mp4` : undefined,
                 referer: body.url,
-            },
+            }),
         ];
     }
     const link =

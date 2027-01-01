@@ -1,6 +1,14 @@
+import { compact } from '../lib/compact.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
-import type { HosterResult, PluginCatalogEntry, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
+import type {
+    HosterResult,
+    PluginCatalogEntry,
+    PluginContext,
+    PluginSpec,
+    ResolverHeaders,
+} from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { getPluginSpec, matchesOfflineSpec, runSpecRegexes } from '../lib/spec_loader.ts';
 import { decryptKvsUrl } from '../lib/unpack.ts';
 import {
@@ -20,7 +28,7 @@ export interface KvsExtracted {
 function parseQualityText(raw: string): number {
     const s = raw.trim().toUpperCase();
     const numM = /^(\d+)/.exec(s);
-    if (numM) return Number.parseInt(numM[1], 10);
+    if (numM) return Number.parseInt(required(numM[1]), 10);
     if (s === '4K') return 2160;
     if (s === '2K') return 1440;
     if (s === 'FHD' || s === 'HD') return 1080;
@@ -62,7 +70,7 @@ export function parseKvsHtml(html: string, pageUrl: string): KvsExtracted | null
         /([a-z0-9_]+)_text\s*:\s*['"](\d+p?(?:\s*(?:HD|FHD|HQ|2K|4K))?|(?:HD|FHD|HQ|2K|4K))['"]/gi,
     )) {
         const varName = m[1];
-        const q = parseQualityText(m[2]);
+        const q = parseQualityText(required(m[2]));
         const urlRe = new RegExp(`${varName}\\s*:\\s*['"]((?:https?:|/|function/0/)[^'"<>]+)['"]`);
         const urlM = urlRe.exec(html);
         if (urlM) addCandidate(urlM[1], q);
@@ -83,20 +91,20 @@ export function parseKvsHtml(html: string, pageUrl: string): KvsExtracted | null
 
     if (qualities.length > 0) {
         qualities.sort((a, b) => b.quality - a.quality);
-        return {
-            url: qualities[0].url,
-            quality: qualities[0].quality,
+        return compact({
+            url: required(qualities[0]).url,
+            quality: required(qualities[0]).quality,
             title: title ? unescapeHtml(title).trim() : undefined,
-        };
+        });
     }
 
     const generic = extractMediaCandidates(html, pageUrl);
     if (generic.length > 0) {
-        return {
-            url: generic[0].url,
-            quality: generic[0].quality,
+        return compact({
+            url: required(generic[0]).url,
+            quality: required(generic[0]).quality,
             title: title ? unescapeHtml(title).trim() : undefined,
-        };
+        });
     }
 
     return null;
@@ -179,12 +187,12 @@ export function findKvsRealUrlOnEmbed(html: string, embedUrl: string): string | 
 
 function extractKvs(html: string, pageUrl: string, spec: PluginSpec): KvsExtracted | null {
     const override = runSpecRegexes(html, spec.regexes, pageUrl)[0];
-    if (override) return { url: override, quality: 0, title: extractPageTitle(html) };
+    if (override) return compact({ url: override, quality: 0, title: extractPageTitle(html) });
     return parseKvsHtml(html, pageUrl);
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
-    const headers: Record<string, string> = {
+    const headers: ResolverHeaders = {
         'User-Agent': DEFAULT_USER_AGENT,
         Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
     };
@@ -268,14 +276,14 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         } catch {}
     }
 
-    const outHeaders: Record<string, string> = { Referer: playerUrl };
+    const outHeaders: ResolverHeaders = { Referer: playerUrl };
     if (ctx.jar.size > 0) outHeaders.Cookie = ctx.jar.toHeader();
 
-    return {
+    return compact({
         success: true,
         url: finalUrl,
         name: extracted.title,
         referer: playerUrl,
         headers: outHeaders,
-    };
+    });
 }

@@ -1,4 +1,5 @@
 import { extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -21,7 +22,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const topM = /top\.location\.href\s*=\s*['"](https?:\/\/[^'"]+)['"]/i.exec(html);
     if (topM) {
-        return { success: true, url: topM[1], name: title, referer: pageUrl };
+        return compact({ success: true, url: topM[1], name: title, referer: pageUrl });
     }
     if (hasCaptchaChallenge(html) || /\/securimage_show\.php/i.test(html)) {
         return {

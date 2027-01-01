@@ -1,8 +1,12 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function extractPorn3dxEmbeds(html: string): string[] {
-    const delivery = [...html.matchAll(/(https?:\/\/iframe\.mediadelivery\.net\/embed\/[^"]+)"/g)].map((m) => m[1]);
+    const delivery = [...html.matchAll(/(https?:\/\/iframe\.mediadelivery\.net\/embed\/[^"]+)"/g)].map((m) =>
+        required(m[1]),
+    );
     if (delivery.length > 0) return [...new Set(delivery)];
     const embed = /(https?:\/\/[^/]+\/videos\/embed\/[a-f0-9-]+)/.exec(html)?.[1];
     return embed ? [embed] : [];
@@ -27,5 +31,5 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         /class="avatar-link" href="https?:\/\/[^/]+\/([^/"]+)"/.exec(html)?.[1];
     const title = authorSlug && titleSlug ? `${authorSlug} - ${titleSlug}` : titleSlug;
     const items: CrawlItem[] = embeds.map((url) => ({ url, referer: pageUrl }));
-    return { success: true, title, items };
+    return compact({ success: true, title, items });
 }

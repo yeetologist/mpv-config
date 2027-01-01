@@ -1,6 +1,8 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 import { resolve as resolveSxyprnPost } from '../hosters/SxyprnCom.ts';
 
 const POST_ID = '[a-fA-F0-9]{13}';
@@ -29,10 +31,10 @@ export function extractSxyprnListing(html: string, pageUrl: string): string[] {
             continue;
         }
         for (const m of block.matchAll(/href=(?:"|')(\/post\/[a-fA-F0-9]{13}(?:\.html)?)[^<>]*?title='(.*?)'/g))
-            add(m[1]);
+            add(required(m[1]));
     }
     if (!isBlog && out.length > 0 && !/[?&]page=/.test(pageUrl)) {
-        for (const m of html.matchAll(/<a href=(?:"|')(\/[^/]*?\.html\?page=\d+)/g)) add(m[1]);
+        for (const m of html.matchAll(/<a href=(?:"|')(\/[^/]*?\.html\?page=\d+)/g)) add(required(m[1]));
     }
     return out;
 }
@@ -43,8 +45,8 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         if (!res.success || !res.url) {
             return { success: false, error: res.error ?? 'SxyprnComCrawler: no video found' };
         }
-        const item: CrawlItem = { url: res.url, name: res.name, referer: res.referer, headers: res.headers };
-        return { success: true, title: res.name, items: [item] };
+        const item: CrawlItem = compact({ url: res.url, name: res.name, referer: res.referer, headers: res.headers });
+        return compact({ success: true, title: res.name, items: [item] });
     }
 
     const resp = await fetchWithTimeout(ctx.url, {
@@ -58,5 +60,5 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const urls = extractSxyprnListing(await resp.text(), pageUrl);
     if (urls.length === 0) return { success: false, error: 'SxyprnComCrawler: no posts found' };
     const title = /\/([^/]*?)\.html/.exec(pageUrl)?.[1];
-    return { success: true, title, items: urls.map((url) => ({ url, referer: pageUrl })) };
+    return compact({ success: true, title, items: urls.map((url) => compact({ url, referer: pageUrl })) });
 }

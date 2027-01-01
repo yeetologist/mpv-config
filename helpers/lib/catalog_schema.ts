@@ -1,0 +1,51 @@
+import * as schema from './schema.ts';
+
+const catalogEntry = schema.object({
+    id: schema.text,
+    kind: schema.picklist(['hoster', 'decrypter']),
+    engine: schema.picklist([
+        'xfs',
+        'kvs',
+        'yetishare',
+        'porn_embed',
+        'adlinkfly',
+        'k2s',
+        'turbobit',
+        'videofc2',
+        'http_dir_index',
+        'safelinking',
+        'evilangel',
+        'jd_video_spec',
+        'jd_file_spec',
+        'jd_folder_spec',
+        'jd_redirector_spec',
+        'standalone',
+    ]),
+    modulePath: schema.optional(schema.text),
+    implemented: schema.boolean,
+    domains: schema.array(schema.text),
+    deadDomains: schema.array(schema.text),
+    mainDomain: schema.optional(schema.text),
+    urlPattern: schema.optional(schema.text),
+    flags: schema.optional(
+        schema.object({
+            isVideohosterEmbed: schema.optional(schema.boolean),
+            isVideohoster_enforce_video_filename: schema.optional(schema.boolean),
+            isVideohosterMultiQuality: schema.optional(schema.boolean),
+            isVideohosterEmbedHTML: schema.optional(schema.boolean),
+            supports_availablecheck_alt: schema.optional(schema.boolean),
+            useAPI: schema.optional(schema.boolean),
+            hasCaptcha: schema.optional(schema.boolean),
+            isEmbed: schema.optional(schema.boolean),
+            supports_availablecheck_filename_abuse: schema.optional(schema.boolean),
+            waitSeconds: schema.optional(schema.number),
+        }),
+    ),
+});
+export const catalogSchema = schema.object({
+    generated_at: schema.text,
+    hosters: schema.dictionary(catalogEntry),
+    decrypters: schema.dictionary(catalogEntry),
+    domainToHoster: schema.dictionary(schema.text),
+    domainToDecrypter: schema.dictionary(schema.text),
+});

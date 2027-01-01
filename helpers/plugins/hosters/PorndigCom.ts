@@ -1,13 +1,16 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';
 
 const SIZE_UNITS: Record<string, number> = { B: 1, KB: 1024, MB: 1024 ** 2, GB: 1024 ** 3, TB: 1024 ** 4 };
 
 function parseSize(s: string): number {
     const m = /([\d.]+)\s*([A-Za-z]+)/.exec(s);
-    return m ? Number(m[1]) * (SIZE_UNITS[m[2].toUpperCase()] ?? 1) : 0;
+    return m ? Number(m[1]) * (SIZE_UNITS[required(m[2]).toUpperCase()] ?? 1) : 0;
 }
 
 export function pickOfficialDownload(html: string): { url: string; size: number } | undefined {
@@ -26,15 +29,19 @@ export function pickOfficialDownload(html: string): { url: string; size: number 
 export function pickSourcesJson(raw: string): string | undefined {
     let list: unknown;
     try {
-        list = JSON.parse(raw);
+        list = schema.parse(raw);
     } catch {
         return undefined;
     }
-    if (!Array.isArray(list)) return undefined;
     let best: string | undefined;
     let bestRes = 0;
-    for (const e of list as ({ src?: unknown; res?: unknown; label?: unknown } | null)[]) {
-        if (!e || typeof e.src !== 'string' || !e.src || typeof e.label !== 'string' || !e.label) continue;
+    const source = schema.object({
+        src: schema.text,
+        label: schema.text,
+        res: schema.optional(schema.union([schema.text, schema.number])),
+    });
+    for (const e of schema.validItems(list, source)) {
+        if (!e.src || !e.label) continue;
         const res = Number(e.res ?? 0);
         if (res > bestRes) {
             bestRes = res;
@@ -53,7 +60,8 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const html = await page.text();
     const name = /\/videos\/\d+\/([a-z0-9-]+)\.html/i.exec(pageUrl)?.[1]?.replace(/-/g, ' ').trim();
     const official = pickOfficialDownload(html);
-    if (official) return { success: true, url: official.url, name, referer: pageUrl, headers: { Referer: pageUrl } };
+    if (official)
+        return compact({ success: true, url: official.url, name, referer: pageUrl, headers: { Referer: pageUrl } });
 
     const embedPath = /<iframe[^<>]*?src="(http[^<>"]+player\/[^<>"]+)"/.exec(html)?.[1];
     if (!embedPath) return { success: false, error: 'PorndigCom: no download or player found' };
@@ -100,11 +108,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         }
     }
     if (!stream) return { success: false, error: 'PorndigCom: no stream found' };
-    return {
+    return compact({
         success: true,
         url: new URL(unescapeHtml(stream), embedUrl).toString(),
         name,
         referer: embedUrl,
         headers: { Referer: embedUrl },
-    };
+    });
 }

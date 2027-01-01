@@ -1,10 +1,12 @@
 import { extname } from 'node:path';
-import type { ResolverResult } from '../../lib/deadline.ts';
+import { type ResolverResult, runWithDeadline } from '../../lib/deadline.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import { bunkrCredentials, bunkrMedia, bunkrTicket } from '../../lib/resolver_schemas.ts';
+import * as schema from '../../lib/schema.ts';
 
-// >>> JD-SYNC: bunkr (generated from decrypter/BunkrAlbum.java; run helpers/jd_sync.ts --apply)
 export const MAIN_BUNKR_DOMAIN = 'bunkr.si';
 export const BUNKR_ALBUM_DOMAINS = new Set([
     'bunkr.ac',
@@ -43,7 +45,6 @@ export const DEAD_BUNKR_DOMAINS = new Set([
     'bunkr.su',
     'bunkrr.su',
 ]);
-// <<< JD-SYNC: bunkr
 
 const MAINTENANCE_PATTERNS = [
     '/maintenance-vid.mp4',
@@ -83,7 +84,7 @@ const SPLIT_ARCHIVE_RE = /\.(?:r\d{2,3}|z\d{2,3}|(?:7z|zip|rar)\.\d{3}|part\d+\.
 function isArchiveName(value: string | null | undefined): boolean {
     const text = String(value ?? '').trim();
     if (!text) return false;
-    let lower = text.split('?')[0].split('#')[0];
+    let lower = text.replace(/[?#][\s\S]*$/, '');
     try {
         lower = decodeURIComponent(lower);
     } catch {}
@@ -154,7 +155,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
     ]) {
         const m = pat.exec(html);
         if (m) {
-            const candidate = unescapeHtml(m[1])
+            const candidate = unescapeHtml(required(m[1]))
                 .replace(/\s*\|\s*Bunkr.*$/i, '')
                 .trim();
             if (candidate && candidate.toLowerCase() !== 'bunkr' && candidate.toLowerCase() !== 'file') {
@@ -171,8 +172,8 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
     const cdnM = /(?:var|const|let)\s+jsCDN\s*=\s*["']([^"']+)["']/.exec(html);
     const signM = /(?:var|const|let)\s+signUrl\s*=\s*["']([^"']+)["']/.exec(html);
     if (cdnM && signM) {
-        const cdn = cdnM[1].replace(/\\\//g, '/');
-        const sign = signM[1].replace(/\\\//g, '/');
+        const cdn = required(cdnM[1]).replace(/\\\//g, '/');
+        const sign = required(signM[1]).replace(/\\\//g, '/');
         if (isMaintenanceUrl(cdn)) {
             return { success: false, error: 'Bunkr CDN node is currently under maintenance' };
         }
@@ -186,7 +187,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
                 headers: { 'User-Agent': DEFAULT_USER_AGENT, Referer: finalUrl },
                 timeoutMs: 10000,
             });
-            const tokenData = (await sResp.json()) as { token?: string; ex?: string };
+            const tokenData = schema.read(await schema.response(sResp), bunkrTicket);
             if (tokenData.token && tokenData.ex) {
                 let signedUrl = `${parsedCdn.origin}${parsedCdn.pathname}?token=${encodeURIComponent(tokenData.token)}&ex=${encodeURIComponent(tokenData.ex)}`;
                 if (name) signedUrl += `&n=${encodeURIComponent(name)}`;
@@ -204,13 +205,13 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
         const nextStepM = /(https?:\/\/(?:get|dl)\.[^/"'<>]+\/file\/\d+)/.exec(stepHtml);
         if (nextStepM) {
             try {
-                const nsResp = await fetchWithTimeout(nextStepM[1], {
+                const nsResp = await fetchWithTimeout(required(nextStepM[1]), {
                     headers: { 'User-Agent': DEFAULT_USER_AGENT, Referer: finalUrl },
                     timeoutMs: 12000,
                 });
                 if (nsResp.ok) {
                     stepHtml = await nsResp.text();
-                    stepUrl = nsResp.url || nextStepM[1];
+                    stepUrl = nsResp.url || required(nextStepM[1]);
                 }
             } catch {}
         }
@@ -220,7 +221,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
     const signServiceM = /(?:var|const|let)\s+SIGN_SERVICE_URL\s*=\s*['"](https?:[^'"]+)/.exec(stepHtml);
     if (internalIdM && signServiceM) {
         const fileId = internalIdM[1];
-        const signService = signServiceM[1].replace(/\\\//g, '/');
+        const signService = required(signServiceM[1]).replace(/\\\//g, '/');
         const parsedStep = new URL(stepUrl);
         const apiUrl = `${parsedStep.origin}/api/_001_v2`;
         try {
@@ -235,7 +236,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
                 },
                 timeoutMs: 10000,
             });
-            const apiData = (await aResp.json()) as { mediafiles?: string; path?: string };
+            const apiData = schema.read(await schema.response(aResp), bunkrMedia);
             if (apiData.mediafiles && apiData.path) {
                 const urlEncodedPath = encodePathFilename(apiData.path);
                 if (!name) name = apiData.path.split('/').pop() || null;
@@ -243,7 +244,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
                     headers: { 'User-Agent': DEFAULT_USER_AGENT, Referer: stepUrl },
                     timeoutMs: 10000,
                 });
-                const tData = (await sResp.json()) as { token: string; ex: string };
+                const tData = schema.read(await schema.response(sResp), bunkrCredentials);
                 let signedUrl = `${apiData.mediafiles}${urlEncodedPath}?token=${tData.token}&ex=${tData.ex}`;
                 if (name) signedUrl += `&n=${encodeURIComponent(name)}`;
                 if (isMaintenanceUrl(signedUrl)) {
@@ -259,7 +260,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
 
     const srcM = /<source[^>]+src=["'](https?:\/\/[^"']+)["']/i.exec(html);
     if (srcM) {
-        const directUrl = unescapeHtml(srcM[1]);
+        const directUrl = unescapeHtml(required(srcM[1]));
         if (isMaintenanceUrl(directUrl)) {
             return { success: false, error: 'Bunkr CDN node is currently under maintenance' };
         }
@@ -274,10 +275,10 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
 
 export const deadlineSec = 30;
 export function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveUrl(ctx.url.trim()) as Promise<HosterResult>;
+    return resolveUrl(ctx.url.trim());
 }
 
 if (import.meta.main) {
     const target = process.argv[2] || 'https://bunkr.si/f/5hSMi7GLvkgPh';
-    console.log(JSON.stringify(await resolveUrl(target)));
+    console.log(JSON.stringify(await runWithDeadline(() => resolveUrl(target), deadlineSec, 'Bunkr')));
 }

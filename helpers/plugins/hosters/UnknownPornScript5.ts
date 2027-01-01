@@ -1,6 +1,8 @@
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 import { parseHlsMaster, pickBestHlsVariant } from '../hls_master.ts';
 import { parseLooseJson } from '../loose_json.ts';
 
@@ -14,10 +16,10 @@ function pickBestJsonSource(list: string): string | undefined {
     const onlyOne = items.length === 1;
     let best: string | undefined;
     let bestQuality = -1;
-    for (const item of items as unknown[]) {
+    for (const item of items) {
         if (typeof item === 'string' && onlyOne && item.startsWith('http')) return item;
         if (typeof item !== 'object' || item === null) continue;
-        const entry = item as Record<string, unknown>;
+        const entry = schema.read(item, schema.dictionary(schema.unknown));
         const key = ['file', 'src'].find((k) => k in entry);
         const src = key ? entry[key] : undefined;
         if (typeof src !== 'string' || src === '' || src.includes('.mpd')) continue;
@@ -48,7 +50,7 @@ export function pickJwPlayerSource(script: string): string | undefined {
     }
     const map = /sources\s*(?::|=)\s*"?\s*(\{[^}]+\})/.exec(script)?.[1];
     if (map) {
-        const hls = (parseLooseJson(map) as { hlsAuto?: unknown } | undefined)?.hlsAuto;
+        const hls = schema.tryRead(parseLooseJson(map), schema.object({ hlsAuto: schema.text }))?.hlsAuto;
         const url = typeof hls === 'string' ? usable(hls) : undefined;
         if (url) return url;
     }
@@ -66,7 +68,7 @@ export function pickUnknownPornScript5Sources(html: string, pageUrl: string): st
         } catch {}
     };
     for (const m of html.matchAll(/<script[^>]*?>([\s\S]*?)<\/script>/gi)) {
-        const found = pickJwPlayerSource(m[1]);
+        const found = pickJwPlayerSource(required(m[1]));
         if (found) {
             add(found);
             break;

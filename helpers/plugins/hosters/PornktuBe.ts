@@ -1,8 +1,10 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { isKvsOfflineHtml, isKvsOfflinePath } from '../../engines/kvs.ts';
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
-import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import type { HosterResult, PluginContext, ResolverHeaders } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const WORKING_HOST = 'best.pornktube.com';
 const OWNER_REMOVED = />\s*Video removed at request of the owner/;
@@ -18,7 +20,7 @@ export function parsePornktubeVideo(html: string, id: string): string | undefine
     let best = 0;
     let dllink: string | undefined;
     for (const m of html.matchAll(/data-c="([^"]+)/g)) {
-        const parts = unescapeHtml(m[1]).split(';');
+        const parts = unescapeHtml(required(m[1])).split(';');
         const qualityStr = parts[1];
         const number = parts[4];
         const timestamp = parts[5];
@@ -57,7 +59,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: 'PornktuBe: video offline' };
     const video = parsePornktubeVideo(html, id);
     if (!video) return { success: false, error: 'PornktuBe: no quality data in page (plugin defect)' };
-    const outHeaders: Record<string, string> = { Referer: pageUrl };
+    const outHeaders: ResolverHeaders = { Referer: pageUrl };
     if (ctx.jar.size > 0) outHeaders.Cookie = ctx.jar.toHeader();
-    return { success: true, url: video, name: extractPageTitle(html), referer: pageUrl, headers: outHeaders };
+    return compact({ success: true, url: video, name: extractPageTitle(html), referer: pageUrl, headers: outHeaders });
 }

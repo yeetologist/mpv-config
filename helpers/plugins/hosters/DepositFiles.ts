@@ -1,4 +1,5 @@
 import { extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
 
@@ -21,7 +22,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const directM = /href=["'](https?:\/\/[^"']*depositfiles\.com\/auth-[^"']+)["']/i.exec(html);
     if (directM) {
-        return { success: true, url: directM[1], name: title, referer: pageUrl };
+        return compact({ success: true, url: directM[1], name: title, referer: pageUrl });
     }
     if (hasCaptchaChallenge(html) || /show_url\(\d+\)/i.test(html)) {
         return {

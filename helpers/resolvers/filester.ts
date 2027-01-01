@@ -1,11 +1,11 @@
-/**
- * Filester.me / Filester.gg single-file resolver.
- * Mirrors JDownloader's FilesterMe.java & FilesterMeFolder.java.
- */
+import { filesterResponse } from '../lib/resolver_schemas.ts';
+import * as schema from '../lib/schema.ts';
+import '../lib/env.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
 import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
+import { required } from '../lib/required.ts';
 
 const PASSWORD_FORM_RE = /<form[^>]*>(?:(?!<\/form>)[\s\S])*?>\s*(?:Access\s*Folder|Folder\s*password)\s*</i;
 
@@ -14,19 +14,18 @@ function getCandidatePasswords(url: string): string[] {
 
     const m = /[#&]password=([^&#]+)/i.exec(url);
     if (m) {
-        passwords.push(decodeURIComponent(m[1]));
+        passwords.push(decodeURIComponent(required(m[1])));
     } else {
         try {
             const frag = new URL(url).hash.replace(/^#/, '');
             if (frag && !frag.startsWith('fileId=') && !frag.startsWith('mpv')) {
                 passwords.push(decodeURIComponent(frag));
             }
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
 
-    const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
+    const { APPDATA } = process.env;
+    const pwFile = join(APPDATA || '', 'mpv', 'passwords.txt');
     if (existsSync(pwFile)) {
         try {
             for (const rawLine of readFileSync(pwFile, 'utf8').split(/\r?\n/)) {
@@ -43,9 +42,7 @@ function getCandidatePasswords(url: string): string[] {
                     passwords.push(line);
                 }
             }
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
 
     return Array.from(new Set(passwords));
@@ -66,8 +63,8 @@ async function unlockFilesterPassword(
     const actionM = /action=["']([^"']+)["']/.exec(html);
     if (!nonceM || !actionM) return false;
 
-    const nonce = nonceM[1];
-    const actionUrl = new URL(actionM[1], pageUrl).toString();
+    const nonce = required(nonceM[1]);
+    const actionUrl = new URL(required(actionM[1]), pageUrl).toString();
 
     for (const pw of passwords) {
         const timestamp = Date.now();
@@ -89,21 +86,9 @@ async function unlockFilesterPassword(
             });
             const respHtml = await resp.text();
             if (!hasPasswordForm(respHtml)) return true;
-        } catch {
-            // Try next password
-        }
+        } catch {}
     }
     return false;
-}
-
-interface FilesterApiResponse {
-    success?: boolean;
-    server?: string;
-    file?: string;
-    token?: string;
-    name?: string;
-    error?: string;
-    message?: string;
 }
 
 export async function resolve(urlOrSlug: string, hostArg?: string): Promise<ResolverResult> {
@@ -121,7 +106,6 @@ export async function resolve(urlOrSlug: string, hostArg?: string): Promise<Reso
     const pageUrl = `https://${host}/d/${slug}`;
     const passwords = getCandidatePasswords(rawUrl);
 
-    // 1. Fetch landing page to check for password protection
     let landingError: string | null = null;
     try {
         const pResp = await fetchWithTimeout(pageUrl, { jar, timeoutMs: 10000 });
@@ -144,7 +128,6 @@ export async function resolve(urlOrSlug: string, hostArg?: string): Promise<Reso
         landingError = err instanceof Error ? err.message : String(err);
     }
 
-    // 2. Build public v2 download API request (FilesterMe.java lines 178-194)
     const apiUrl = `https://${host}/v2/api/public/download`;
     try {
         const resp = await fetchWithTimeout(apiUrl, {
@@ -166,7 +149,7 @@ export async function resolve(urlOrSlug: string, hostArg?: string): Promise<Reso
         }
         if (!resp.ok) return { success: false, error: `HTTP Error ${resp.status}: ${resp.statusText}` };
 
-        const data = (await resp.json()) as FilesterApiResponse;
+        const data = schema.read(await schema.response(resp), filesterResponse);
         if (data.success) {
             const name = data.name || slug;
             const encodedName = encodeURIComponent(String(name));

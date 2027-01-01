@@ -5,7 +5,7 @@ const HIDDEN_FILE_RE = /type="hidden" name="file" value="([^<"]*?)"/i;
 
 export function extractDlFreeFileParam(html: string): string | null {
     const m = HIDDEN_FILE_RE.exec(html);
-    return m ? m[1] : null;
+    return m?.[1] ?? null;
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {

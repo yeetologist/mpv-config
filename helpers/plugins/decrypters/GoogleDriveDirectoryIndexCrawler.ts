@@ -1,13 +1,14 @@
 import { parseHttpDirectoryHtml } from '../../engines/http_dir_index.ts';
 import { getPluginAuth } from '../../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
-import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import type { CrawlItem, DecrypterResult, PluginContext, ResolverHeaders } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const MEDIA_RE = /\.(?:mp4|mkv|avi|mov|webm|ts|flv|m4v|m3u8|mp3|flac|m4a|opus|ogg|wav)$/i;
 
 export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const auth = getPluginAuth(ctx.entry.id);
-    const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
+    const headers: ResolverHeaders = { 'User-Agent': DEFAULT_USER_AGENT };
     if (auth.user && auth.pass) {
         headers.Authorization = `Basic ${Buffer.from(`${auth.user}:${auth.pass}`).toString('base64')}`;
     }
@@ -23,9 +24,23 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         if (postResp.ok) {
             const text = await postResp.text();
             if (text.trim().startsWith('{')) {
-                const json = JSON.parse(text) as {
-                    data?: { files?: Array<{ name?: string; mimeType?: string }> };
-                };
+                const json = schema.read(
+                    schema.parse(text),
+                    schema.object({
+                        data: schema.optional(
+                            schema.object({
+                                files: schema.optional(
+                                    schema.array(
+                                        schema.object({
+                                            name: schema.optional(schema.text),
+                                            mimeType: schema.optional(schema.text),
+                                        }),
+                                    ),
+                                ),
+                            }),
+                        ),
+                    }),
+                );
                 const base = ctx.url.endsWith('/') ? ctx.url : `${ctx.url}/`;
                 const items: CrawlItem[] = [];
                 for (const f of json.data?.files ?? []) {

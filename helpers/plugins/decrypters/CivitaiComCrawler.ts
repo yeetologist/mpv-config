@@ -1,36 +1,42 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export const CIVITAI_API_BASE = 'https://civitai.com/api/v1';
 
-interface CivitaiFile {
-    name?: string;
-    downloadUrl?: string;
-}
-
-interface CivitaiImage {
-    id?: number | string;
-    url?: string;
-    type?: string;
-}
-
-interface CivitaiModelVersion {
-    id?: number | string;
-    name?: string;
-    files?: CivitaiFile[];
-    images?: CivitaiImage[];
-}
-
-export interface CivitaiModelPayload {
-    name?: string;
-    modelVersions?: CivitaiModelVersion[];
-}
-
-export interface CivitaiImagesPayload {
-    items?: CivitaiImage[];
-    metadata?: { nextPage?: string | null };
-}
-
+const mediaId = schema.union([schema.number, schema.text]);
+const image = schema.object({
+    id: schema.optional(mediaId),
+    url: schema.optional(schema.text),
+    type: schema.optional(schema.text),
+});
+const modelSchema = schema.object({
+    name: schema.optional(schema.text),
+    modelVersions: schema.optional(
+        schema.array(
+            schema.object({
+                id: schema.optional(mediaId),
+                name: schema.optional(schema.text),
+                files: schema.optional(
+                    schema.array(
+                        schema.object({
+                            name: schema.optional(schema.text),
+                            downloadUrl: schema.optional(schema.text),
+                        }),
+                    ),
+                ),
+                images: schema.optional(schema.array(image)),
+            }),
+        ),
+    ),
+});
+const imagesSchema = schema.object({
+    items: schema.optional(schema.array(image)),
+    metadata: schema.optional(schema.object({ nextPage: schema.optional(schema.nullable(schema.text)) })),
+});
+export type CivitaiModelPayload = schema.Input<typeof modelSchema>;
+export type CivitaiImagesPayload = schema.Input<typeof imagesSchema>;
 function pushItem(
     items: CrawlItem[],
     seen: Set<string>,
@@ -40,7 +46,7 @@ function pushItem(
 ): void {
     if (!url || !/^https?:\/\//i.test(url) || seen.has(url)) return;
     seen.add(url);
-    items.push({ url, name: name || url.split('/').pop() || 'Civitai media', referer });
+    items.push(compact({ url, name: name || url.split('/').pop() || 'Civitai media', referer }));
 }
 
 export function parseCivitaiModelPayload(
@@ -94,20 +100,24 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         return { success: false, error: 'CivitaiComCrawler: unsupported URL' };
     }
     const [, kind, id] = target;
+    if (!kind || !id) return { success: false, error: 'Invalid Civitai URL' };
     const headers: Record<string, string> = {
         'User-Agent': DEFAULT_USER_AGENT,
         Accept: 'application/json',
         Referer: ctx.url,
     };
 
-    const getJson = async <T>(url: string): Promise<{ ok: boolean; status: number; data: T | null }> => {
+    const getJson = async <S extends schema.Schema>(
+        expected: S,
+        url: string,
+    ): Promise<{ ok: boolean; status: number; data: schema.Input<S> | null }> => {
         const resp = await fetchWithTimeout(url, { jar: ctx.jar, headers, timeoutMs: 15000 });
         if (!resp.ok) return { ok: false, status: resp.status, data: null };
-        return { ok: true, status: resp.status, data: (await resp.json()) as T };
+        return { ok: true, status: resp.status, data: schema.read(await schema.response(resp), expected) };
     };
 
     if (kind.toLowerCase() === 'models') {
-        const res = await getJson<CivitaiModelPayload>(`${CIVITAI_API_BASE}/models/${encodeURIComponent(id)}`);
+        const res = await getJson(modelSchema, `${CIVITAI_API_BASE}/models/${encodeURIComponent(id)}`);
         if (!res.ok || !res.data) {
             return { success: false, error: `CivitaiComCrawler: models API HTTP ${res.status}` };
         }
@@ -116,7 +126,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         if (items.length === 0) {
             return { success: false, error: 'CivitaiComCrawler: model has no downloadable files' };
         }
-        return { success: true, title: res.data.name || id, items };
+        return compact({ success: true, title: res.data.name || id, items });
     }
 
     const query =
@@ -128,7 +138,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const seen = new Set<string>();
     let nextPage: string | null = `${CIVITAI_API_BASE}/images?${query}`;
     for (let page = 0; nextPage && page < MAX_IMAGE_PAGES; page++) {
-        const res: JsonResult<CivitaiImagesPayload> = await getJson<CivitaiImagesPayload>(nextPage);
+        const res: JsonResult<CivitaiImagesPayload> = await getJson(imagesSchema, nextPage);
         if (!res.ok || !res.data) {
             if (page === 0) {
                 return { success: false, error: `CivitaiComCrawler: images API HTTP ${res.status}` };
@@ -156,5 +166,5 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     if (items.length === 0) {
         return { success: false, error: 'CivitaiComCrawler: no images/media found' };
     }
-    return { success: true, title: id, items };
+    return compact({ success: true, title: id, items });
 }

@@ -1,8 +1,17 @@
+import { compact } from '../lib/compact.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { getPluginSpec, matchesOfflineSpec } from '../lib/spec_loader.ts';
 import { extractMediaCandidates, extractPageTitle, hasCaptchaChallenge, looksOffline } from './generic_media.ts';
+
+interface FormFields extends Record<string, string> {
+    op?: string;
+    id?: string;
+    rand?: string;
+    method_premium?: string;
+}
 
 export function extractXfsFuid(rawUrl: string): string | null {
     try {
@@ -11,7 +20,7 @@ export function extractXfsFuid(rawUrl: string): string | null {
         const m =
             /^\/(?:embed-|e\/|d\/|v\/|f\/|video\/|watch\/)?([a-z0-9]{12})(?:[./_-]|$)/i.exec(p) ??
             /^\/([a-z0-9]{12})(?:\.html)?$/i.exec(p);
-        return m ? m[1] : null;
+        return m?.[1] ?? null;
     } catch {
         return null;
     }
@@ -19,24 +28,24 @@ export function extractXfsFuid(rawUrl: string): string | null {
 
 export interface ParsedHtmlForm {
     action: string;
-    fields: Record<string, string>;
+    fields: FormFields;
 }
 
 export function parseXfsForm(html: string, opValue: string): ParsedHtmlForm | null {
     for (const fm of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
-        const attrs = fm[1];
-        const body = fm[2];
-        const fields: Record<string, string> = {};
+        const attrs = required(fm[1]);
+        const body = required(fm[2]);
+        const fields: FormFields = {};
         for (const inp of body.matchAll(/<input\b([^>]*)>/gi)) {
-            const a = inp[1];
+            const a = required(inp[1]);
             const nameM = /\bname=["']([^"']+)["']/i.exec(a);
             if (!nameM) continue;
             const valM = /\bvalue=["']([^"']*)["']/i.exec(a);
-            fields[nameM[1]] = valM ? unescapeHtml(valM[1]) : '';
+            fields[required(nameM[1])] = valM ? unescapeHtml(required(valM[1])) : '';
         }
         if (fields.op === opValue || (!opValue && (fields.op === 'download1' || fields.op === 'download2'))) {
             const actionM = /\baction=["']([^"']*)["']/i.exec(attrs);
-            return { action: actionM ? unescapeHtml(actionM[1]) : '', fields };
+            return { action: actionM ? unescapeHtml(required(actionM[1])) : '', fields };
         }
     }
     return null;
@@ -52,7 +61,7 @@ export function extractXfsDirectLink(html: string, baseUrl: string): string | nu
         const m = re.exec(html);
         if (m) {
             try {
-                return new URL(unescapeHtml(m[1]), baseUrl).toString();
+                return new URL(unescapeHtml(required(m[1])), baseUrl).toString();
             } catch {}
         }
     }
@@ -66,7 +75,7 @@ export function parseXfsCountdown(html: string): number {
         /Please\s+wait\s+<span[^>]*>(\d+)<\/span>\s*sec/i,
     ]) {
         const m = re.exec(html);
-        if (m) return Number.parseInt(m[1], 10);
+        if (m) return Number.parseInt(required(m[1]), 10);
     }
     return 0;
 }
@@ -111,12 +120,12 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 if (matchesOfflineSpec(eHtml, spec.offlineRegexes)) return offlineResult;
                 const cands = extractMediaCandidates(eHtml, eResp.url || embedUrl);
                 if (cands.length > 0) {
-                    return {
+                    return compact({
                         success: true,
-                        url: cands[0].url,
+                        url: required(cands[0]).url,
                         name: extractPageTitle(eHtml),
                         referer: eResp.url || embedUrl,
-                    };
+                    });
                 }
             }
         } catch {}
@@ -137,19 +146,19 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const directMedia = extractMediaCandidates(html, pageUrl);
     if (directMedia.length > 0) {
-        return {
+        return compact({
             success: true,
-            url: directMedia[0].url,
+            url: required(directMedia[0]).url,
             name: title,
             referer: pageUrl,
             headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: pageUrl } : { Referer: pageUrl },
-        };
+        });
     }
 
     const embedIframe = /<iframe[^>]+src=["']([^"']*\/embed-[a-z0-9]+[^"']*)["']/i.exec(html);
     if (embedIframe) {
         try {
-            const eUrl = new URL(unescapeHtml(embedIframe[1]), pageUrl).toString();
+            const eUrl = new URL(unescapeHtml(required(embedIframe[1])), pageUrl).toString();
             const eResp = await fetchWithTimeout(eUrl, {
                 jar: ctx.jar,
                 headers: { ...baseHeaders, Referer: pageUrl },
@@ -159,12 +168,12 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 const eHtml = await eResp.text();
                 const eCands = extractMediaCandidates(eHtml, eResp.url || eUrl);
                 if (eCands.length > 0) {
-                    return {
+                    return compact({
                         success: true,
-                        url: eCands[0].url,
+                        url: required(eCands[0]).url,
                         name: title || extractPageTitle(eHtml),
                         referer: eResp.url || eUrl,
-                    };
+                    });
                 }
             }
         } catch {}
@@ -222,12 +231,12 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         });
         const loc = postResp.headers.get('location');
         if (loc && postResp.status >= 300 && postResp.status < 400) {
-            return {
+            return compact({
                 success: true,
                 url: new URL(loc, postUrl).toString(),
                 name: title,
                 referer: pageUrl,
-            };
+            });
         }
         pageUrl = postResp.url || postUrl;
         html = await postResp.text();
@@ -235,17 +244,17 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const afterMedia = extractMediaCandidates(html, pageUrl);
     if (afterMedia.length > 0) {
-        return { success: true, url: afterMedia[0].url, name: title, referer: pageUrl };
+        return compact({ success: true, url: required(afterMedia[0]).url, name: title, referer: pageUrl });
     }
     const directLink = extractXfsDirectLink(html, pageUrl);
     if (directLink) {
-        return {
+        return compact({
             success: true,
             url: directLink,
             name: title,
             referer: pageUrl,
             headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: pageUrl } : { Referer: pageUrl },
-        };
+        });
     }
 
     if (hasCaptchaChallenge(html)) {

@@ -1,6 +1,9 @@
 import { extractMediaCandidates, extractPageTitle, hasCaptchaChallenge } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 import { unpackAllPackers } from '../../lib/unpack.ts';
 
 export function extractMixdropEmbedUrl(html: string, baseUrl: string): string | null {
@@ -9,7 +12,8 @@ export function extractMixdropEmbedUrl(html: string, baseUrl: string): string | 
         const m = re.exec(corpus);
         if (m) {
             try {
-                const raw = m[1].startsWith('//') ? `https:${m[1]}` : m[1];
+                const link = required(m[1]);
+                const raw = link.startsWith('//') ? `https:${link}` : link;
                 return new URL(raw, baseUrl).toString();
             } catch {}
         }
@@ -57,9 +61,9 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const continueM = /((?:\/\/[^/]+\/f\/[a-z0-9]+)?\?download)/i.exec(html);
     if (continueM) {
-        const continueUrl = continueM[1].startsWith('//')
+        const continueUrl = required(continueM[1]).startsWith('//')
             ? `https:${continueM[1]}`
-            : new URL(continueM[1], pageUrl).toString();
+            : new URL(required(continueM[1]), pageUrl).toString();
         const contResp = await fetchWithTimeout(continueUrl, { jar: ctx.jar, headers, timeoutMs: 15000 });
         if (contResp.ok) {
             pageUrl = contResp.url || continueUrl;
@@ -82,15 +86,20 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     });
     if (ticketResp.ok) {
         try {
-            const ticket = parseMixdropTicket((await ticketResp.json()) as { url?: string; msg?: string });
+            const ticket = parseMixdropTicket(
+                schema.read(
+                    await schema.response(ticketResp),
+                    schema.object({ url: schema.optional(schema.text), msg: schema.optional(schema.text) }),
+                ),
+            );
             if (ticket.kind === 'url') {
-                return {
+                return compact({
                     success: true,
                     url: ticket.url,
                     name: title,
                     referer: pageUrl,
                     headers: { Referer: pageUrl },
-                };
+                });
             }
             if (ticket.kind === 'captcha' || hasCaptchaChallenge(html)) {
                 return { success: false, error: 'MixdropCo: captcha required', captcha_required: true };
@@ -103,11 +112,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const wurl = extractMixdropEmbedUrl(html, pageUrl);
     if (wurl) {
-        return { success: true, url: wurl, name: title, referer: pageUrl, headers: { Referer: pageUrl } };
+        return compact({ success: true, url: wurl, name: title, referer: pageUrl, headers: { Referer: pageUrl } });
     }
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
-        return { success: true, url: cands[0].url, name: title, referer: pageUrl };
+        return compact({ success: true, url: required(cands[0]).url, name: title, referer: pageUrl });
     }
     return { success: false, error: 'MixdropCo: genticket did not return a download URL' };
 }

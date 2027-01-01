@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { required } from '../lib/required.ts';
+import * as schema from '../lib/schema.ts';
 import { startStreamProxyServer } from '../lib/stream_proxy';
 import { parseNextResponse } from '../youtube_next';
 
@@ -201,7 +203,7 @@ describe('stream_proxy preloadBytes head-buffering', () => {
                 if (range) {
                     const m = /bytes=(\d+)-(\d*)/.exec(range);
                     if (m) {
-                        const s = Number.parseInt(m[1], 10);
+                        const s = Number.parseInt(required(m[1]), 10);
                         const e = m[2] ? Math.min(Number.parseInt(m[2], 10), payload.length - 1) : payload.length - 1;
                         return new Response(payload.subarray(s, e + 1), {
                             status: 206,
@@ -241,7 +243,10 @@ describe('stream_proxy preloadBytes head-buffering', () => {
                     preloadBytes: 4096,
                 }),
             });
-            const reg = (await regResp.json()) as { success: boolean; url: string };
+            const reg = schema.read(
+                await schema.response(regResp),
+                schema.object({ success: schema.boolean, url: schema.text }),
+            );
             expect(reg.success).toBe(true);
 
             const headResp = await fetch(reg.url, { headers: { Range: 'bytes=0-1023' } });

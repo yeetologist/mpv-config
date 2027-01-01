@@ -1,23 +1,25 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export interface File4GoForm {
     action: string;
     method: string;
-    fields: Record<string, string>;
+    fields: Record<string, string> & { id?: string };
 }
 
 export function parseFile4GoForm(html: string, baseUrl: string): File4GoForm | null {
     for (const match of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
-        const attrs = match[1];
-        const body = match[2];
+        const attrs = required(match[1]);
+        const body = required(match[2]);
         if (!/CRIAR DOWNLOAD|getdownload/i.test(`${attrs} ${body}`)) continue;
 
         const action = /action\s*=\s*["']([^"']+)["']/i.exec(attrs)?.[1];
         const method = /method\s*=\s*["']([^"']+)["']/i.exec(attrs)?.[1] ?? 'GET';
         const fields: Record<string, string> = {};
         for (const input of body.matchAll(/<input\b([^>]*)>/gi)) {
-            const inputAttrs = input[1];
+            const inputAttrs = required(input[1]);
             const name = /name\s*=\s*["']([^"']+)["']/i.exec(inputAttrs)?.[1];
             if (!name) continue;
             fields[name] = /value\s*=\s*["']([^"']*)["']/i.exec(inputAttrs)?.[1] ?? '';
@@ -71,17 +73,20 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         const query = new URLSearchParams(form.fields).toString();
         const submitUrl =
             form.method === 'POST' ? form.action : `${form.action}${form.action.includes('?') ? '&' : '?'}${query}`;
-        const submitted = await fetchWithTimeout(submitUrl, {
-            jar: ctx.jar,
-            method: form.method,
-            headers: {
-                ...headers,
-                'Content-Type': 'application/x-www-form-urlencoded',
-                Referer: pageUrl,
-            },
-            body: form.method === 'POST' ? query : undefined,
-            timeoutMs: 15000,
-        });
+        const submitted = await fetchWithTimeout(
+            submitUrl,
+            compact({
+                jar: ctx.jar,
+                method: form.method,
+                headers: {
+                    ...headers,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    Referer: pageUrl,
+                },
+                body: form.method === 'POST' ? query : undefined,
+                timeoutMs: 15000,
+            }),
+        );
         if (!submitted.ok) {
             return { success: false, error: `File4GoCom: form submit HTTP ${submitted.status}` };
         }

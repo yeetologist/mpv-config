@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractVidaraFid(url: string): string | null {
     return /\/[ev]\/([A-Za-z0-9]{12,})/.exec(url)?.[1] ?? null;
@@ -7,7 +8,10 @@ export function extractVidaraFid(url: string): string | null {
 
 export function parseVidaraStream(json: string): string | null {
     try {
-        const parsed = JSON.parse(json) as { streaming_url?: unknown };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({ streaming_url: schema.optional(schema.unknown) }),
+        );
         return typeof parsed.streaming_url === 'string' && parsed.streaming_url ? parsed.streaming_url : null;
     } catch {
         return null;

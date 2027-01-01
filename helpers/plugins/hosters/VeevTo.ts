@@ -1,14 +1,12 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
 import { resolve as resolveXfs } from '../../engines/xfs.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 const OFFLINE_RE = /<title>Watch video - Veev\.to<\/title>|>\s*File not found/i;
-
-interface VeevPlayerPayload {
-    status?: string;
-    file?: { dv?: Array<{ s?: string }> };
-}
 
 function jsInt(ch: string): number {
     const code = ch.charCodeAt(0);
@@ -23,7 +21,7 @@ export function buildArray(encoded: string): number[][] {
     let index = 0;
     const take = (): string => {
         if (index >= chars.length) throw new Error('VeevTo: truncated player token');
-        return chars[index++];
+        return required(chars[index++]);
     };
     const out: number[][] = [];
     let count = jsInt(take());
@@ -104,18 +102,18 @@ export function L(j: string, steps: number[]): string {
 export function R(j: string): string {
     if (!j) return '';
     const k = [...j];
-    let c = k[0];
+    let c = required(k[0]);
     let m = c;
     const u: string[] = [c];
     const dict = new Map<number | string, string>();
     dict.set('y', m + c);
     let y = 256;
     for (let g = 1; g < k.length; g++) {
-        const code = k[g].charCodeAt(0);
+        const char = required(k[g]);
+        const code = char.charCodeAt(0);
         let i: string;
-        if (code < 256) i = k[g];
-        else if (dict.has(code)) i = dict.get(code) as string;
-        else i = m + c;
+        if (code < 256) i = char;
+        else i = dict.get(code) ?? m + c;
         u.push(i);
         c = i.charAt(0);
         dict.set(y, m + c);
@@ -178,18 +176,30 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                         timeoutMs: 12000,
                     });
                     if (apiResp.ok) {
-                        const payload = JSON.parse(await apiResp.text()) as VeevPlayerPayload;
+                        const payload = schema.read(
+                            schema.parse(await apiResp.text()),
+                            schema.object({
+                                status: schema.optional(schema.text),
+                                file: schema.optional(
+                                    schema.object({
+                                        dv: schema.optional(
+                                            schema.array(schema.object({ s: schema.optional(schema.text) })),
+                                        ),
+                                    }),
+                                ),
+                            }),
+                        );
                         const rawSource = payload.status === 'success' ? payload.file?.dv?.[0]?.s : undefined;
                         if (rawSource) {
                             const source = L(R(rawSource), steps);
                             if (source) {
-                                return {
+                                return compact({
                                     success: true,
                                     url: source,
                                     name: title,
                                     referer: pageUrl,
                                     headers: { Referer: pageUrl },
-                                };
+                                });
                             }
                         }
                     }
@@ -197,7 +207,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             }
             const candidates = extractMediaCandidates(html, pageUrl);
             if (candidates.length > 0) {
-                return { success: true, url: candidates[0].url, name: title, referer: pageUrl };
+                return compact({ success: true, url: required(candidates[0]).url, name: title, referer: pageUrl });
             }
         }
     } catch {}

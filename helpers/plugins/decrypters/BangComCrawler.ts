@@ -1,6 +1,9 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 const PATTERN_VIDEO_DOWNLOAD = /https?:\/\/[^/]+\/video\/download\/([a-z0-9-]+)/i;
 const PATTERN_SET = /https?:\/\/[^/]+\/dvd\/[\w-]+\/[a-z0-9-]+/i;
@@ -15,14 +18,26 @@ export function parseBangComVideoObject(html: string): { contentUrl?: string; na
     for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
         let data: unknown;
         try {
-            data = JSON.parse(m[1]);
+            data = schema.parse(required(m[1]));
         } catch {
             continue;
         }
         for (const item of Array.isArray(data) ? data : [data]) {
-            const obj = item as Record<string, unknown> | null;
+            const obj = schema.read(
+                item,
+                schema.nullable(
+                    schema.object({
+                        '@type': schema.optional(schema.unknown),
+                        contentUrl: schema.optional(schema.unknown),
+                        name: schema.optional(schema.unknown),
+                    }),
+                ),
+            );
             if (obj && obj['@type'] === 'VideoObject' && typeof obj.contentUrl === 'string') {
-                return { contentUrl: obj.contentUrl, name: typeof obj.name === 'string' ? obj.name : undefined };
+                return compact({
+                    contentUrl: obj.contentUrl,
+                    name: typeof obj.name === 'string' ? obj.name : undefined,
+                });
             }
         }
     }
@@ -39,7 +54,12 @@ export function parseBangComFiles(html: string): BangComVideoFile[] {
     if (!raw) return [];
     let data: { files?: Array<{ url?: unknown }> };
     try {
-        data = JSON.parse(unescapeHtml(raw)) as { files?: Array<{ url?: unknown }> };
+        data = schema.read(
+            schema.parse(unescapeHtml(raw)),
+            schema.object({
+                files: schema.optional(schema.array(schema.object({ url: schema.optional(schema.unknown) }))),
+            }),
+        );
     } catch {
         return [];
     }

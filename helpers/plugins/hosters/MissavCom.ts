@@ -1,6 +1,8 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 import { unpackAllPackers } from '../../lib/unpack.ts';
 
 export function extractMissavPlaylistUrl(html: string): string | null {
@@ -13,7 +15,7 @@ export function extractMissavPlaylistUrl(html: string): string | null {
         return `https://surrit.com/${hashM[1]}/playlist.m3u8`;
     }
     const directM = /(https?:\/\/surrit\.com\/[a-f0-9-]+\/playlist\.m3u8)/i.exec(corpus);
-    return directM ? directM[1] : null;
+    return directM?.[1] ?? null;
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -36,18 +38,18 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const hlsUrl = extractMissavPlaylistUrl(html);
     if (hlsUrl) {
-        return {
+        return compact({
             success: true,
             url: hlsUrl,
             name: title,
             referer: pageUrl,
             headers: { Origin: origin, Referer: pageUrl },
-        };
+        });
     }
 
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
-        return { success: true, url: cands[0].url, name: title, referer: pageUrl };
+        return compact({ success: true, url: required(cands[0]).url, name: title, referer: pageUrl });
     }
 
     return { success: false, error: 'MissavCom: playlist UUID not found' };

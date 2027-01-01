@@ -1,6 +1,8 @@
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 const PLAYURL_ALPHABET = '789ABCDEFGHJKLNMPQRSTUVWX23456YZabcdefghijkmnopqrstuvwxyz1';
 const PLAYAPI_RESPONSE_ALPHABET = 'efghijkmnopqrstuvwxyz1789ABCDEFGHJKLNMPQRSTUVWX23456YZabcd';
@@ -60,14 +62,14 @@ export function extractHighpornFileUrl(html: string): string | undefined {
 }
 
 export function extractHighpornIds(html: string): string[] {
-    return [...html.matchAll(/data-src\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
+    return [...html.matchAll(/data-src\s*=\s*"([^"]+)"/g)].map((m) => required(m[1]));
 }
 
 export function extractJavhubButtons(html: string): { id: string; label: string }[] {
     return [...html.matchAll(/<button[^>]*class="[^"]*playbtn[^"]*"[^>]*data-src="([^"]+)"[^>]*>(.*?)<\/button>/g)].map(
         (m) => ({
-            id: m[1],
-            label: unescapeHtml(m[2].replace(/<[^>]+>/g, ' '))
+            id: required(m[1]),
+            label: unescapeHtml(required(m[2]).replace(/<[^>]+>/g, ' '))
                 .replace(/\s+/g, ' ')
                 .trim(),
         }),
@@ -94,7 +96,10 @@ async function requestPlayApiUrl(sourceUrl: string, videoId: string): Promise<st
         timeoutMs: 15000,
     });
     if (!resp.ok) throw new Error(`playapi HTTP ${resp.status}`);
-    const data = JSON.parse(await resp.text()) as { playurl?: unknown };
+    const data = schema.read(
+        schema.parse(await resp.text()),
+        schema.object({ playurl: schema.optional(schema.unknown) }),
+    );
     if (typeof data.playurl !== 'string') throw new Error('playapi returned no playurl');
     return decodeUrl(data.playurl, PLAYAPI_RESPONSE_ALPHABET);
 }

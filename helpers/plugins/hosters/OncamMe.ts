@@ -1,6 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
-import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import type { HosterResult, PluginContext, ResolverHeaders } from '../../lib/plugin_types.ts';
 
 export function oncamFileUrl(html: string): string | undefined {
     const raw = /var f = \[([^\]]+)\]/.exec(html)?.[1];
@@ -34,13 +35,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     }
     const referer = resp.url || pageUrl;
     const title = /<h1 class="content-title"[^>]*>([^<]+)<\/h1>/i.exec(html)?.[1];
-    const headers: Record<string, string> = { Referer: referer };
+    const headers: ResolverHeaders = { Referer: referer };
     if (ctx.jar.size > 0) headers.Cookie = ctx.jar.toHeader();
-    return {
+    return compact({
         success: true,
         url: new URL(path, referer).toString(),
         name: title ? unescapeHtml(title).trim() : undefined,
         referer,
         headers,
-    };
+    });
 }

@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const API_BASE = 'https://api.lixstreamingcaio.com/v2';
 
@@ -43,10 +44,21 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         return { success: false, error: `LixstreamComFolder: API HTTP ${resp.status}` };
     }
 
-    const json = (await resp.json()) as {
-        suid?: string;
-        files?: Array<{ id?: string; display_name?: string; share_id?: string }>;
-    };
+    const json = schema.read(
+        await schema.response(resp),
+        schema.object({
+            suid: schema.optional(schema.text),
+            files: schema.optional(
+                schema.array(
+                    schema.object({
+                        id: schema.optional(schema.text),
+                        display_name: schema.optional(schema.text),
+                        share_id: schema.optional(schema.text),
+                    }),
+                ),
+            ),
+        }),
+    );
     const items = parseLixstreamFolderResponse(json, origin);
     if (items.length === 0) {
         return { success: false, error: 'LixstreamComFolder: no files found' };

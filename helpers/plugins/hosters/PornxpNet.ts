@@ -1,14 +1,16 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function pickPornxpSource(html: string, pageUrl: string): string | undefined {
     let best: { url: string; height: number } | undefined;
     for (const m of html.matchAll(/<source src="([^"]+)"[^>]*type="video\/mp4"/gi)) {
-        const height = Number(/(\d+)\.mp4$/.exec(m[1])?.[1]);
+        const height = Number(/(\d+)\.mp4$/.exec(required(m[1]))?.[1]);
         if (Number.isNaN(height)) continue;
         try {
-            const url = new URL(m[1], pageUrl).toString();
+            const url = new URL(required(m[1]), pageUrl).toString();
             if (!best || height > best.height) best = { url, height };
         } catch {}
     }
@@ -35,5 +37,5 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const html = await resp.text();
     const url = pickPornxpSource(html, pageUrl);
     if (!url) return { success: false, error: 'PornxpNet: no playable stream found' };
-    return { success: true, url, name: pornxpTitle(html), referer: pageUrl, headers: { Referer: pageUrl } };
+    return compact({ success: true, url, name: pornxpTitle(html), referer: pageUrl, headers: { Referer: pageUrl } });
 }

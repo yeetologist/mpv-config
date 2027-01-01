@@ -8,7 +8,7 @@ export async function runWithDeadline<T extends ResolverResult>(
     fn: () => Promise<T>,
     seconds: number,
     label: string,
-): Promise<T> {
+): Promise<T | { success: false; error: string }> {
     const ms = Math.max(100, Math.round(seconds * 1000));
     let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -25,12 +25,12 @@ export async function runWithDeadline<T extends ResolverResult>(
         const value = await Promise.race([fn(), timeoutPromise]);
         if (timer) clearTimeout(timer);
         if (!value) {
-            return { success: false, error: `${label} returned no result` } as T;
+            return { success: false, error: `${label} returned no result` };
         }
         return value;
     } catch (err) {
         if (timer) clearTimeout(timer);
         const msg = err instanceof Error ? err.message : String(err);
-        return { success: false, error: `${label} crashed: ${msg}` } as T;
+        return { success: false, error: `${label} crashed: ${msg}` };
     }
 }

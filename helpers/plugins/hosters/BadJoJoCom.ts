@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -29,11 +30,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (!url) return { success: false, error: 'BadJoJoCom: content_video not found' };
     const title = /<title>(.*?)- badjojo\.com<\/title>/i.exec(html)?.[1] ?? /<h1>(.*?)<\/h1>/i.exec(html)?.[1];
     const pageUrl = resp.url || ctx.url;
-    return {
+    return compact({
         success: true,
         url,
         name: title ? `${unescapeHtml(title).trim()}.flv` : undefined,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const ORIGIN = 'https://vizey.co';
 
@@ -15,20 +17,25 @@ export interface VizeyApi {
 
 export function parseVizeyApi(json: string): VizeyApi {
     try {
-        const parsed = JSON.parse(json) as {
-            success?: unknown;
-            video?: { url?: unknown; filename?: unknown };
-        };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({
+                success: schema.optional(schema.unknown),
+                video: schema.optional(
+                    schema.object({ url: schema.optional(schema.unknown), filename: schema.optional(schema.unknown) }),
+                ),
+            }),
+        );
         const url = parsed.video?.url;
         if (parsed.success === false || typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
             return { success: false };
         }
         const filename = parsed.video?.filename;
-        return {
+        return compact({
             success: true,
             url,
             name: typeof filename === 'string' && filename ? filename : undefined,
-        };
+        });
     } catch {
         return { success: false };
     }
@@ -50,5 +57,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const parsed = parseVizeyApi(await resp.text());
     if (!parsed.success || !parsed.url) return { success: false, error: 'VizeyCo: video not found in API response' };
 
-    return { success: true, url: parsed.url, name: parsed.name, referer: ctx.url, headers: { Referer: ctx.url } };
+    return compact({
+        success: true,
+        url: parsed.url,
+        name: parsed.name,
+        referer: ctx.url,
+        headers: { Referer: ctx.url },
+    });
 }

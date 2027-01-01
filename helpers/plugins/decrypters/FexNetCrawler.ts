@@ -1,5 +1,7 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const shareM = /\/s\/([a-z0-9]+)/i.exec(ctx.url);
@@ -13,7 +15,9 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         headers,
         timeoutMs: 12000,
     });
-    const tokJson = tokResp.ok ? ((await tokResp.json()) as { token?: string }) : {};
+    const tokJson = tokResp.ok
+        ? schema.read(await schema.response(tokResp), schema.object({ token: schema.optional(schema.text) }))
+        : {};
     const authHeaders = tokJson.token ? { ...headers, Authorization: `Bearer ${tokJson.token}` } : headers;
 
     const treeResp = await fetchWithTimeout(`https://api.fex.net/api/v2/file/share/tree/${shareM[1]}`, {
@@ -25,13 +29,29 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         return { success: false, error: `FexNetCrawler: tree API HTTP ${treeResp.status}` };
     }
 
-    const tree = (await treeResp.json()) as {
-        tree?: { name?: string; children?: Array<{ name?: string; download_url?: string; is_dir?: boolean }> };
-    };
+    const tree = schema.read(
+        await schema.response(treeResp),
+        schema.object({
+            tree: schema.optional(
+                schema.object({
+                    name: schema.optional(schema.text),
+                    children: schema.optional(
+                        schema.array(
+                            schema.object({
+                                name: schema.optional(schema.text),
+                                download_url: schema.optional(schema.text),
+                                is_dir: schema.optional(schema.boolean),
+                            }),
+                        ),
+                    ),
+                }),
+            ),
+        }),
+    );
     const items: CrawlItem[] = [];
     for (const c of tree.tree?.children ?? []) {
         if (!c.is_dir && c.download_url) {
-            items.push({ url: c.download_url, name: c.name });
+            items.push(compact({ url: c.download_url, name: c.name }));
         }
     }
 

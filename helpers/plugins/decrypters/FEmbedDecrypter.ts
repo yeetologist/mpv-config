@@ -1,5 +1,7 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 interface FEmbedVideo {
     file?: string;
@@ -14,10 +16,10 @@ function labelRank(label: string | undefined): number {
 export function parseFEmbedSourceTags(html: string, pageUrl: string): CrawlItem[] {
     const items: CrawlItem[] = [];
     for (const tagM of html.matchAll(/<source\s*([^>]+)>/gi)) {
-        const src = /src\s*=\s*["']?([^"'\s>]+)/i.exec(tagM[1])?.[1];
-        const type = /type\s*=\s*["']?video\/([^"'\s>]+)/i.exec(tagM[1])?.[1];
+        const src = /src\s*=\s*["']?([^"'\s>]+)/i.exec(required(tagM[1]))?.[1];
+        const type = /type\s*=\s*["']?video\/([^"'\s>]+)/i.exec(required(tagM[1]))?.[1];
         if (!src || !type) continue;
-        const label = /title\s*=\s*["'](\d+p)/i.exec(tagM[1])?.[1];
+        const label = /title\s*=\s*["'](\d+p)/i.exec(required(tagM[1]))?.[1];
         try {
             const url = new URL(src, pageUrl).toString();
             items.push({ url, name: `FEmbed ${label ?? '1080p'}` });
@@ -31,7 +33,16 @@ export function parseFEmbedApiResponse(json: { success?: boolean; data?: Array<F
     let videos: FEmbedVideo[] = [];
     if (typeof json.data === 'string') {
         try {
-            const parsed = JSON.parse(json.data) as FEmbedVideo[];
+            const parsed = schema.read(
+                schema.parse(json.data),
+                schema.array(
+                    schema.object({
+                        file: schema.optional(schema.text),
+                        label: schema.optional(schema.text),
+                        type: schema.optional(schema.text),
+                    }),
+                ),
+            );
             if (Array.isArray(parsed)) videos = parsed;
         } catch {
             return [];
@@ -43,7 +54,7 @@ export function parseFEmbedApiResponse(json: { success?: boolean; data?: Array<F
         .filter((d) => d.file && /^https?:\/\//i.test(d.file))
         .sort((a, b) => labelRank(b.label) - labelRank(a.label));
     return sorted.map((d) => ({
-        url: d.file as string,
+        url: required(d.file),
         name: d.label ? `FEmbed ${d.label}` : 'FEmbed Video',
     }));
 }
@@ -65,7 +76,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         const html = await pageResp.text();
         const sources = parseFEmbedSourceTags(html, pageResp.url || ctx.url);
         if (sources.length > 0) {
-            return { success: true, title: `FEmbed ${idM[1]}`, items: [sources[0]] };
+            return { success: true, title: `FEmbed ${idM[1]}`, items: [required(sources[0])] };
         }
     }
 
@@ -85,10 +96,27 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         return { success: false, error: `FEmbedDecrypter: API HTTP ${resp.status}` };
     }
 
-    const json = (await resp.json()) as { success?: boolean; data?: Array<FEmbedVideo> | string };
+    const json = schema.read(
+        await schema.response(resp),
+        schema.object({
+            success: schema.optional(schema.boolean),
+            data: schema.optional(
+                schema.union([
+                    schema.text,
+                    schema.array(
+                        schema.object({
+                            file: schema.optional(schema.text),
+                            label: schema.optional(schema.text),
+                            type: schema.optional(schema.text),
+                        }),
+                    ),
+                ]),
+            ),
+        }),
+    );
     const items = parseFEmbedApiResponse(json);
     if (items.length === 0) {
         return { success: false, error: 'FEmbedDecrypter: no playable sources returned' };
     }
-    return { success: true, title: `FEmbed ${idM[1]}`, items: [items[0]] };
+    return { success: true, title: `FEmbed ${idM[1]}`, items: [required(items[0])] };
 }

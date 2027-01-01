@@ -1,29 +1,45 @@
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
-import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import type { CrawlItem, DecrypterResult, PluginContext, ResolverHeaders } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
+
+const mediaSchema = schema.object({
+    id: schema.optional(schema.text),
+    _id: schema.optional(schema.text),
+    isVideo: schema.optional(schema.boolean),
+    is_video: schema.optional(schema.boolean),
+    playbackUrl: schema.optional(schema.text),
+    playback_url: schema.optional(schema.text),
+    videoUrl: schema.optional(schema.text),
+    video_url: schema.optional(schema.text),
+});
 
 const STATE_RE = /window\.__PRELOADED_STATE__ = (\{.*?\})<\/script>/s;
 const SINGLE_MEDIA_RE = /^\/([\w-]+)(?:\/(?:media|video)\/([a-f0-9-]{24,}))?/i;
 const PAGE_SIZE = 14;
 const MAX_PAGES = 100;
 
-type JsonObject = Record<string, unknown>;
+type JsonObject = {
+    video?: unknown;
+    medias?: unknown;
+    type?: unknown;
+    image?: unknown;
+    nextCursor?: unknown;
+    media?: unknown;
+    next_cursor?: unknown;
+} & Record<string, unknown>;
 
-interface VscoMedia {
-    id?: string;
-    _id?: string;
-    isVideo?: boolean;
-    is_video?: boolean;
-    playbackUrl?: string;
-    playback_url?: string;
-    videoUrl?: string;
-    video_url?: string;
+type VscoMedia = schema.Input<typeof mediaSchema>;
+
+function asObject(value: unknown): JsonObject | undefined {
+    return schema.isRecord(value) ? value : undefined;
 }
-
 function walk(root: unknown, path: Array<string | number>): unknown {
     let cur: unknown = root;
     for (const key of path) {
         if (!cur || typeof cur !== 'object') return undefined;
-        cur = (cur as JsonObject)[String(key)];
+        cur = Array.isArray(cur) ? cur[Number(key)] : asObject(cur)?.[String(key)];
     }
     return cur;
 }
@@ -32,8 +48,8 @@ export function extractVscoPreloadedState(html: string): JsonObject | null {
     const m = STATE_RE.exec(html);
     if (!m) return null;
     try {
-        const parsed = JSON.parse(m[1].replace(/:undefined(?=[,}])/g, ':null')) as unknown;
-        return parsed && typeof parsed === 'object' ? (parsed as JsonObject) : null;
+        const parsed = schema.parse(required(m[1]).replace(/:undefined(?=[,}])/g, ':null'));
+        return asObject(parsed) ?? null;
     } catch {
         return null;
     }
@@ -63,7 +79,7 @@ export function parseVscoSingleMedia(
     username: string,
     referer: string,
 ): CrawlItem[] {
-    const media = walk(state, ['medias', 'byId', mediaId, 'media']) as VscoMedia | undefined;
+    const media = schema.tryRead(walk(state, ['medias', 'byId', mediaId, 'media']), mediaSchema);
     const item = toVscoItem(media, username, referer);
     return item ? [item] : [];
 }
@@ -79,31 +95,32 @@ export function parseVscoProfileState(state: JsonObject, username: string, refer
     const site = walk(state, ['sites', 'siteByUsername', username, 'site']);
     const siteIdRaw = walk(site, ['id']);
     const siteId = siteIdRaw === undefined || siteIdRaw === null ? undefined : String(siteIdRaw);
-    const pageInfo = siteId ? (walk(state, ['medias', 'bySiteId', siteId]) as JsonObject | undefined) : undefined;
-    const images = walk(state, ['entities', 'images']) as JsonObject | undefined;
-    const videos = walk(state, ['entities', 'videos']) as JsonObject | undefined;
-    const list = (pageInfo?.medias as unknown[] | undefined) ?? [];
+    const pageInfo = siteId ? asObject(walk(state, ['medias', 'bySiteId', siteId])) : undefined;
+    const images = asObject(walk(state, ['entities', 'images']));
+    const videos = asObject(walk(state, ['entities', 'videos']));
+    const list = schema.tryRead(pageInfo?.medias, schema.array(schema.unknown)) ?? [];
 
     const items: CrawlItem[] = [];
     for (const entry of list) {
         if (!entry || typeof entry !== 'object') continue;
-        const weak = entry as JsonObject;
+        const weak = asObject(entry);
+        if (!weak) continue;
         const type = String(weak.type ?? '');
         const ref = type === 'image' ? weak.image : weak.video;
         if (ref === undefined || ref === null) continue;
-        const media = (type === 'image' ? images : videos)?.[String(ref)] as VscoMedia | undefined;
+        const media = schema.tryRead((type === 'image' ? images : videos)?.[String(ref)], mediaSchema);
         const item = toVscoItem(media, username, referer);
         if (item) items.push(item);
     }
 
     const authToken = walk(state, ['users', 'currentUser', 'tkn']);
     const nextCursor = pageInfo?.nextCursor;
-    return {
+    return compact({
         siteId,
         authToken: typeof authToken === 'string' && authToken.length > 0 ? authToken : undefined,
         nextCursor: typeof nextCursor === 'string' && nextCursor.length > 0 ? nextCursor : null,
         items,
-    };
+    });
 }
 
 export function parseVscoApiPage(
@@ -111,13 +128,14 @@ export function parseVscoApiPage(
     username: string,
     referer: string,
 ): { items: CrawlItem[]; nextCursor: string | null } {
-    const entries = (payload.media as unknown[] | undefined) ?? [];
+    const entries = schema.tryRead(payload.media, schema.array(schema.unknown)) ?? [];
     const items: CrawlItem[] = [];
     for (const entry of entries) {
         if (!entry || typeof entry !== 'object') continue;
-        const obj = entry as JsonObject;
+        const obj = asObject(entry);
+        if (!obj) continue;
         if (String(obj.type ?? '') !== 'video') continue;
-        const item = toVscoItem(obj.video as VscoMedia | undefined, username, referer);
+        const item = toVscoItem(schema.tryRead(obj.video, mediaSchema), username, referer);
         if (item) items.push(item);
     }
     const next = payload.next_cursor;
@@ -126,7 +144,7 @@ export function parseVscoApiPage(
 
 export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     const url = ctx.url.replace(/^http:\/\//i, 'https://');
-    const headers: Record<string, string> = { 'User-Agent': DEFAULT_USER_AGENT };
+    const headers: ResolverHeaders = { 'User-Agent': DEFAULT_USER_AGENT };
 
     const resp = await fetchWithTimeout(url, { jar: ctx.jar, headers, timeoutMs: 15000 });
     if (resp.status === 404) {
@@ -171,7 +189,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
     let cursor = profile.nextCursor;
     for (let page = 0; cursor && page < MAX_PAGES; page++) {
         const query = new URLSearchParams({ site_id: siteId, limit: String(PAGE_SIZE), cursor });
-        const apiHeaders: Record<string, string> = {
+        const apiHeaders: ResolverHeaders = {
             ...headers,
             Accept: 'application/json, text/javascript, */*; q=0.01',
             'X-Requested-With': 'XMLHttpRequest',
@@ -183,7 +201,11 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
             timeoutMs: 15000,
         });
         if (!apiResp.ok) break;
-        const parsed = parseVscoApiPage((await apiResp.json()) as JsonObject, username, pageUrl);
+        const parsed = parseVscoApiPage(
+            schema.read(await schema.response(apiResp), schema.dictionary(schema.unknown)),
+            username,
+            pageUrl,
+        );
         let fresh = 0;
         for (const item of parsed.items) {
             if (seen.has(item.url)) continue;

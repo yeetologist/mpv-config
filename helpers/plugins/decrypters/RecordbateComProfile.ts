@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 const SLUG_RE = /\/videos\/([^<>"/]+)/g;
 const MAX_PAGES = 50;
@@ -12,7 +13,7 @@ export function findRecordbateNextPage(html: string, page: number): string | nul
 export function parseRecordbateProfilePage(html: string, pageUrl: string, seen: Set<string>): CrawlItem[] {
     const items: CrawlItem[] = [];
     for (const m of html.matchAll(SLUG_RE)) {
-        const slug = m[1];
+        const slug = required(m[1]);
         if (seen.has(slug)) continue;
         seen.add(slug);
         try {

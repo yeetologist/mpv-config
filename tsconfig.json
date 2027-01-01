@@ -5,10 +5,30 @@
         "module": "esnext",
         "moduleResolution": "bundler",
         "allowImportingTsExtensions": true,
-        "lib": ["es2022", "dom"],
+        "lib": [
+            "es2022",
+            "dom"
+        ],
         "strict": true,
-        "skipLibCheck": true,
-        "types": ["bun"]
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+        "noPropertyAccessFromIndexSignature": true,
+        "noImplicitReturns": true,
+        "noFallthroughCasesInSwitch": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "types": [
+            "bun"
+        ],
+        "noImplicitOverride": true,
+        "noUncheckedSideEffectImports": true,
+        "verbatimModuleSyntax": true,
+        "isolatedModules": true,
+        "allowUnreachableCode": false,
+        "allowUnusedLabels": false
     },
-    "include": ["helpers/**/*.ts", "script-opts/*.ts"]
+    "include": [
+        "helpers/**/*.ts",
+        "script-opts/*.ts"
+    ]
 }

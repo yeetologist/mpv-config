@@ -1,9 +1,13 @@
 import { fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { absoluteUrl, jsonSourceEntries, pickBestJdSource } from '../jd_sources.ts';
 
 export function pickJavhdSource(json: unknown): string | undefined {
-    const sources = typeof json === 'object' && json !== null ? (json as { sources?: unknown }).sources : undefined;
+    const sources =
+        typeof json === 'object' && json !== null
+            ? schema.read(json, schema.object({ sources: schema.optional(schema.unknown) })).sources
+            : undefined;
     return pickBestJdSource(jsonSourceEntries(sources, 'src'));
 }
 
@@ -25,8 +29,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const res = await fetchWithTimeout(apiUrl, { jar: ctx.jar, headers: { Referer: pageUrl }, timeoutMs: 15000 });
     if (!res.ok) return { success: false, error: `JavhdCom: player API HTTP ${res.status}` };
-    const json: unknown = await res.json().catch(() => null);
-    const returnedId = typeof json === 'object' && json !== null ? String((json as { id?: unknown }).id ?? '') : '';
+    const json: unknown = await schema.response(res).catch(() => null);
+    const returnedId =
+        typeof json === 'object' && json !== null
+            ? String(schema.read(json, schema.object({ id: schema.optional(schema.unknown) })).id ?? '')
+            : '';
     if (![id1, id2, id3].includes(returnedId)) return { success: false, error: 'JavhdCom: video offline or removed' };
 
     const raw = pickJavhdSource(json);

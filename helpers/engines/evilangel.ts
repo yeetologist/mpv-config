@@ -1,6 +1,8 @@
+import { compact } from '../lib/compact.ts';
 import { getPluginAuth } from '../lib/cookies.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { extractMediaCandidates, extractPageTitle } from './generic_media.ts';
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -27,13 +29,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
-        return {
+        return compact({
             success: true,
-            url: cands[0].url,
+            url: required(cands[0]).url,
             name: title,
             referer: pageUrl,
             headers: { Cookie: ctx.jar.toHeader(), Referer: pageUrl },
-        };
+        });
     }
 
     return {

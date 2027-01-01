@@ -1,7 +1,9 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import { sniffMediaUrl } from '../../lib/playwright.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const fidM = /\/(?:e|v|d)\/([A-Za-z0-9]+)/.exec(ctx.url);
@@ -21,23 +23,23 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         const title = extractPageTitle(html);
         const cands = extractMediaCandidates(html, resp.url || embedUrl);
         if (cands.length > 0) {
-            return {
+            return compact({
                 success: true,
-                url: cands[0].url,
+                url: required(cands[0]).url,
                 name: title,
                 referer: resp.url || embedUrl,
                 headers: { Referer: resp.url || embedUrl },
-            };
+            });
         }
         const sniffed = await sniffMediaUrl(resp.url || embedUrl, { timeoutMs: 12000, referer: `${origin}/` });
         if (sniffed.url) {
-            return {
+            return compact({
                 success: true,
                 url: sniffed.url,
                 name: title || sniffed.title,
                 referer: sniffed.headers?.Referer || embedUrl,
                 headers: sniffed.headers,
-            };
+            });
         }
     }
 

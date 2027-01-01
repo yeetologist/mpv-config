@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { fetchWithTimeout } from '../../lib/http.ts';
 import { sniffMediaUrl } from '../../lib/playwright.ts';
@@ -19,11 +20,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const html = await resp.text();
     const sniffed = await sniffMediaUrl(pageUrl, { timeoutMs: 12000, referer: ctx.url });
     if (!sniffed.url) return { success: false, error: 'BestcamTv: no stream found (browser sniffing failed)' };
-    return {
+    return compact({
         success: true,
         url: sniffed.url,
         name: bestcamTitle(html) ?? sniffed.title,
         referer: sniffed.headers?.Referer || pageUrl,
         headers: sniffed.headers,
-    };
+    });
 }

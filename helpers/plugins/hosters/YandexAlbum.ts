@@ -1,6 +1,8 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
-import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import type { HosterResult, PluginContext, ResolverHeaders } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const ALBUM_MODELS_URL = 'https://disk.yandex.ru/album-models/?_m=do-get-resource-url';
 const CLIENT_VERSION = '77.3';
@@ -12,9 +14,9 @@ function escapeRegExp(value: string): string {
 export function extractYandexJsonString(text: string, key: string): string | null {
     const re = new RegExp(`"${escapeRegExp(key)}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`);
     const m = re.exec(text);
-    if (!m) return null;
+    if (m?.[1] === undefined) return null;
     try {
-        return JSON.parse(`"${m[1]}"`) as string;
+        return schema.read(schema.parse(`"${m[1]}"`), schema.text);
     } catch {
         return m[1];
     }
@@ -28,7 +30,7 @@ export function buildYandexAlbumItemId(rawUrl: string): string | null {
         return null;
     }
     const m = /([a-f0-9]{24,})$/.exec(path);
-    return m ? m[1] : null;
+    return m?.[1] ?? null;
 }
 
 export function buildYandexAlbumResourceId(publicKey: string, itemId: string): string {
@@ -43,7 +45,7 @@ export function normalizeYandexAlbumFileUrl(file: string): string | null {
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
-    const headers: Record<string, string> = {
+    const headers: ResolverHeaders = {
         'User-Agent': DEFAULT_USER_AGENT,
         'Accept-Language': 'en-US,en;q=0.5',
     };
@@ -94,7 +96,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `YandexAlbum: album-models returned no file url (HTTP ${apiResp.status})` };
     }
 
-    const outHeaders: Record<string, string> = { Referer: pageUrl };
+    const outHeaders: ResolverHeaders = { Referer: pageUrl };
     if (ctx.jar.size > 0) outHeaders.Cookie = ctx.jar.toHeader();
-    return { success: true, url: direct, name: extractPageTitle(html), referer: pageUrl, headers: outHeaders };
+    return compact({ success: true, url: direct, name: extractPageTitle(html), referer: pageUrl, headers: outHeaders });
 }

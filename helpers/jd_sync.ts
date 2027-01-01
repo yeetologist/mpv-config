@@ -3,12 +3,15 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import './lib/env.ts';
 import { auditCoverage, buildCatalogAndRegistry } from './jd_catalog_builder.ts';
+import { parseTypeScript } from './lib/source_checks.ts';
 
-export const DEFAULT_MIRROR = process.env.JD_MIRROR || '';
-export const DEFAULT_MPV = join(process.env.APPDATA || '', 'mpv');
+const { JD_MIRROR, APPDATA } = process.env;
+
+export const DEFAULT_MIRROR = JD_MIRROR || '';
+export const DEFAULT_MPV = join(APPDATA || '', 'mpv');
 export const PLUGINS = 'svn_trunk/src/jd/plugins';
 
-export const SOURCES: Record<string, [string, string]> = {
+export const SOURCES = {
     bunkr: ['decrypter/BunkrAlbum.java', 'Bunkr'],
     fileditch: ['hoster/FileDitchCom.java', 'FileDitch'],
     filester: ['hoster/FilesterMe.java', 'Filester'],
@@ -19,7 +22,7 @@ export const SOURCES: Record<string, [string, string]> = {
     dood: ['hoster/DoodstreamCom.java', 'DoodStream'],
     lulustream: ['hoster/LulustreamCom.java', 'LuluStream'],
     alldebrid: ['hoster/AllDebridCom.java', 'AllDebrid'],
-};
+} satisfies Record<string, [string, string]>;
 
 export interface ExtractedFacts {
     sources: Record<string, { file: string; checked: boolean }>;
@@ -76,8 +79,8 @@ function lineOf(text: string, needle: string): number | null {
 
 function firstDomainArray(text: string): string[] {
     const m = /new\s+String\[\]\s*\{([^}]*)\}/s.exec(text);
-    if (!m) return [];
-    return Array.from(m[1].matchAll(/"([^"]+)"/g), (x) => x[1]);
+    if (!m?.[1]) return [];
+    return Array.from(m[1].matchAll(/"([^"]+)"/g), (x) => x[1]).filter((value) => value !== undefined);
 }
 
 function arrayInsideMethod(text: string, method: string): string[] {
@@ -85,8 +88,8 @@ function arrayInsideMethod(text: string, method: string): string[] {
     if (start < 0) return [];
     const segment = text.slice(start, start + 4000);
     const m = /new\s+String\[\]\s*\{([^}]*)\}/s.exec(segment);
-    if (!m) return [];
-    return Array.from(m[1].matchAll(/"([^"]+)"/g), (x) => x[1]);
+    if (!m?.[1]) return [];
+    return Array.from(m[1].matchAll(/"([^"]+)"/g), (x) => x[1]).filter((value) => value !== undefined);
 }
 
 function addsInsideMethod(text: string, method: string): string[] {
@@ -94,12 +97,14 @@ function addsInsideMethod(text: string, method: string): string[] {
     if (start < 0) return [];
     const end = text.indexOf('\n    }', start);
     const segment = text.slice(start, end > start ? end : start + 4000);
-    return Array.from(segment.matchAll(/\.add\(\s*"([^"]+)"\s*\)/g), (x) => x[1]);
+    return Array.from(segment.matchAll(/\.add\(\s*"([^"]+)"\s*\)/g), (x) => x[1]).filter(
+        (value) => value !== undefined,
+    );
 }
 
 function stringConstant(text: string, name: string): string | null {
     const m = new RegExp(`${name}\\s*=\\s*"([^"]+)"`).exec(text);
-    return m ? m[1] : null;
+    return m?.[1] ?? null;
 }
 
 function sortedUnique(arr: string[]): string[] {
@@ -110,7 +115,7 @@ export function extractFacts(mirror: string): ExtractedFacts {
     const base = join(mirror, PLUGINS);
     const facts: ExtractedFacts = { sources: {}, drift_notes: [] };
 
-    const load = (key: string): string | null => {
+    const load = (key: keyof typeof SOURCES): string | null => {
         const [rel] = SOURCES[key];
         const p = join(base, rel);
         if (!isFile(p)) {
@@ -157,27 +162,40 @@ export function extractFacts(mirror: string): ExtractedFacts {
     return facts;
 }
 
-function escapeRegExp(s: string): string {
-    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 function tsSet(name: string, values: string[]): string {
     if (values.length === 0) return `export const ${name} = new Set<string>();`;
+    const inline = `export const ${name} = new Set([${values.map((v) => `'${v}'`).join(', ')}]);`;
+    if (inline.length <= 120) return inline;
     const inner = values.map((v) => `    '${v}',`).join('\n');
     return `export const ${name} = new Set([\n${inner}\n]);`;
 }
 
-function renderBlock(key: string, source: string, body: string): string {
-    return `// >>> JD-SYNC: ${key} (generated from ${source}; run helpers/jd_sync.ts --apply)\n${body.trimEnd()}\n// <<< JD-SYNC: ${key}`;
+function exportedConstants(source: string) {
+    const constants = new Map<string, { start: number; end: number }>();
+    for (const statement of parseTypeScript(source).program.body) {
+        if (statement.type !== 'ExportNamedDeclaration') continue;
+        const decl = statement.declaration;
+        if (decl?.type !== 'VariableDeclaration' || decl.kind !== 'const') continue;
+        for (const { id, init } of decl.declarations) {
+            if (id.type === 'Identifier' && init?.start != null && init.end != null) {
+                constants.set(id.name, { start: init.start, end: init.end });
+            }
+        }
+    }
+    return constants;
 }
 
-function subBlock(text: string, key: string, source: string, body: string): { newText: string; changed: boolean } {
-    const startPrefix = escapeRegExp(`// >>> JD-SYNC: ${key} `);
-    const endMarker = escapeRegExp(`// <<< JD-SYNC: ${key}`);
-    const pat = new RegExp(`${startPrefix}[\\s\\S]*?${endMarker}`);
-    const block = renderBlock(key, source, body);
-    if (!pat.test(text)) return { newText: text, changed: false };
-    const newText = text.replace(pat, () => block);
+export function updateConstants(text: string, body: string): { newText: string; changed: boolean } {
+    const current = exportedConstants(text);
+    const edits = Array.from(exportedConstants(body), ([name, replacement]) => {
+        const target = current.get(name);
+        if (!target) throw new Error(`Missing exported constant ${name}`);
+        return { ...target, value: body.slice(replacement.start, replacement.end) };
+    });
+    let newText = text;
+    for (const { start, end, value } of edits.sort((a, b) => b.start - a.start)) {
+        newText = newText.slice(0, start) + value + newText.slice(end);
+    }
     return { newText, changed: newText !== text };
 }
 
@@ -206,7 +224,7 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
         for (const name of ['hosters/Bunkr.ts', 'decrypters/BuiltinFolder.ts']) {
             const p = join(mpvDir, 'helpers', 'plugins', name);
             if (!isFile(p)) continue;
-            const res = subBlock(readText(p), 'bunkr', SOURCES.bunkr[0], body);
+            const res = updateConstants(readText(p), body);
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
                 changed.push(`helpers/plugins/${name}`);
@@ -217,12 +235,7 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
     if (facts.saint?.domains?.length) {
         const p = join(mpvDir, 'helpers', 'plugins', 'hosters', 'SaintTo.ts');
         if (isFile(p)) {
-            const res = subBlock(
-                readText(p),
-                'saint',
-                SOURCES.saint[0],
-                tsSet('SUPPORTED_DOMAINS', facts.saint.domains),
-            );
+            const res = updateConstants(readText(p), tsSet('SUPPORTED_DOMAINS', facts.saint.domains));
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
                 changed.push('helpers/plugins/hosters/SaintTo.ts');
@@ -233,7 +246,7 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
     if (facts.dood?.domains?.length) {
         const p = join(mpvDir, 'helpers', 'plugins', 'hosters', 'DoodstreamCom.ts');
         if (isFile(p)) {
-            const res = subBlock(readText(p), 'dood', SOURCES.dood[0], tsSet('SUPPORTED_DOMAINS', facts.dood.domains));
+            const res = updateConstants(readText(p), tsSet('SUPPORTED_DOMAINS', facts.dood.domains));
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
                 changed.push('helpers/plugins/hosters/DoodstreamCom.ts');
@@ -246,8 +259,8 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
         if (isFile(p)) {
             const pattern = pixeldrainRegex(facts.pixeldrain.domains);
             const escaped = pattern.replace(/\\/g, '\\\\');
-            const body = `// eu.cc is this setup's own 6 GB-limit mirror, not a JDownloader domain\nexport const PIXELDRAIN_DOMAINS_RE =\n    '${escaped}';`;
-            const res = subBlock(readText(p), 'pixeldrain', SOURCES.pixeldrain[0], body);
+            const body = `export const PIXELDRAIN_DOMAINS_RE =\n    '${escaped}';`;
+            const res = updateConstants(readText(p), body);
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
                 changed.push('helpers/plugins/decrypters/BuiltinFolder.ts');
@@ -259,7 +272,7 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
         const p = join(mpvDir, 'helpers', 'plugins', 'hosters', 'AllDebridCom.ts');
         if (isFile(p)) {
             const body = `export const ALLDEBRID_API_BASE = '${facts.alldebrid.api_base}';`;
-            const res = subBlock(readText(p), 'alldebrid', SOURCES.alldebrid[0], body);
+            const res = updateConstants(readText(p), body);
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
                 changed.push('helpers/plugins/hosters/AllDebridCom.ts');
@@ -274,7 +287,7 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
                 tsSet('SUPPORTED_DOMAINS', facts.lulustream.domains),
                 tsSet('DEAD_DOMAINS', facts.lulustream.dead_domains ?? []),
             ].join('\n');
-            const res = subBlock(readText(p), 'lulustream', SOURCES.lulustream[0], body);
+            const res = updateConstants(readText(p), body);
             if (res.changed) {
                 writeFileSync(p, res.newText, 'utf8');
                 changed.push('helpers/plugins/hosters/LulustreamCom.ts');
@@ -287,8 +300,8 @@ export function applyFacts(facts: ExtractedFacts, mpvDir: string): string[] {
 
 function extractTsSetStrings(text: string, constName: string): Set<string> {
     const m = new RegExp(`${constName}\\s*=\\s*new Set\\(\\[([\\s\\S]*?)\\]\\)`).exec(text);
-    if (!m) return new Set();
-    return new Set(Array.from(m[1].matchAll(/'([^']+)'/g), (x) => x[1]));
+    if (!m?.[1]) return new Set();
+    return new Set(Array.from(m[1].matchAll(/'([^']+)'/g), (x) => x[1]).filter((value) => value !== undefined));
 }
 
 export function report(facts: ExtractedFacts, mpvDir: string): string[] {
@@ -361,8 +374,10 @@ export function pullMirror(mirror: string): [boolean, string] {
 }
 
 function main(argv: string[]): number {
-    let mirror = process.env.JD_MIRROR || DEFAULT_MIRROR;
-    let mpvDir = process.env.MPV_HOME_DIR || DEFAULT_MPV;
+    const { JD_MIRROR, MPV_HOME_DIR } = process.env;
+
+    let mirror = JD_MIRROR || DEFAULT_MIRROR;
+    let mpvDir = MPV_HOME_DIR || DEFAULT_MPV;
     let check = false;
     let apply = false;
     let pull = false;
@@ -373,15 +388,23 @@ function main(argv: string[]): number {
 
     for (let i = 0; i < argv.length; i++) {
         const a = argv[i];
+        const next = argv[i + 1];
         if (a === '--check') check = true;
         else if (a === '--apply') apply = true;
         else if (a === '--pull') pull = true;
         else if (a === '--json') asJson = true;
         else if (a === '--build-catalog') buildCatalog = true;
         else if (a === '--audit-coverage') doAudit = true;
-        else if (a === '--list-md' && argv[i + 1]) listMd = argv[++i];
-        else if (a === '--mirror' && argv[i + 1]) mirror = argv[++i];
-        else if (a === '--mpv' && argv[i + 1]) mpvDir = argv[++i];
+        else if (a === '--list-md' && next) {
+            listMd = next;
+            i++;
+        } else if (a === '--mirror' && next) {
+            mirror = next;
+            i++;
+        } else if (a === '--mpv' && next) {
+            mpvDir = next;
+            i++;
+        }
     }
 
     if (doAudit && !buildCatalog && !apply && !check) {
@@ -392,17 +415,25 @@ function main(argv: string[]): number {
 
     if (!check && !apply && !buildCatalog) check = true;
 
-    const result: Record<string, unknown> = {
+    const result: {
+        mirror: string;
+        pulled: { ok: boolean; detail: string } | null;
+        applied: string[];
+        drift: string[];
+        errors: string[];
+        coverage?: ReturnType<typeof auditCoverage>;
+        facts?: Omit<ExtractedFacts, 'sources'>;
+    } = {
         mirror,
         pulled: null,
-        applied: [] as string[],
-        drift: [] as string[],
-        errors: [] as string[],
+        applied: [],
+        drift: [],
+        errors: [],
     };
     const pluginsDir = join(mirror, PLUGINS);
     if (!isDir(pluginsDir)) {
         const err = `mirror not found at ${pluginsDir}`;
-        (result.errors as string[]).push(err);
+        result.errors.push(err);
         console.log(asJson ? JSON.stringify(result, null, 2) : err);
         return 2;
     }

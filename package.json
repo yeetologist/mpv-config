@@ -3,11 +3,22 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "check": "bun helpers/check.ts",
+        "format:lua": "stylua --verify scripts script-modules",
         "typecheck": "tsc --noEmit",
-        "lint": "biome check",
+        "lint": "biome check --error-on-warnings",
         "test:links": "bun helpers/test_links.ts"
     },
     "devDependencies": {
-        "@types/bun": "latest"
+        "@babel/parser": "7.29.21",
+        "@babel/types": "7.29.20",
+        "@biomejs/biome": "2.6.10",
+        "@types/bun": "latest",
+        "@types/luaparse": "0.2.13",
+        "luaparse": "0.3.1",
+        "typescript": "7.0.2"
+    },
+    "dependencies": {
+        "valibot": "1.6.0"
     }
 }

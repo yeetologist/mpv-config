@@ -3,6 +3,7 @@ import { resolve as kvsResolve } from '../../engines/kvs.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { playResult } from '../kvs_shared.ts';
 
 const OK_QUALITY_HEIGHT: [string, number][] = [
@@ -16,12 +17,10 @@ const OK_QUALITY_HEIGHT: [string, number][] = [
 ];
 
 export function decryptOkRuSessionKey(encrypted: string, password: string): string {
-    const box = JSON.parse(Buffer.from(encrypted, 'base64').toString('utf8')) as {
-        salt: string;
-        iv: string;
-        ciphertext: string;
-        iterations: number;
-    };
+    const box = schema.read(
+        schema.parse(Buffer.from(encrypted, 'base64').toString('utf8')),
+        schema.object({ salt: schema.text, iv: schema.text, ciphertext: schema.text, iterations: schema.number }),
+    );
     const key = pbkdf2Sync(password, Buffer.from(box.salt, 'hex'), box.iterations, 32, 'sha512');
     const decipher = createDecipheriv('aes-256-cbc', key, Buffer.from(box.iv, 'hex'));
     return Buffer.concat([decipher.update(Buffer.from(box.ciphertext, 'base64')), decipher.final()]).toString('utf8');

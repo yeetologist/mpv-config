@@ -1,5 +1,6 @@
 import { looksOffline } from '../../engines/generic_media.ts';
 import { parsePornEmbedHtml } from '../../engines/porn_embed.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
 import { getPluginSpec } from '../../lib/spec_loader.ts';
@@ -38,5 +39,5 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
                 : `${ctx.entry.id}: no embedded videos found`,
         };
     }
-    return { success: true, title, items: found };
+    return compact({ success: true, title, items: found });
 }

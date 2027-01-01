@@ -1,11 +1,13 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractPCloudCode(rawUrl: string): { code: string; eu: boolean } | null {
     const m = /[?&]code=([A-Za-z0-9]+)/.exec(rawUrl);
     if (!m) return null;
     const eu = /(?:^|\.)e\.pcloud\.link$/i.test(new URL(rawUrl).hostname);
-    return { code: m[1], eu };
+    return { code: required(m[1]), eu };
 }
 
 export async function resolve(ctx: PluginContext): Promise<HosterResult> {
@@ -24,7 +26,15 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `PCloudCom: API HTTP ${resp.status}` };
     }
 
-    const json = (await resp.json()) as { result?: number; error?: string; hosts?: string[]; path?: string };
+    const json = schema.read(
+        await schema.response(resp),
+        schema.object({
+            result: schema.optional(schema.number),
+            error: schema.optional(schema.text),
+            hosts: schema.optional(schema.array(schema.text)),
+            path: schema.optional(schema.text),
+        }),
+    );
     if (json.result !== 0 || !json.hosts?.length || !json.path) {
         return { success: false, error: `PCloudCom: ${json.error || 'unable to get publink download'}` };
     }

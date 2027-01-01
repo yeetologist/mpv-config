@@ -1,5 +1,13 @@
+import { compact } from '../../lib/compact.ts';
 import { type CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
+
+interface TwitterTrack {
+    isEventGeoblocked?: unknown;
+    playbackUrl?: unknown;
+    vmapUrl?: unknown;
+}
 
 const TWITTER_BEARER =
     'AAAAAAAAAAAAAAAAAAAAAIK1zgAAAAAA2tUWuhGZ2JceoId5GwYWU5GspY4%3DUq7gzFoCZs1QfwGoVdvSac3IniczZEYXIcDyumCauIXpcAPorE';
@@ -20,9 +28,20 @@ export function extractTweetId(url: string): string | null {
 export function parseTwitterTrack(
     json: string,
 ): { playbackUrl: string | null; vmapUrl: string | null; geoblocked: boolean } | null {
-    let track: Record<string, unknown> | undefined;
+    let track: TwitterTrack | undefined;
     try {
-        track = (JSON.parse(json) as { track?: Record<string, unknown> }).track;
+        track = schema.read(
+            schema.parse(json),
+            schema.object({
+                track: schema.optional(
+                    schema.object({
+                        isEventGeoblocked: schema.optional(schema.unknown),
+                        playbackUrl: schema.optional(schema.unknown),
+                        vmapUrl: schema.optional(schema.unknown),
+                    }),
+                ),
+            }),
+        ).track;
     } catch {
         return null;
     }
@@ -45,19 +64,25 @@ export function parseTwitterVmap(xml: string): string | null {
 
 async function getGuestToken(jar: CookieJar, signal?: AbortSignal): Promise<string | null> {
     try {
-        const resp = await fetchWithTimeout('https://api.x.com/1.1/guest/activate.json', {
-            jar,
-            method: 'POST',
-            headers: {
-                'User-Agent': DEFAULT_USER_AGENT,
-                Authorization: `Bearer ${TWITTER_BEARER}`,
-                ...API_HEADERS,
-            },
-            timeoutMs: 10000,
-            signal,
-        });
+        const resp = await fetchWithTimeout(
+            'https://api.x.com/1.1/guest/activate.json',
+            compact({
+                jar,
+                method: 'POST',
+                headers: {
+                    'User-Agent': DEFAULT_USER_AGENT,
+                    Authorization: `Bearer ${TWITTER_BEARER}`,
+                    ...API_HEADERS,
+                },
+                timeoutMs: 10000,
+                signal,
+            }),
+        );
         if (!resp.ok) return null;
-        const parsed = (await resp.json()) as { guest_token?: unknown };
+        const parsed = schema.read(
+            await schema.response(resp),
+            schema.object({ guest_token: schema.optional(schema.unknown) }),
+        );
         return typeof parsed.guest_token === 'string' ? parsed.guest_token : null;
     } catch {
         return null;
@@ -65,12 +90,15 @@ async function getGuestToken(jar: CookieJar, signal?: AbortSignal): Promise<stri
 }
 
 async function fetchVmap(vmapUrl: string, ctx: PluginContext): Promise<string | null> {
-    const resp = await fetchWithTimeout(vmapUrl, {
-        jar: ctx.jar,
-        headers: { 'User-Agent': DEFAULT_USER_AGENT, Referer: 'https://x.com/' },
-        timeoutMs: 15000,
-        signal: ctx.signal,
-    });
+    const resp = await fetchWithTimeout(
+        vmapUrl,
+        compact({
+            jar: ctx.jar,
+            headers: { 'User-Agent': DEFAULT_USER_AGENT, Referer: 'https://x.com/' },
+            timeoutMs: 15000,
+            signal: ctx.signal,
+        }),
+    );
     if (!resp.ok) return null;
     return parseTwitterVmap(await resp.text());
 }
@@ -100,12 +128,15 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     if (guestToken) headers['x-guest-token'] = guestToken;
 
     try {
-        const resp = await fetchWithTimeout(`https://api.x.com/1.1/videos/tweet/config/${tweetId}.json`, {
-            jar: ctx.jar,
-            headers,
-            timeoutMs: 15000,
-            signal: ctx.signal,
-        });
+        const resp = await fetchWithTimeout(
+            `https://api.x.com/1.1/videos/tweet/config/${tweetId}.json`,
+            compact({
+                jar: ctx.jar,
+                headers,
+                timeoutMs: 15000,
+                signal: ctx.signal,
+            }),
+        );
         if (resp.status === 400 || resp.status === 403 || resp.status === 404) {
             return { success: false, error: `TwitterCom: video not found (HTTP ${resp.status})` };
         }
@@ -125,12 +156,15 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     } catch {}
 
     try {
-        const pageResp = await fetchWithTimeout(`https://x.com/i/videos/tweet/${tweetId}`, {
-            jar: ctx.jar,
-            headers: { 'User-Agent': DEFAULT_USER_AGENT },
-            timeoutMs: 15000,
-            signal: ctx.signal,
-        });
+        const pageResp = await fetchWithTimeout(
+            `https://x.com/i/videos/tweet/${tweetId}`,
+            compact({
+                jar: ctx.jar,
+                headers: { 'User-Agent': DEFAULT_USER_AGENT },
+                timeoutMs: 15000,
+                signal: ctx.signal,
+            }),
+        );
         if (pageResp.ok) {
             const html = await pageResp.text();
             const vmapUrl = /name="twitter:amplify:vmap" content="(https?:\/\/[^<>"]*?\.vmap)"/.exec(html)?.[1];

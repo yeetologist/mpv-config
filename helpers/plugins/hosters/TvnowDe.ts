@@ -1,5 +1,13 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
+
+interface Manifest {
+    hlsclear?: unknown;
+    hlsfairplayhd?: unknown;
+    hlsfairplay?: unknown;
+}
 
 export function cleanupTvnowShowTitle(showname: string): string {
     return showname.replace(/-\d+$/, '');
@@ -20,13 +28,24 @@ export function cleanupTvnowEpisodeTitle(episodename: string): string {
 export function parseTvnowUrlPart(url: string): string | null {
     const m = /https?:\/\/[^/]+\/[^/]+\/([^/]*?)\/(?:([^/]+)\/)?(.+)/.exec(url);
     if (!m) return null;
-    return `${cleanupTvnowShowTitle(m[1])}/${cleanupTvnowEpisodeTitle(m[3])}`;
+    return `${cleanupTvnowShowTitle(required(m[1]))}/${cleanupTvnowEpisodeTitle(required(m[3]))}`;
 }
 
 export function parseTvnowManifest(json: string): string | null {
-    let manifest: Record<string, unknown> | undefined;
+    let manifest: Manifest | undefined;
     try {
-        manifest = (JSON.parse(json) as { manifest?: Record<string, unknown> }).manifest;
+        manifest = schema.read(
+            schema.parse(json),
+            schema.object({
+                manifest: schema.optional(
+                    schema.object({
+                        hlsclear: schema.optional(schema.unknown),
+                        hlsfairplayhd: schema.optional(schema.unknown),
+                        hlsfairplay: schema.optional(schema.unknown),
+                    }),
+                ),
+            }),
+        ).manifest;
     } catch {
         return null;
     }

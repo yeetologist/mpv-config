@@ -1,6 +1,8 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 import { unpackAllPackers } from '../../lib/unpack.ts';
 
 export function kwikPageUrl(rawUrl: string): string {
@@ -26,7 +28,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
-        return { success: true, url: cands[0].url, name: title, referer: pageUrl, headers: { Referer: pageUrl } };
+        return compact({
+            success: true,
+            url: required(cands[0]).url,
+            name: title,
+            referer: pageUrl,
+            headers: { Referer: pageUrl },
+        });
     }
 
     const corpus = [html, ...unpackAllPackers(html)].join('\n');
@@ -42,18 +50,18 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 'Content-Type': 'application/x-www-form-urlencoded',
                 Referer: pageUrl,
             },
-            body: new URLSearchParams({ _token: tokenM[1] }).toString(),
+            body: new URLSearchParams({ _token: required(tokenM[1]) }).toString(),
             timeoutMs: 15000,
         });
         const loc = postResp.headers.get('location');
         if (loc && postResp.status >= 300 && postResp.status < 400) {
-            return {
+            return compact({
                 success: true,
                 url: new URL(loc, postUrl).toString(),
                 name: title,
                 referer: pageUrl,
                 headers: { Referer: pageUrl },
-            };
+            });
         }
     }
 

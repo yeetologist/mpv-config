@@ -1,11 +1,12 @@
 import { extractPageTitle } from '../../engines/generic_media.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function parseGooglePhotosShareIds(html: string): string[] {
     const ids: string[] = [];
     for (const m of html.matchAll(/\["([A-Za-z0-9_-]{22,})",\["https/g)) {
-        if (!ids.includes(m[1])) ids.push(m[1]);
+        if (!ids.includes(required(m[1]))) ids.push(required(m[1]));
     }
     return ids;
 }
@@ -40,7 +41,9 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
 
     const seen = new Set<string>();
     for (const m of html.matchAll(/(https:\/\/video-downloads\.googleusercontent\.com\/[^"'\\\s]+)/gi)) {
-        const u = m[1].replace(/\\u003d/g, '=').replace(/\\u0026/g, '&');
+        const u = required(m[1])
+            .replace(/\\u003d/g, '=')
+            .replace(/\\u0026/g, '&');
         if (!seen.has(u)) {
             seen.add(u);
             items.push({ url: u, name: `${title} #${items.length + 1}` });

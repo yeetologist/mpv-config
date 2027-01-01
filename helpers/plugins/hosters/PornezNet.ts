@@ -1,12 +1,14 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
 
 export function pickPornezHls(html: string): string | undefined {
     let best: string | undefined;
     let bestHeight = 0;
     for (const m of html.matchAll(/"(https?:\/\/[^"]+_\d+\.m3u8)"/g)) {
-        const height = Number(/(\d+)\.m3u8$/.exec(m[1])?.[1] ?? 0);
+        const height = Number(/(\d+)\.m3u8$/.exec(required(m[1]))?.[1] ?? 0);
         if (height > bestHeight) {
             bestHeight = height;
             best = m[1];
@@ -33,11 +35,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const url = pickPornezHls(await player.text());
     if (!url) return { success: false, error: 'PornezNet: no HLS stream found' };
     const slug = /\/video\w+\/([\w-]+)/.exec(new URL(pageUrl).pathname)?.[1];
-    return {
+    return compact({
         success: true,
         url,
         name: slug ? slug.replace(/-/g, ' ').trim() : undefined,
         referer: playerUrl,
         headers: { Referer: playerUrl },
-    };
+    });
 }

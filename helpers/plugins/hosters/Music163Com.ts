@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 const AUDIO_QUALITIES = ['hMusic', 'mMusic', 'lMusic', 'bMusic'];
 const VIDEO_QUALITIES = ['1080', '720', '360', '240'];
@@ -18,7 +19,7 @@ export function encryptMusic163DfsId(dfsid: string): string {
     const data = Buffer.from(dfsid, 'utf8');
     const xored = Buffer.alloc(data.length);
     for (let i = 0; i < data.length; i++) {
-        xored[i] = data[i] ^ DFSID_KEY[i % DFSID_KEY.length];
+        xored[i] = data.readUInt8(i) ^ DFSID_KEY.readUInt8(i % DFSID_KEY.length);
     }
     const md5 = createHash('md5').update(xored).digest();
     return md5.toString('base64').replace(/\//g, '_').replace(/\+/g, '-');
@@ -30,12 +31,17 @@ export function buildMusic163Mp3Url(dfsid: string): string {
 
 export function parseMusic163SongDfsId(json: string): string | null {
     try {
-        const parsed = JSON.parse(json) as { songs?: Array<Record<string, unknown>> };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({ songs: schema.optional(schema.array(schema.dictionary(schema.unknown))) }),
+        );
         const song = parsed.songs?.[0];
         if (!song) return null;
         for (const quality of AUDIO_QUALITIES) {
-            const entry = song[quality] as { dfsId?: unknown } | undefined;
-            const dfsid = entry?.dfsId;
+            const dfsid = schema.tryRead(
+                song[quality],
+                schema.object({ dfsId: schema.union([schema.text, schema.number]) }),
+            )?.dfsId;
             if (typeof dfsid === 'number' && dfsid > 0) return String(dfsid);
             if (typeof dfsid === 'string' && /^\d+$/.test(dfsid) && dfsid !== '0') return dfsid;
         }
@@ -47,7 +53,12 @@ export function parseMusic163SongDfsId(json: string): string | null {
 
 export function parseMusic163MvUrl(json: string): string | null {
     try {
-        const parsed = JSON.parse(json) as { data?: { brs?: Record<string, unknown> } };
+        const parsed = schema.read(
+            schema.parse(json),
+            schema.object({
+                data: schema.optional(schema.object({ brs: schema.optional(schema.dictionary(schema.unknown)) })),
+            }),
+        );
         const brs = parsed.data?.brs;
         if (!brs) return null;
         for (const quality of VIDEO_QUALITIES) {

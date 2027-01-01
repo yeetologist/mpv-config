@@ -1,7 +1,9 @@
+import { compact } from '../lib/compact.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import { sniffMediaUrl } from '../lib/playwright.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { decodeHexEscapes, decodeUnicodeEscapes, unpackAllPackers } from '../lib/unpack.ts';
 
 const CAPTCHA_RE = /(?:g-recaptcha|h-captcha|cf-turnstile|challenges\.cloudflare\.com\/turnstile|\/captchas\/)/i;
@@ -26,7 +28,7 @@ export function extractPageTitle(html: string): string | undefined {
     ]) {
         const m = re.exec(html);
         if (m) {
-            const t = unescapeHtml(m[1]).trim();
+            const t = unescapeHtml(required(m[1])).trim();
             if (t) return t;
         }
     }
@@ -42,7 +44,7 @@ export interface MediaCandidate {
 function qualityScore(label: string | undefined, url: string): number {
     const src = `${label || ''} ${url}`;
     const pMatch = /\b(2160|1440|1080|720|540|480|360|240)p?\b/i.exec(src);
-    if (pMatch) return Number.parseInt(pMatch[1], 10);
+    if (pMatch) return Number.parseInt(required(pMatch[1]), 10);
     if (/\b4k\b/i.test(src)) return 2160;
     if (/\bfhd\b/i.test(src)) return 1080;
     if (/\bhd\b/i.test(src)) return 720;
@@ -86,21 +88,21 @@ export function extractMediaCandidates(html: string, baseUrl: string): MediaCand
     for (const m of corpus.matchAll(
         /\{\s*[^}]{0,200}?(?:file|src|url)\s*[:=]\s*["']([^"'<>]+\.(?:m3u8|mp4|webm|mpd)[^"'<>]*)["']([^}]{0,120})\}/gi,
     )) {
-        const lbl = /(?:label|res|size|quality)\s*[:=]\s*["']?([0-9a-zA-Z]+)["']?/i.exec(m[2])?.[1];
-        add(m[1], lbl);
+        const lbl = /(?:label|res|size|quality)\s*[:=]\s*["']?([0-9a-zA-Z]+)["']?/i.exec(required(m[2]))?.[1];
+        add(required(m[1]), lbl);
     }
 
     for (const m of corpus.matchAll(/<(?:source|video)[^>]+src=["']([^"']+)["']([^>]*)>/gi)) {
-        const lbl = /(?:label|title|res|size)=["']([^"']+)["']/i.exec(m[2])?.[1];
-        add(m[1], lbl);
+        const lbl = /(?:label|title|res|size)=["']([^"']+)["']/i.exec(required(m[2]))?.[1];
+        add(required(m[1]), lbl);
     }
 
     for (const m of corpus.matchAll(/"contentUrl"\s*:\s*"([^"]+)"/gi)) {
-        add(m[1]);
+        add(required(m[1]));
     }
 
     for (const m of corpus.matchAll(/["']((?:https?:)?\/\/[^"'<>\s]+\.(?:m3u8|mp4)(?:\?[^"'<>\s]*)?)["']/gi)) {
-        add(m[1]);
+        add(required(m[1]));
     }
 
     return Array.from(seen.values()).sort((a, b) => {
@@ -114,7 +116,7 @@ export function extractEmbedIframes(html: string, baseUrl: string): string[] {
     const out: string[] = [];
     const seen = new Set<string>();
     for (const m of html.matchAll(/<iframe[^>]+(?:src|data-src)=["']([^"']+)["']/gi)) {
-        const raw = unescapeHtml(m[1]).trim();
+        const raw = unescapeHtml(required(m[1])).trim();
         if (!raw || raw.startsWith('javascript:') || raw.startsWith('about:')) continue;
         if (/(?:google|facebook|twitter|doubleclick|adsystem|banner|chat|disqus|recaptcha)/i.test(raw)) continue;
         try {
@@ -152,13 +154,13 @@ export async function resolveGenericMedia(
 
     const candidates = extractMediaCandidates(html, pageUrl);
     if (candidates.length > 0) {
-        return {
+        return compact({
             success: true,
-            url: candidates[0].url,
+            url: required(candidates[0]).url,
             name: title,
             referer: pageUrl,
             headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: pageUrl } : { Referer: pageUrl },
-        };
+        });
     }
 
     const iframes = extractEmbedIframes(html, pageUrl);
@@ -173,12 +175,12 @@ export async function resolveGenericMedia(
             const iHtml = await iResp.text();
             const iCands = extractMediaCandidates(iHtml, iResp.url || iframeUrl);
             if (iCands.length > 0) {
-                return {
+                return compact({
                     success: true,
-                    url: iCands[0].url,
+                    url: required(iCands[0]).url,
                     name: title || extractPageTitle(iHtml),
                     referer: iResp.url || iframeUrl,
-                };
+                });
             }
         } catch {}
     }
@@ -191,15 +193,15 @@ export async function resolveGenericMedia(
     }
 
     if (opts.allowPlaywright) {
-        const sniffed = await sniffMediaUrl(pageUrl, { timeoutMs: 12000, referer: opts.referer });
+        const sniffed = await sniffMediaUrl(pageUrl, compact({ timeoutMs: 12000, referer: opts.referer }));
         if (sniffed.url) {
-            return {
+            return compact({
                 success: true,
                 url: sniffed.url,
                 name: title || sniffed.title,
                 referer: sniffed.headers?.Referer || pageUrl,
                 headers: sniffed.headers,
-            };
+            });
         }
     }
 

@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractAnimeUltimeFid(url: string): string | null {
     return /\/info-0-1\/(\d+)/.exec(url)?.[1] ?? /\/ddl\/(\d+)\//.exec(url)?.[1] ?? null;
@@ -12,7 +13,7 @@ export function parseAnimeUltimePremium(html: string, fid: string): string | nul
 
 export function parseAnimeUltimeLinkJson(json: string): string | null {
     try {
-        const parsed = JSON.parse(json) as { link?: unknown };
+        const parsed = schema.read(schema.parse(json), schema.object({ link: schema.optional(schema.unknown) }));
         if (typeof parsed.link === 'string' && /^https?:\/\//i.test(parsed.link)) return parsed.link;
     } catch {}
     return null;

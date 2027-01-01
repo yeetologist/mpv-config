@@ -1,12 +1,22 @@
-/**
- * Multi-site folder / album / playlist resolver for mpv.
- * Supports: Pixeldrain (cdn.pixeldrain.eu.cc), Gofile, Bunkr, Filester, Mega (node:crypto AES),
- * Cyberfile, Turbo.cr/Saint, FileDitch albums, and AllDebrid magnets.
- */
 import { createDecipheriv, createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, extname, join } from 'node:path';
+import { required } from '../lib/required.ts';
+import {
+    albumFiles,
+    cyberfilePage,
+    gofileAccount,
+    gofileFolder,
+    magnetEntry,
+    magnetStatus,
+    megaMetadata,
+    megaTree,
+    pixeldrainList,
+    pixeldrainTree,
+    saintAlbum,
+} from '../lib/resolver_schemas.ts';
+import * as schema from '../lib/schema.ts';
 import '../lib/env.ts';
 import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
 import { unescapeHtml } from '../lib/html.ts';
@@ -74,7 +84,6 @@ const MEDIA_EXTS = new Set([
     '.wv',
 ]);
 
-// >>> JD-SYNC: bunkr (generated from decrypter/BunkrAlbum.java; run helpers/jd_sync.ts --apply)
 export const MAIN_BUNKR_DOMAIN = 'bunkr.si';
 export const BUNKR_ALBUM_DOMAINS = new Set([
     'bunkr.ac',
@@ -113,13 +122,9 @@ export const DEAD_BUNKR_DOMAINS = new Set([
     'bunkr.su',
     'bunkrr.su',
 ]);
-// <<< JD-SYNC: bunkr
 
-// >>> JD-SYNC: pixeldrain (generated from hoster/PixeldrainCom.java; run helpers/jd_sync.ts --apply)
-// eu.cc is this setup's own 6 GB-limit mirror, not a JDownloader domain
 export const PIXELDRAIN_DOMAINS_RE =
     '(?:pixeldra\\.in|pixeldrain\\.biz|pixeldrain\\.com|pixeldrain\\.dev|pixeldrain\\.net|pixeldrain\\.nl|pixeldrain\\.tech|pixeldrain\\.eu\\.cc)';
-// <<< JD-SYNC: pixeldrain
 
 const TURBOCR_DOMAINS_RE = '(?:turbo\\.cr|turbovid\\.cr|saint\\.to|saint2\\.su|saint2\\.cr)';
 const PASSWORD_FORM_RE = /<form[^>]*>(?:(?!<\/form>)[\s\S])*?>\s*(?:Access\s*Folder|Folder\s*password)\s*</i;
@@ -142,12 +147,10 @@ interface FolderResult extends ResolverResult {
 function isArchiveName(value: string | null | undefined): boolean {
     const text = String(value ?? '').trim();
     if (!text) return false;
-    let lower = text.split('?')[0].split('#')[0];
+    let lower = text.replace(/[?#][\s\S]*$/, '');
     try {
         lower = decodeURIComponent(lower);
-    } catch {
-        // ignore
-    }
+    } catch {}
     lower = lower.toLowerCase();
     return ARCHIVE_EXTS.has(extname(lower)) || SPLIT_ARCHIVE_RE.test(lower);
 }
@@ -183,19 +186,18 @@ function getCandidatePasswords(url: string): string[] {
     const passwords: string[] = [];
     const m = /[#&]password=([^&#]+)/i.exec(url);
     if (m) {
-        passwords.push(decodeURIComponent(m[1]));
+        passwords.push(decodeURIComponent(required(m[1])));
     } else {
         try {
             const frag = new URL(url).hash.replace(/^#/, '');
             if (frag && !frag.startsWith('fileId=') && !frag.startsWith('mpv') && !frag.startsWith('accountToken=')) {
                 passwords.push(decodeURIComponent(frag));
             }
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
 
-    const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
+    const { APPDATA } = process.env;
+    const pwFile = join(APPDATA || '', 'mpv', 'passwords.txt');
     if (existsSync(pwFile)) {
         try {
             for (const rawLine of readFileSync(pwFile, 'utf8').split(/\r?\n/)) {
@@ -210,9 +212,7 @@ function getCandidatePasswords(url: string): string[] {
                     passwords.push(line);
                 }
             }
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
     return Array.from(new Set(passwords));
 }
@@ -221,7 +221,6 @@ function sha256Hex(input: string): string {
     return createHash('sha256').update(input, 'utf8').digest('hex');
 }
 
-// --- Pixeldrain (cdn.pixeldrain.eu.cc is non-negotiable) ---
 async function resolvePixeldrain(url: string): Promise<FolderResult> {
     const listMatch = new RegExp(
         `${PIXELDRAIN_DOMAINS_RE}/(?:l|api/list)/([a-zA-Z0-9_-]+)(?:(?:\\?embed)?#item=(\\d+))?`,
@@ -238,10 +237,7 @@ async function resolvePixeldrain(url: string): Promise<FolderResult> {
             timeoutMs: 12000,
         });
         if (!resp.ok) return { success: false, error: `Pixeldrain API HTTP ${resp.status}` };
-        const data = (await resp.json()) as {
-            title?: string;
-            files?: Array<{ id?: string; name?: string; size?: number }>;
-        };
+        const data = schema.read(await schema.response(resp), pixeldrainList);
         const title = data.title || `Pixeldrain List ${listId}`;
         const files: FolderFileItem[] = [];
         for (const [idx, f] of (data.files ?? []).entries()) {
@@ -255,13 +251,15 @@ async function resolvePixeldrain(url: string): Promise<FolderResult> {
             });
         }
         if (targetIdx !== null && files.length === 1) {
-            return { success: true, is_folder: false, title: files[0].name, files };
+            return { success: true, is_folder: false, title: required(files[0]).name, files };
         }
         return { success: true, is_folder: true, title, files };
     }
 
     if (fsMatch) {
-        const rawPath = fsMatch[1].split('?')[0].split('#')[0].replace(/\/+$/, '');
+        const rawPath = required(fsMatch[1])
+            .replace(/[?#][\s\S]*$/, '')
+            .replace(/\/+$/, '');
         const queue = [rawPath];
         const visited = new Set<string>();
         const files: FolderFileItem[] = [];
@@ -284,7 +282,7 @@ async function resolvePixeldrain(url: string): Promise<FolderResult> {
                     timeoutMs: 12000,
                 });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-                data = (await resp.json()) as typeof data;
+                data = schema.read(await schema.response(resp), pixeldrainTree);
             } catch (err) {
                 if (files.length === 0) {
                     return {
@@ -298,7 +296,7 @@ async function resolvePixeldrain(url: string): Promise<FolderResult> {
             const children = data.children ?? [];
             const pathList = data.path ?? [];
             if (!rootTitle && pathList.length > 0) {
-                rootTitle = pathList[pathList.length - 1].name || currPath.split('/').pop() || null;
+                rootTitle = pathList.at(-1)?.name || currPath.split('/').pop() || null;
             }
             lookForSingle = children.length === 0 && pathList.length > 0;
             const items = lookForSingle ? pathList : children;
@@ -328,7 +326,7 @@ async function resolvePixeldrain(url: string): Promise<FolderResult> {
 
         const title = rootTitle || rawPath.split('/').pop() || 'Pixeldrain Folder';
         if (files.length === 1 && lookForSingle) {
-            return { success: true, is_folder: false, title: files[0].name, files };
+            return { success: true, is_folder: false, title: required(files[0]).name, files };
         }
         return { success: true, is_folder: true, title, files };
     }
@@ -336,7 +334,6 @@ async function resolvePixeldrain(url: string): Promise<FolderResult> {
     return { success: false, error: 'Not a Pixeldrain folder/list' };
 }
 
-// --- Gofile ---
 async function resolveGofile(url: string): Promise<FolderResult> {
     const m = /gofile\.io\/(?:#download#|\?c=|d\/)([a-zA-Z0-9_-]+)/.exec(url);
     if (!m) return { success: false, error: 'Invalid Gofile URL' };
@@ -345,10 +342,10 @@ async function resolveGofile(url: string): Promise<FolderResult> {
     const targetFileId = targetFileM ? targetFileM[1] : null;
 
     const passM = /[#&]password=([^&#]+)/.exec(url);
-    let passwordHash = passM ? sha256Hex(decodeURIComponent(passM[1])) : null;
+    let passwordHash = passM ? sha256Hex(decodeURIComponent(required(passM[1]))) : null;
     if (!passwordHash) {
         const cPws = getCandidatePasswords(url);
-        if (cPws.length > 0) passwordHash = sha256Hex(cPws[0]);
+        if (cPws[0] !== undefined) passwordHash = sha256Hex(cPws[0]);
     }
 
     const ua = 'JDownloader<->Gofile';
@@ -363,7 +360,7 @@ async function resolveGofile(url: string): Promise<FolderResult> {
         },
         timeoutMs: 10000,
     });
-    const token = ((await r1.json()) as { data?: { token?: string } }).data?.token;
+    const token = schema.read(await schema.response(r1), gofileAccount).data?.token;
     if (!token) return { success: false, error: 'Failed to obtain Gofile guest token' };
 
     const timeBlock = Math.floor(Date.now() / 1000 / 14400);
@@ -419,7 +416,7 @@ async function resolveGofile(url: string): Promise<FolderResult> {
                 },
                 timeoutMs: 12000,
             });
-            res = (await r2.json()) as typeof res;
+            res = schema.read(await schema.response(r2), gofileFolder);
         } catch {
             break;
         }
@@ -484,16 +481,15 @@ async function resolveGofile(url: string): Promise<FolderResult> {
 
     if (files.length === 0) return { success: false, error: 'No downloadable files found in Gofile link' };
     if (isSingleFile || (targetFileId && files.length === 1)) {
-        return { success: true, is_folder: false, title: files[0].name, token, files };
+        return { success: true, is_folder: false, title: required(files[0]).name, token, files };
     }
     return { success: true, is_folder: true, title: rootTitle || `Gofile ${rootId}`, token, files };
 }
 
-// --- Bunkr Album ---
 async function resolveBunkr(url: string): Promise<FolderResult> {
     const m = /https?:\/\/(?:[\w.]+\.)?(bunkr\.[a-z]{2,6}|bunkrr\.[a-z]{2,6})\/a\/([a-zA-Z0-9_-]+)/.exec(url);
     if (!m) return { success: false, error: 'Not a Bunkr album' };
-    let domain = m[1].toLowerCase();
+    let domain = required(m[1]).toLowerCase();
     if (DEAD_BUNKR_DOMAINS.has(domain)) domain = MAIN_BUNKR_DOMAIN;
     const albumId = m[2];
 
@@ -514,12 +510,14 @@ async function resolveBunkr(url: string): Promise<FolderResult> {
     }
 
     const titleM = /<title>([\s\S]*?)<\/title>/i.exec(html);
-    const title = titleM ? unescapeHtml(titleM[1].split('|')[0]).trim() : `Bunkr Album ${albumId}`;
+    const title = titleM
+        ? unescapeHtml(required(titleM[1]).replace(/\|[\s\S]*$/, '')).trim()
+        : `Bunkr Album ${albumId}`;
 
     const files: FolderFileItem[] = [];
     const jsonM = /window\.albumFiles\s*=\s*(\[[\s\S]*?\])\s*;/.exec(html);
     if (jsonM) {
-        const rawJson = jsonM[1];
+        const rawJson = required(jsonM[1]);
         let items: Array<{ slug?: string; original?: string; name?: string; size?: number }> | null = null;
         try {
             const cleaned = rawJson
@@ -527,7 +525,7 @@ async function resolveBunkr(url: string): Promise<FolderResult> {
                 .replaceAll("\\'", "'")
                 .replace(/,\s*([\]}])/g, '$1')
                 .replace(/\\([^"\\/bfnrtu])/g, '$1');
-            items = JSON.parse(cleaned) as typeof items;
+            items = schema.read(schema.parse(cleaned), albumFiles);
         } catch {
             items = null;
         }
@@ -536,12 +534,12 @@ async function resolveBunkr(url: string): Promise<FolderResult> {
             items = [];
             for (const itemM of rawJson.matchAll(/\{[^{}]*?["']?slug["']?\s*:\s*["']([^"']+)["'][^{}]*?\}/gs)) {
                 const objStr = itemM[0];
-                const slug = itemM[1];
+                const slug = required(itemM[1]);
                 const origM = /["']?original["']?\s*:\s*["']((?:\\.|[^"\\])*)["']/.exec(objStr);
                 const nameM = /["']?name["']?\s*:\s*["']((?:\\.|[^"\\])*)["']/.exec(objStr);
                 const rawName = (origM?.[1] || nameM?.[1] || slug).replaceAll("\\'", "'").replaceAll('\\"', '"');
                 const sizeM = /["']?size["']?\s*:\s*(\d+)/.exec(objStr);
-                items.push({ slug, original: rawName, size: sizeM ? Number.parseInt(sizeM[1], 10) : 0 });
+                items.push({ slug, original: rawName, size: sizeM ? Number.parseInt(required(sizeM[1]), 10) : 0 });
             }
         }
 
@@ -562,9 +560,7 @@ async function resolveBunkr(url: string): Promise<FolderResult> {
             try {
                 const p1 = await fetchWithTimeout(`https://${finalHost}/a/${albumId}`, { timeoutMs: 12000 });
                 if (p1.ok) currHtml = await p1.text();
-            } catch {
-                // keep existing html
-            }
+            } catch {}
         }
 
         const seen = new Set<string>();
@@ -572,7 +568,7 @@ async function resolveBunkr(url: string): Promise<FolderResult> {
         while (true) {
             let newItems = 0;
             for (const lm of currHtml.matchAll(/href=['"]([^'"]+\/[fvd]\/[a-zA-Z0-9_-]+)['"]/g)) {
-                const link = lm[1];
+                const link = required(lm[1]);
                 if (link.includes('file.slug')) continue;
                 const slug = link.replace(/\/+$/, '').split('/').pop();
                 if (slug && !seen.has(slug)) {
@@ -600,7 +596,6 @@ async function resolveBunkr(url: string): Promise<FolderResult> {
     return { success: true, is_folder: true, title, files };
 }
 
-// --- Filester Folder ---
 function hasPasswordForm(html: string): boolean {
     return html.includes('password-form') || html.includes('Password Required') || PASSWORD_FORM_RE.test(html);
 }
@@ -608,7 +603,7 @@ function hasPasswordForm(html: string): boolean {
 async function resolveFilester(url: string): Promise<FolderResult> {
     const m = /https?:\/\/(?:[\w.]+\.)?(filester\.[a-z]{2,6})\/f\/([a-fA-F0-9]{16})/.exec(url);
     if (!m) return { success: false, error: 'Not a Filester folder' };
-    const domain = m[1].toLowerCase();
+    const domain = required(m[1]).toLowerCase();
     const rootFolderId = m[2];
 
     const jar = new CookieJar();
@@ -642,8 +637,8 @@ async function resolveFilester(url: string): Promise<FolderResult> {
                 const nonceM = /name=["']nonce["']\s+value=["']([^"']+)["']/.exec(html);
                 const actionM = /action=["']([^"']+)["']/.exec(html);
                 if (nonceM && actionM && passwords.length > 0) {
-                    const nonce = nonceM[1];
-                    const actionUrl = new URL(actionM[1], pageUrl).toString();
+                    const nonce = required(nonceM[1]);
+                    const actionUrl = new URL(required(actionM[1]), pageUrl).toString();
                     for (const pw of passwords) {
                         const encodedPw = Buffer.from(`${pw}|${Date.now()}|${nonce}`, 'utf8').toString('base64');
                         try {
@@ -663,9 +658,7 @@ async function resolveFilester(url: string): Promise<FolderResult> {
                                 activePassword = pw;
                                 break;
                             }
-                        } catch {
-                            // try next password
-                        }
+                        } catch {}
                     }
                 }
                 if (hasPasswordForm(html)) {
@@ -684,22 +677,21 @@ async function resolveFilester(url: string): Promise<FolderResult> {
                     /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(html) ||
                     /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i.exec(html) ||
                     /<title>([\s\S]*?)<\/title>/i.exec(html);
-                if (titleM) rootTitle = unescapeHtml(titleM[1].split('|')[0]).trim();
+                if (titleM) rootTitle = unescapeHtml(required(titleM[1]).replace(/\|[\s\S]*$/, '')).trim();
             }
 
-            const matches = Array.from(html.matchAll(/downloadFile\(['"]([a-zA-Z0-9]+)['"]\)/g), (x) => x[1]);
-            const names = Array.from(html.matchAll(/data-name=['"]([^'"]+)['"]/g), (x) => x[1]);
-            const sizes = Array.from(html.matchAll(/data-size=['"](\d+)['"]/g), (x) => x[1]);
-            const subfolders = Array.from(html.matchAll(/\/f\/([a-f0-9]{16})/g), (x) => x[1]);
+            const matches = Array.from(html.matchAll(/downloadFile\(['"]([a-zA-Z0-9]+)['"]\)/g), (x) => required(x[1]));
+            const names = Array.from(html.matchAll(/data-name=['"]([^'"]+)['"]/g), (x) => required(x[1]));
+            const sizes = Array.from(html.matchAll(/data-size=['"](\d+)['"]/g), (x) => required(x[1]));
+            const subfolders = Array.from(html.matchAll(/\/f\/([a-f0-9]{16})/g), (x) => required(x[1]));
 
             let newItems = 0;
-            for (let i = 0; i < matches.length; i++) {
-                const fid = matches[i];
+            for (const [i, fid] of matches.entries()) {
                 if (seenFiles.has(fid)) continue;
                 seenFiles.add(fid);
                 newItems++;
-                const fname = i < names.length ? unescapeHtml(names[i]).trim() : fid;
-                const fsize = i < sizes.length ? Number.parseInt(sizes[i], 10) : 0;
+                const fname = names[i] !== undefined ? unescapeHtml(names[i]).trim() : fid;
+                const fsize = sizes[i] !== undefined ? Number.parseInt(sizes[i], 10) : 0;
                 let fileUrl = `https://${domain}/d/${fid}`;
                 if (activePassword) fileUrl += `#password=${activePassword}`;
                 files.push({ name: fname, url: fileUrl, size: fsize });
@@ -719,7 +711,6 @@ async function resolveFilester(url: string): Promise<FolderResult> {
     return { success: true, is_folder: true, title: rootTitle || `Filester Folder ${rootFolderId}`, files };
 }
 
-// --- Mega Folder (built-in node:crypto AES-128-ECB / AES-128-CBC) ---
 function b64Dec(data: string): Buffer {
     const norm = data.replaceAll('-', '+').replaceAll('_', '/');
     const pad = '='.repeat((4 - (norm.length % 4)) % 4);
@@ -743,19 +734,10 @@ function parseMegaAttrName(decA: Buffer): string | null {
     const idx = decA.indexOf(marker);
     if (idx === -1) return null;
     const raw = decA.subarray(idx + 4);
-    const closing = raw.lastIndexOf(0x7d); // '}'
+    const closing = raw.lastIndexOf(0x7d);
     if (closing === -1) return null;
-    const meta = JSON.parse(raw.subarray(0, closing + 1).toString('utf8')) as { n?: string };
+    const meta = schema.read(schema.parse(raw.subarray(0, closing + 1).toString('utf8')), megaMetadata);
     return meta.n || null;
-}
-
-interface MegaNode {
-    h?: string;
-    p?: string;
-    t?: number;
-    k?: string;
-    a?: string;
-    s?: number;
 }
 
 async function resolveMega(url: string): Promise<FolderResult> {
@@ -766,7 +748,7 @@ async function resolveMega(url: string): Promise<FolderResult> {
     if (!m) return { success: false, error: 'Not a Mega folder URL' };
 
     const folderId = m[1] || m[4];
-    const folderKey = m[2] || m[5];
+    const folderKey = required(m[2] || m[5]);
     const targetSubfolderId = m[3] || null;
 
     let masterKey: Buffer;
@@ -790,7 +772,7 @@ async function resolveMega(url: string): Promise<FolderResult> {
                 timeoutMs: 15000,
             },
         );
-        data = await resp.json();
+        data = await schema.response(resp);
     } catch (err) {
         return {
             success: false,
@@ -809,7 +791,7 @@ async function resolveMega(url: string): Promise<FolderResult> {
         return { success: false, error: `Mega API error: ${errCode}` };
     }
 
-    const nodes = ((data[0] as { f?: MegaNode[] }).f ?? []) as MegaNode[];
+    const nodes = schema.read(data[0], megaTree).f ?? [];
     let folderTitle = `Mega Folder ${folderId}`;
 
     let allowedParents: Set<string> | null = null;
@@ -833,28 +815,24 @@ async function resolveMega(url: string): Promise<FolderResult> {
         try {
             let decKey = masterKey;
             if (rootNode.k?.includes(':')) {
-                decKey = aesEcbDecrypt(masterKey, b64Dec(rootNode.k.split(':')[1]));
+                decKey = aesEcbDecrypt(masterKey, b64Dec(required(rootNode.k.split(':')[1])));
             }
             const name = parseMegaAttrName(aesCbcDecryptZeroIv(decKey, b64Dec(rootNode.a)));
             if (name) folderTitle = name;
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
 
     if (folderTitle === `Mega Folder ${folderId}`) {
         for (const n of nodes) {
             if (n.t === 1 && n.k?.includes(':') && n.a) {
                 try {
-                    const decK = aesEcbDecrypt(masterKey, b64Dec(n.k.split(':')[1]));
+                    const decK = aesEcbDecrypt(masterKey, b64Dec(required(n.k.split(':')[1])));
                     const name = parseMegaAttrName(aesCbcDecryptZeroIv(decK, b64Dec(n.a)));
                     if (name) {
                         folderTitle = name;
                         break;
                     }
-                } catch {
-                    // ignore
-                }
+                } catch {}
             }
         }
     }
@@ -865,7 +843,7 @@ async function resolveMega(url: string): Promise<FolderResult> {
         if (allowedParents && (!n.p || !allowedParents.has(n.p))) continue;
         if (!n.k?.includes(':') || !n.a || !n.h) continue;
         try {
-            const decK = aesEcbDecrypt(masterKey, b64Dec(n.k.split(':')[1]));
+            const decK = aesEcbDecrypt(masterKey, b64Dec(required(n.k.split(':')[1])));
             if (decK.length < 32) continue;
             const fileKey = Buffer.alloc(16);
             for (let i = 0; i < 4; i++) {
@@ -881,9 +859,7 @@ async function resolveMega(url: string): Promise<FolderResult> {
                     size: n.s ?? 0,
                 });
             }
-        } catch {
-            // ignore undecryptable node
-        }
+        } catch {}
     }
 
     const mediaFiles = allFiles.filter((f) => MEDIA_EXTS.has(extname(f.name.toLowerCase())));
@@ -893,20 +869,19 @@ async function resolveMega(url: string): Promise<FolderResult> {
     return { success: true, is_folder: true, title: folderTitle, files: selected };
 }
 
-// --- Cyberfile Folder ---
 async function resolveCyberfile(url: string): Promise<FolderResult> {
     const m = /^https?:\/\/(?:www\.)?(cyberfile\.(?:me|su))\/(?:folder|shared)\/([a-zA-Z0-9_-]+)/i.exec(url);
     if (!m) return { success: false, error: 'Not a valid Cyberfile folder or shared URL' };
 
-    const domain = m[1].toLowerCase();
+    const domain = required(m[1]).toLowerCase();
     const folderToken = m[2];
     const passM = /[#&]password=([^&#]+)/.exec(url);
-    let folderPassword = passM ? decodeURIComponent(passM[1]) : null;
+    let folderPassword = passM ? decodeURIComponent(required(passM[1])) : null;
     if (!folderPassword) {
         const cPws = getCandidatePasswords(url);
-        if (cPws.length > 0) folderPassword = cPws[0];
+        if (cPws[0] !== undefined) folderPassword = cPws[0];
     }
-    const cleanUrl = url.split('#')[0];
+    const cleanUrl = url.replace(/#[\s\S]*$/, '');
 
     const jar = new CookieJar();
     let initialHtml: string;
@@ -934,14 +909,12 @@ async function resolveCyberfile(url: string): Promise<FolderResult> {
             });
             initialHtml = await pwResp.text();
             finalUrl = pwResp.url || finalUrl;
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
 
     const folderIdM = /loadImages\('folder',\s*'(\d+)'/.exec(initialHtml);
     const initialPageType = folderIdM ? 'folder' : 'nonaccountshared';
-    const initialNodeId = folderIdM ? folderIdM[1] : '';
+    const initialNodeId = folderIdM?.[1] ?? '';
 
     const queue: Array<[string, string, string]> = [[initialPageType, initialNodeId, '']];
     const visitedNodes = new Set<string>();
@@ -978,7 +951,7 @@ async function resolveCyberfile(url: string): Promise<FolderResult> {
                     },
                     timeoutMs: 15000,
                 });
-                data = (await resp2.json()) as typeof data;
+                data = schema.read(await schema.response(resp2), cyberfilePage);
             } catch {
                 break;
             }
@@ -996,19 +969,19 @@ async function resolveCyberfile(url: string): Promise<FolderResult> {
 
             let newOnPage = 0;
             for (const sm of innerHtml.matchAll(/<div[^>]*(dttitle[\s\S]*?)(?:<\/span><\/div>|<\/div><\/div>)/g)) {
-                const s = sm[1];
+                const s = required(sm[1]);
                 const furlM = /dtfullurl\s*=\s*"(https?[^"]+)"/.exec(s);
                 const fnameM = /dtfilename\s*=\s*"([^"]+)"/.exec(s);
                 const fsizeM = /dtsizeraw\s*=\s*"(\d+)"/.exec(s);
                 const fidM = /fileId\s*=\s*"(\d+)"/.exec(s);
                 if (!furlM || !fidM) continue;
-                const furl = furlM[1].trim();
-                const fid = fidM[1].trim();
+                const furl = required(furlM[1]).trim();
+                const fid = required(fidM[1]).trim();
                 if (seenUrls.has(furl)) continue;
                 seenUrls.add(furl);
                 newOnPage++;
-                const fname = fnameM ? unescapeHtml(fnameM[1]).trim() : fid;
-                const fsize = fsizeM ? Number.parseInt(fsizeM[1], 10) : 0;
+                const fname = fnameM ? unescapeHtml(required(fnameM[1])).trim() : fid;
+                const fsize = fsizeM ? Number.parseInt(required(fsizeM[1]), 10) : 0;
                 let canonicalUrl = `${furl}#fileId=${fid}`;
                 if (folderPassword) canonicalUrl += `&password=${encodeURIComponent(folderPassword)}`;
                 allFiles.push({ name: fname, url: canonicalUrl, size: fsize });
@@ -1019,13 +992,15 @@ async function resolveCyberfile(url: string): Promise<FolderResult> {
                 /folderId="(\d+)"[^>]*>[\s\S]*?<span class="filename">([^<]+)<\/span>/g,
             )) {
                 subfoldersOnPage++;
-                const subId = subM[1];
-                const subName = unescapeHtml(subM[2]).trim();
+                const subId = required(subM[1]);
+                const subName = unescapeHtml(required(subM[2])).trim();
                 if (!visitedNodes.has(subId)) queue.push([pageType, subId, subName]);
             }
 
             const totalPagesM = /id=["']rspTotalPages["']\s+value=["'](\d+)["']/.exec(innerHtml);
-            const maxPages = totalPagesM ? Math.max(1, Number.parseInt(totalPagesM[1], 10)) : MAX_FOLDER_PAGES;
+            const maxPages = totalPagesM
+                ? Math.max(1, Number.parseInt(required(totalPagesM[1]), 10))
+                : MAX_FOLDER_PAGES;
             if (page >= maxPages || (newOnPage === 0 && subfoldersOnPage === 0)) break;
         }
     }
@@ -1039,7 +1014,6 @@ async function resolveCyberfile(url: string): Promise<FolderResult> {
     return { success: true, is_folder: true, title: folderTitle, files: selected };
 }
 
-// --- Turbo.cr Album ---
 async function resolveTurbocr(url: string): Promise<FolderResult> {
     const m = new RegExp(`https?://(?:www\\.)?${TURBOCR_DOMAINS_RE}/a/([a-zA-Z0-9\\-_]+)`, 'i').exec(url);
     if (!m) return { success: false, error: 'Not a valid turbo.cr album URL' };
@@ -1062,14 +1036,16 @@ async function resolveTurbocr(url: string): Promise<FolderResult> {
     }
 
     const titleM = /<title>([^<]+?)(?:\s*[-—|]\s*turbo\.cr|\s*-\s*Saint Video Hosting)?<\/title>/i.exec(html);
-    const title = titleM ? unescapeHtml(titleM[1]).trim() : `turbo.cr Album ${albumId}`;
+    const title = titleM ? unescapeHtml(required(titleM[1])).trim() : `turbo.cr Album ${albumId}`;
 
     const files: FolderFileItem[] = [];
     const jsonM = /const\s+FILES\s*=\s*(\[[\s\S]*?\])(?:\s*;|\s*<\/script>|\s*[\r\n])/.exec(html);
     if (jsonM) {
         try {
-            const rawJson = jsonM[1].replace(/,\s*\]/g, ']').replace(/([{\s,])(\w+):/g, '$1"$2":');
-            const items = JSON.parse(rawJson) as Array<{ id?: string; name?: string; size?: number }>;
+            const rawJson = required(jsonM[1])
+                .replace(/,\s*\]/g, ']')
+                .replace(/([{\s,])(\w+):/g, '$1"$2":');
+            const items = schema.read(schema.parse(rawJson), saintAlbum);
             for (const item of items) {
                 if (!item.id) continue;
                 files.push({
@@ -1078,25 +1054,23 @@ async function resolveTurbocr(url: string): Promise<FolderResult> {
                     size: item.size ?? 0,
                 });
             }
-        } catch {
-            // fall through to HTML grid
-        }
+        } catch {}
     }
 
     if (files.length === 0) {
         const seen = new Set<string>();
         for (const card of html.matchAll(/<[^>]+data-id=["']([a-zA-Z0-9\-_]+)["'][^>]*>/g)) {
             const tag = card[0];
-            const fid = card[1];
+            const fid = required(card[1]);
             if (seen.has(fid)) continue;
             const nameM = /data-name=["']([^"']+)["']/.exec(tag);
             const sizeM = /data-size=["'](\d+)["']/.exec(tag);
             if (!nameM && !sizeM) continue;
             seen.add(fid);
             files.push({
-                name: nameM ? unescapeHtml(nameM[1]).trim() : `${fid}.mp4`,
+                name: nameM ? unescapeHtml(required(nameM[1])).trim() : `${fid}.mp4`,
                 url: `https://${domain}/v/${fid}`,
-                size: sizeM ? Number.parseInt(sizeM[1], 10) : 0,
+                size: sizeM ? Number.parseInt(required(sizeM[1]), 10) : 0,
             });
         }
     }
@@ -1105,7 +1079,6 @@ async function resolveTurbocr(url: string): Promise<FolderResult> {
     return { success: true, is_folder: true, title, files };
 }
 
-// --- AllDebrid Magnet ---
 function parseAllDebridKey(text: string): string {
     if (!text) return '';
     const lines = text
@@ -1114,11 +1087,11 @@ function parseAllDebridKey(text: string): string {
         .filter((l) => l && !l.startsWith('#'));
     for (const line of lines) {
         const m = /^(?:ACCOUNT_?|KEY_?)?(?:A|1)\s*=\s*([A-Za-z0-9]{20})/i.exec(line);
-        if (m) return m[1];
+        if (m) return required(m[1]);
     }
     for (const line of lines) {
         const m = /^([A-Za-z0-9]{20})$/.exec(line);
-        if (m) return m[1];
+        if (m) return required(m[1]);
     }
     const m = /[A-Za-z0-9]{20}/.exec(text);
     return m ? m[0] : '';
@@ -1129,22 +1102,21 @@ async function resolveAlldebrid(url: string): Promise<FolderResult> {
     if (!m) return { success: false, error: 'Invalid AllDebrid magnet URL' };
     const magnetId = m[1];
 
+    const { APPDATA, ALLDEBRID_KEY_FILE, ALLDEBRID_API_KEY } = process.env;
     let apiKey = '';
     for (const p of [
-        ...(process.env.ALLDEBRID_KEY_FILE ? [process.env.ALLDEBRID_KEY_FILE] : []),
-        join(process.env.APPDATA || '', 'mpv', 'alldebrid_key.txt'),
+        ...(ALLDEBRID_KEY_FILE ? [ALLDEBRID_KEY_FILE] : []),
+        join(APPDATA || '', 'mpv', 'alldebrid_key.txt'),
         join(dirname(import.meta.path), '..', '..', 'alldebrid_key.txt'),
     ]) {
         if (existsSync(p)) {
             try {
                 apiKey = parseAllDebridKey(readFileSync(p, 'utf8'));
                 if (apiKey) break;
-            } catch {
-                // ignore
-            }
+            } catch {}
         }
     }
-    if (!apiKey) apiKey = parseAllDebridKey((process.env.ALLDEBRID_API_KEY || '').trim());
+    if (!apiKey) apiKey = parseAllDebridKey((ALLDEBRID_API_KEY || '').trim());
     if (!apiKey) {
         return {
             success: false,
@@ -1169,7 +1141,7 @@ async function resolveAlldebrid(url: string): Promise<FolderResult> {
             headers: { Authorization: `Bearer ${apiKey}`, 'User-Agent': 'mpv-folder-resolver/1.0' },
             timeoutMs: 15000,
         });
-        data = (await resp.json()) as typeof data;
+        data = schema.read(await schema.response(resp), magnetStatus);
     } catch (err) {
         return {
             success: false,
@@ -1190,7 +1162,8 @@ async function resolveAlldebrid(url: string): Promise<FolderResult> {
         };
     }
 
-    const webdavDrives = (process.env.ALLDEBRID_WEBDAV_DRIVES || '')
+    const { ALLDEBRID_WEBDAV_DRIVES } = process.env;
+    const webdavDrives = (ALLDEBRID_WEBDAV_DRIVES || '')
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
@@ -1207,9 +1180,7 @@ async function resolveAlldebrid(url: string): Promise<FolderResult> {
                     headers: { 'Content-Type': 'application/json' },
                     signal: AbortSignal.timeout(3000),
                 });
-            } catch {
-                // ignore
-            }
+            } catch {}
         }
     }
 
@@ -1218,7 +1189,7 @@ async function resolveAlldebrid(url: string): Promise<FolderResult> {
         if (Array.isArray(items)) {
             for (const it of items) await crawl(it, relDir);
         } else if (items && typeof items === 'object') {
-            const obj = items as { l?: string; n?: string; s?: number; e?: unknown };
+            const obj = schema.read(items, magnetEntry);
             const name = obj.n || 'Unknown';
             if (obj.l) {
                 const ext = extname(name).toLowerCase();
@@ -1257,7 +1228,6 @@ async function resolveAlldebrid(url: string): Promise<FolderResult> {
     return { success: true, is_folder: true, title: torrentName, files };
 }
 
-// --- FileDitch Album ---
 async function resolveFileditchAlbum(url: string): Promise<FolderResult> {
     const m = /https?:\/\/(?:www\.)?fileditchalbums\.st\/([a-z0-9]{10})(?:[/?#]|$)/i.exec(url);
     if (!m) return { success: false, error: 'Not a valid FileDitch album URL' };
@@ -1288,18 +1258,18 @@ async function resolveFileditchAlbum(url: string): Promise<FolderResult> {
 
         if (title === null) {
             const titleM = /<h1 class="title"[^>]*>\s*([^<]+)/.exec(html);
-            title = titleM ? unescapeHtml(titleM[1]).trim() : `FileDitch Album ${albumId}`;
+            title = titleM ? unescapeHtml(required(titleM[1])).trim() : `FileDitch Album ${albumId}`;
         }
 
         let newItems = 0;
         for (const cardM of html.matchAll(/<article class="card"[^>]*>([\s\S]*?)<\/article>/g)) {
-            const linkM = /<a class="name"[^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/.exec(cardM[1]);
+            const linkM = /<a class="name"[^>]*href="([^"]+)"[^>]*>([^<]*)<\/a>/.exec(required(cardM[1]));
             if (!linkM) continue;
-            const itemUrl = unescapeHtml(linkM[1]);
+            const itemUrl = unescapeHtml(required(linkM[1]));
             if (seen.has(itemUrl) || !itemUrl.startsWith('https://')) continue;
             seen.add(itemUrl);
             newItems++;
-            let name = unescapeHtml(linkM[2]).trim();
+            let name = unescapeHtml(required(linkM[2])).trim();
             if (!name) {
                 const raw = itemUrl.split('/').pop() || 'file';
                 try {
@@ -1329,18 +1299,14 @@ function prunePlaylists(baseDir: string): void {
             })
             .sort((a, b) => b.mtime - a.mtime);
 
-        for (let i = 0; i < found.length; i++) {
-            if (i >= PLAYLIST_KEEP || now - found[i].mtime > PLAYLIST_MAX_AGE_MS) {
+        for (const [i, entry] of found.entries()) {
+            if (i >= PLAYLIST_KEEP || now - entry.mtime > PLAYLIST_MAX_AGE_MS) {
                 try {
-                    unlinkSync(found[i].path);
-                } catch {
-                    // ignore
-                }
+                    unlinkSync(entry.path);
+                } catch {}
             }
         }
-    } catch {
-        // ignore
-    }
+    } catch {}
 }
 
 function m3u8Text(value: unknown): string {
@@ -1352,7 +1318,8 @@ function m3u8Text(value: unknown): string {
 function writeM3u8(playlistInfo: FolderResult, outputPath?: string): string {
     let outPath = outputPath;
     if (!outPath) {
-        const mpvDir = process.env.APPDATA ? join(process.env.APPDATA, 'mpv') : tmpdir();
+        const { APPDATA } = process.env;
+        const mpvDir = APPDATA ? join(APPDATA, 'mpv') : tmpdir();
         const baseDir = isDir(mpvDir) ? mpvDir : tmpdir();
         prunePlaylists(baseDir);
         outPath = join(baseDir, `temp_folder_${Math.floor(Date.now() / 1000)}_${process.pid}.m3u8`);
@@ -1391,9 +1358,7 @@ export async function resolve(rawUrl: string, outPlaylist?: string): Promise<Fol
             if (isArchiveName(f.name)) return false;
             try {
                 if (isArchiveName(new URL(f.url).pathname)) return false;
-            } catch {
-                // local path or non-URL
-            }
+            } catch {}
             return true;
         });
         if (filtered.length === 0) {
@@ -1416,7 +1381,7 @@ export async function cli(target: string, outPlaylist?: string): Promise<FolderR
 }
 
 if (import.meta.main) {
-    if (process.argv.length < 3) {
+    if (process.argv[2] === undefined) {
         console.log(JSON.stringify({ success: false, error: 'No URL provided' }));
         process.exit(1);
     }

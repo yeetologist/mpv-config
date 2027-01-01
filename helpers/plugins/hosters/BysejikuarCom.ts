@@ -1,6 +1,9 @@
 import { extractMediaCandidates, extractPageTitle } from '../../engines/generic_media.ts';
+import { compact } from '../../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import * as schema from '../../lib/schema.ts';
 
 export const BYSE_API_BASE = 'https://bysejikuar.com/api';
 
@@ -21,12 +24,12 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         const html = await pageResp.text();
         const cands = extractMediaCandidates(html, pageResp.url || ctx.url);
         if (cands.length > 0) {
-            return {
+            return compact({
                 success: true,
-                url: cands[0].url,
+                url: required(cands[0]).url,
                 name: extractPageTitle(html),
                 referer: pageResp.url || ctx.url,
-            };
+            });
         }
     }
 
@@ -48,11 +51,21 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         return { success: false, error: `BysejikuarCom: API HTTP ${dlResp.status}` };
     }
 
-    const dldata = (await dlResp.json()) as {
-        options?: Array<{ quality?: string; size_bytes?: number }>;
-        countdown_seconds?: number;
-        recaptcha_required?: boolean;
-    };
+    const dldata = schema.read(
+        await schema.response(dlResp),
+        schema.object({
+            options: schema.optional(
+                schema.array(
+                    schema.object({
+                        quality: schema.optional(schema.text),
+                        size_bytes: schema.optional(schema.number),
+                    }),
+                ),
+            ),
+            countdown_seconds: schema.optional(schema.number),
+            recaptcha_required: schema.optional(schema.boolean),
+        }),
+    );
     if (!dldata.options || dldata.options.length === 0) {
         return { success: false, error: 'BysejikuarCom: no download options available' };
     }
@@ -73,7 +86,10 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         body: '{}',
         timeoutMs: 12000,
     });
-    const cdJson = (await cdResp.json()) as { countdown_token?: string };
+    const cdJson = schema.read(
+        await schema.response(cdResp),
+        schema.object({ countdown_token: schema.optional(schema.text) }),
+    );
     if (!cdJson.countdown_token) {
         return { success: false, error: 'BysejikuarCom: countdown_token missing' };
     }
@@ -87,7 +103,10 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
         body: JSON.stringify({ countdown_token: cdJson.countdown_token, quality: bestOpt?.quality }),
         timeoutMs: 12000,
     });
-    const authJson = (await authResp.json()) as { token?: string };
+    const authJson = schema.read(
+        await schema.response(authResp),
+        schema.object({ token: schema.optional(schema.text) }),
+    );
     if (!authJson.token) {
         return { success: false, error: 'BysejikuarCom: stream authorization failed' };
     }

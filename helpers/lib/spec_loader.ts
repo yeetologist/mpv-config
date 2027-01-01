@@ -2,7 +2,26 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { unescapeHtml } from './html.ts';
 import type { PluginSpec } from './plugin_types.ts';
+import { required } from './required.ts';
+import * as schema from './schema.ts';
 import { decodeHexEscapes, decodeUnicodeEscapes } from './unpack.ts';
+
+const specsSchema = schema.dictionary(
+    schema.object({
+        regexes: schema.optional(schema.array(schema.text)),
+        offlineRegexes: schema.optional(schema.array(schema.text)),
+        apiUrls: schema.optional(schema.array(schema.text)),
+        jsonKeys: schema.optional(schema.array(schema.text)),
+        formMatch: schema.optional(schema.text),
+        paginationRegex: schema.optional(schema.text),
+        followsRedirect: schema.optional(schema.boolean),
+        usesHttpLinks: schema.optional(schema.boolean),
+        cookieLoginOnly: schema.optional(schema.boolean),
+        hasCaptcha: schema.optional(schema.boolean),
+        isAudio: schema.optional(schema.boolean),
+        _jd: schema.optional(schema.text),
+    }),
+);
 
 let cachedSpecs: Record<string, PluginSpec> | null = null;
 
@@ -17,7 +36,7 @@ export function loadPluginSpecs(specsPath?: string): Record<string, PluginSpec> 
         if (!specsPath) cachedSpecs = {};
         return {};
     }
-    const parsed = JSON.parse(readFileSync(p, 'utf8')) as Record<string, PluginSpec>;
+    const parsed = schema.read(schema.parse(readFileSync(p, 'utf8')), specsSchema);
     if (!specsPath) {
         applySpecOverrides(parsed, join(dirname(import.meta.path), '..', 'spec_overrides'));
         cachedSpecs = parsed;
@@ -30,7 +49,7 @@ export function applySpecOverrides(specs: Record<string, PluginSpec>, dir: strin
     for (const f of readdirSync(dir)
         .filter((n) => n.endsWith('.json'))
         .sort()) {
-        const overrides = JSON.parse(readFileSync(join(dir, f), 'utf8')) as Record<string, PluginSpec>;
+        const overrides = schema.read(schema.parse(readFileSync(join(dir, f), 'utf8')), specsSchema);
         for (const [key, o] of Object.entries(overrides)) specs[key] = { ...specs[key], ...o };
     }
 }
@@ -104,7 +123,7 @@ export function extractSpecJsonUrls(text: string, jsonKeys: string[] | undefined
         const safeKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const re = new RegExp(`["']${safeKey}["']\\s*:\\s*["']([^"'<>\\s]+)["']`, 'gi');
         for (const m of text.matchAll(re)) {
-            const abs = cleanMatchedUrl(m[1], baseUrl);
+            const abs = cleanMatchedUrl(required(m[1]), baseUrl);
             if (abs && !seen.has(abs)) {
                 seen.add(abs);
                 out.push(abs);

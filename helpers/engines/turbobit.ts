@@ -1,3 +1,4 @@
+import { compact } from '../lib/compact.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { HosterResult, PluginContext } from '../lib/plugin_types.ts';
 import { extractPageTitle, hasCaptchaChallenge, looksOffline } from './generic_media.ts';
@@ -21,13 +22,13 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
 
     const directM = /href=["'](https?:\/\/[^"']*\/download\/redirect\/[^"']+)["']/i.exec(html);
     if (directM) {
-        return {
+        return compact({
             success: true,
             url: directM[1],
             name: title,
             referer: pageUrl,
             headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: pageUrl } : { Referer: pageUrl },
-        };
+        });
     }
 
     if (hasCaptchaChallenge(html) || /\/download\/free\//i.test(html)) {

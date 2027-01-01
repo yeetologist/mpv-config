@@ -1,5 +1,6 @@
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 
 export function extractStreamupFid(url: string): string | null {
     return /(?:^|\/v\/|\/)([A-Za-z0-9]{13})(?:[?#/]|$)/.exec(url)?.[1] ?? null;
@@ -9,7 +10,10 @@ export function parseStreamupStreamingUrl(text: string): string | null {
     const inline = /streaming_url\s*:\s*"(https?:\/\/[^"]+)"/.exec(text)?.[1];
     if (inline) return inline;
     try {
-        const parsed = JSON.parse(text) as { streaming_url?: unknown };
+        const parsed = schema.read(
+            schema.parse(text),
+            schema.object({ streaming_url: schema.optional(schema.unknown) }),
+        );
         return typeof parsed.streaming_url === 'string' && parsed.streaming_url ? parsed.streaming_url : null;
     } catch {
         return null;

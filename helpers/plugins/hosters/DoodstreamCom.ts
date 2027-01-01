@@ -1,9 +1,11 @@
-import type { ResolverResult } from '../../lib/deadline.ts';
+import { type ResolverResult, runWithDeadline } from '../../lib/deadline.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import { required } from '../../lib/required.ts';
+import { doodPayload } from '../../lib/resolver_schemas.ts';
+import * as schema from '../../lib/schema.ts';
 
-// >>> JD-SYNC: dood (generated from hoster/DoodstreamCom.java; run helpers/jd_sync.ts --apply)
 export const SUPPORTED_DOMAINS = new Set([
     'all3do.com',
     'd-s.io',
@@ -43,7 +45,6 @@ export const SUPPORTED_DOMAINS = new Set([
     'vidply.com',
     'vvide0.com',
 ]);
-// <<< JD-SYNC: dood
 
 class HttpStatusError extends Error {
     constructor(
@@ -107,7 +108,7 @@ function extractName(body: string): string | null {
     ]) {
         const m = pat.exec(body);
         if (m) {
-            const name = unescapeHtml(m[1])
+            const name = unescapeHtml(required(m[1]))
                 .trim()
                 .replace(/\s*-\s*DoodStream(?:\.com)?\s*$/i, '')
                 .replace(/\s*-\s*PoopHD$/i, '');
@@ -121,11 +122,8 @@ async function cptrNameAndSize(jar: CookieJar, body: string, pageUrl: string): P
     const m = /'(\/cptr\/[^<>"']+)'/.exec(body);
     if (!m) return [null, null];
     try {
-        const { body: payload } = await fetchDood(jar, new URL(m[1], pageUrl).toString(), pageUrl);
-        const data = JSON.parse(payload) as {
-            ttl?: { crp?: string; crs?: string };
-            siz?: { crp?: string; crs?: string };
-        };
+        const { body: payload } = await fetchDood(jar, new URL(required(m[1]), pageUrl).toString(), pageUrl);
+        const data = schema.read(schema.parse(payload), doodPayload);
         const name = doodExe(data.ttl?.crp, data.ttl?.crs);
         const size = doodExe(data.siz?.crp, data.siz?.crs);
         return [name ? name.trim() : null, size ? size.trim() : null];
@@ -148,13 +146,15 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
         return { success: false, error: `Unsupported URL for DoodStream resolver: ${url}` };
     }
 
-    const host = match[1].toLowerCase().replace(/^www\./, '');
+    const host = required(match[1])
+        .toLowerCase()
+        .replace(/^www\./, '');
     if (!SUPPORTED_DOMAINS.has(host)) {
         return { success: false, error: `Host ${host} is not a known DoodStream domain` };
     }
 
-    const kind = match[2].toLowerCase();
-    const fileId = match[3];
+    const kind = required(match[2]).toLowerCase();
+    const fileId = required(match[3]);
     const jar = new CookieJar();
 
     let body: string;
@@ -180,7 +180,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
             body,
         );
         if (iframe) {
-            embedUrl = new URL(iframe[1], pageUrl).toString();
+            embedUrl = new URL(required(iframe[1]), pageUrl).toString();
         } else if (/id=["']poopiframe["']/.test(body)) {
             embedUrl = new URL(`/playr.php?id=${fileId}`, pageUrl).toString();
         } else {
@@ -231,7 +231,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
 
     let base: string;
     try {
-        const res = await fetchDood(jar, new URL(passMd5[1], pageUrl).toString(), embedUrl, {
+        const res = await fetchDood(jar, new URL(required(passMd5[1]), pageUrl).toString(), embedUrl, {
             'X-Requested-With': 'XMLHttpRequest',
         });
         base = res.body.trim();
@@ -266,10 +266,10 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
 
 export const deadlineSec = 30;
 export function resolve(ctx: PluginContext): Promise<HosterResult> {
-    return resolveUrl(ctx.url.trim()) as Promise<HosterResult>;
+    return resolveUrl(ctx.url.trim());
 }
 
 if (import.meta.main) {
     const target = process.argv[2] || 'https://playmogo.com/d/d7sswey2tb6x';
-    console.log(JSON.stringify(await resolveUrl(target)));
+    console.log(JSON.stringify(await runWithDeadline(() => resolveUrl(target), deadlineSec, 'DoodstreamCom')));
 }

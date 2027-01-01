@@ -22,7 +22,7 @@ export function jsSourceEntries(arrayText: string, urlKey: string): JdSourceEntr
 export function jsonSourceEntries(list: unknown, urlKey: string): JdSourceEntry[] {
     if (!Array.isArray(list)) return [];
     return list
-        .filter((e): e is Record<string, unknown> => typeof e === 'object' && e !== null)
+        .filter((e): e is JdSourceEntry & Record<string, unknown> => typeof e === 'object' && e !== null)
         .map((e) => ({ url: e[urlKey], label: e.label }));
 }
 

@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import { createCipheriv, createHash } from 'node:crypto';
 import { extractVideoFromSpecHtml } from '../engines/jd_video_spec.ts';
 import { CookieJar } from '../lib/http.ts';
+import { required } from '../lib/required.ts';
+import * as schema from '../lib/schema.ts';
 import { getPluginSpec, matchesOfflineSpec, runSpecRegexes } from '../lib/spec_loader.ts';
 import {
     adultempireVerifyBody,
@@ -432,7 +434,8 @@ describe('parity_h2: batch 1 standalone ports', () => {
 
     test('DesihoesCom: encrypted vid_files blob decrypts to the highest-resolution mp4', () => {
         const vitem = 'seedA.seedB';
-        const [p0, p1] = vitem.split('.') as [string, string];
+        const [p0, p1] = vitem.split('.');
+        if (!p0 || !p1) throw new Error('Invalid fixture');
         const key = createHash('sha256').update(p0).digest('hex').slice(0, 32);
         const iv = createHash('sha256').update(p1).digest('hex').slice(0, 16);
         const encrypt = (plain: string): string => {
@@ -625,7 +628,7 @@ describe('parity_h2: JD best-quality source picks', () => {
     });
 
     test('jsonSourceEntries reads JSON arrays by key', () => {
-        const list = JSON.parse(
+        const list = schema.parse(
             '[{"src":"https://c.test/a.mp4","label":"480p"},{"src":"https://c.test/b.mp4","label":1080}]',
         );
         expect(pickBestJdSource(jsonSourceEntries(list, 'src'))).toBe('https://c.test/b.mp4');
@@ -938,7 +941,7 @@ describe('parity_h2: batch 4 standalone ports', () => {
         const src = { domain: 'x.test', md5Id: '55', resId: 9, size: 1234 };
         const url = playhydraxChunkUrl(src, 0);
         const token = url.split('/sora/1234/')[1];
-        const inner = Buffer.from(token, 'base64').toString('ascii');
+        const inner = Buffer.from(required(token), 'base64').toString('ascii');
         const digits = Buffer.from([...'1234'].map((c) => c.charCodeAt(0) - 48));
         const key = createHash('md5').update(digits).digest('hex');
         const path = aesCtr(Buffer.from(inner, 'base64'), key).toString('utf8');

@@ -8,6 +8,7 @@ import { parsePornEmbedHtml } from '../engines/porn_embed.ts';
 import { extractFc2Id } from '../engines/videofc2.ts';
 import { extractXfsDirectLink, extractXfsFuid, parseXfsCountdown, parseXfsForm } from '../engines/xfs.ts';
 import { extractYetiCountdown, extractYetiDownloadUrl, isYetiPasswordProtected } from '../engines/yetishare.ts';
+import { required } from '../lib/required.ts';
 
 describe('XFS engine parsers', () => {
     test('extracts 12-char FUID across embed/e/d/root paths', () => {
@@ -42,8 +43,8 @@ describe('XFS engine parsers', () => {
         const packedHtml = `<script>eval(function(p,a,c,k,e,d){while(c--)if(k[c])p=p.replace(new RegExp('\\\\b'+c.toString(a)+'\\\\b','g'),k[c]);return p}('0:[{1:"2://3.4/5/6.7",8:"9"}]',10,10,'sources|file|https|cdn|xfs|hls|master|m3u8|label|1080p'.split('|'),0,{}))</script>`;
         const cands = extractMediaCandidates(packedHtml, 'https://xfs.example/embed-abc123def456.html');
         expect(cands.length).toBeGreaterThan(0);
-        expect(cands[0].url).toBe('https://cdn.xfs/hls/master.m3u8');
-        expect(cands[0].quality).toBe(1080);
+        expect(required(cands[0]).url).toBe('https://cdn.xfs/hls/master.m3u8');
+        expect(required(cands[0]).quality).toBe(1080);
     });
 });
 
@@ -128,8 +129,8 @@ describe('Micro-engines', () => {
         `;
         const items = parseHttpDirectoryHtml(html, 'https://files.example.org/shows/');
         expect(items.length).toBe(2);
-        expect(items[0].url).toBe('https://files.example.org/shows/ep01.mkv');
-        expect(items[1].url).toBe('https://files.example.org/shows/ep02.mp4');
+        expect(required(items[0]).url).toBe('https://files.example.org/shows/ep01.mkv');
+        expect(required(items[1]).url).toBe('https://files.example.org/shows/ep02.mp4');
     });
 
     test('extracts K2S and FC2 IDs', () => {

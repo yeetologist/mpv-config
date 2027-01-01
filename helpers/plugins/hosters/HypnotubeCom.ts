@@ -1,6 +1,7 @@
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
+import * as schema from '../../lib/schema.ts';
 import { absoluteUrl } from '../jd_sources.ts';
 
 export function pickHypnotubeSource(html: string, pageUrl: string): string | undefined {
@@ -41,8 +42,17 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             headers: { ...headers, 'Content-Type': 'application/json' },
             timeoutMs: 15000,
         });
-        const answer: unknown = await gate.json().catch(() => null);
-        const obj = typeof answer === 'object' && answer !== null ? (answer as Record<string, unknown>) : {};
+        const answer: unknown = await schema.response(gate).catch(() => null);
+        const obj =
+            typeof answer === 'object' && answer !== null
+                ? schema.read(
+                      answer,
+                      schema.object({
+                          redirect: schema.optional(schema.unknown),
+                          blocked: schema.optional(schema.unknown),
+                      }),
+                  )
+                : {};
         if (obj.blocked === true) return { success: false, error: 'HypnotubeCom: age gate blocked (IP)' };
         if (typeof obj.redirect === 'string') {
             page = await fetchWithTimeout(absoluteUrl(obj.redirect, pageUrl) ?? obj.redirect, {

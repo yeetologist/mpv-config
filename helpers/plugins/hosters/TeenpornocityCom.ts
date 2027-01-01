@@ -1,3 +1,4 @@
+import { compact } from '../../lib/compact.ts';
 import { unescapeHtml } from '../../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../../lib/http.ts';
 import type { HosterResult, PluginContext } from '../../lib/plugin_types.ts';
@@ -23,11 +24,11 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     const url = teenpornocityStreamUrl(html, pageUrl, fid);
     if (!url) return { success: false, error: 'TeenpornocityCom: stream link not found' };
     const title = /property="og:title" content="([^"]+)"/.exec(html)?.[1];
-    return {
+    return compact({
         success: true,
         url,
         name: title ? `${unescapeHtml(title).trim()}.mp4` : undefined,
         referer: pageUrl,
         headers: { Referer: pageUrl },
-    };
+    });
 }

@@ -1,7 +1,9 @@
 import { loadCatalog, normalizeHost } from '../lib/chain.ts';
+import { compact } from '../lib/compact.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
 import type { CrawlItem, DecrypterResult, PluginContext, PluginSpec } from '../lib/plugin_types.ts';
+import { required } from '../lib/required.ts';
 import { getPluginSpec, matchesOfflineSpec } from '../lib/spec_loader.ts';
 import { extractEmbedIframes, extractMediaCandidates, extractPageTitle, looksOffline } from './generic_media.ts';
 import { parseKvsHtml } from './kvs.ts';
@@ -42,7 +44,7 @@ export function parsePornEmbedHtml(
             if (opts.allow && !opts.allow(abs)) return;
             if (seen.has(abs)) return;
             seen.add(abs);
-            items.push({ url: abs, name: label || title, referer: pageUrl });
+            items.push(compact({ url: abs, name: label || title, referer: pageUrl }));
         } catch {}
     };
 
@@ -55,7 +57,7 @@ export function parsePornEmbedHtml(
     }
 
     for (const m of html.matchAll(/data-(?:embed|video|src|url|player)=["']((?:https?:)?\/\/[^"']+)["']/gi)) {
-        add(m[1]);
+        add(required(m[1]));
     }
 
     if (items.length === 0) {
@@ -76,7 +78,7 @@ export function parsePornEmbedHtml(
         if (kvs) add(kvs.url, title);
     }
 
-    return { title, items };
+    return compact({ title, items });
 }
 
 export function selfHostedHosterId(pageUrl: string): string | undefined {
@@ -118,9 +120,10 @@ export async function crawl(
         if (looksOffline(html)) {
             return { success: false, error: `${ctx.entry.id}: video offline or removed` };
         }
-        if (selfHostedHosterId(pageUrl)) return { success: true, title, items: [{ url: pageUrl, name: title }] };
+        if (selfHostedHosterId(pageUrl))
+            return compact({ success: true, title, items: [compact({ url: pageUrl, name: title })] });
         return { success: false, error: `${ctx.entry.id}: no embedded videos found` };
     }
 
-    return { success: true, title, items };
+    return compact({ success: true, title, items });
 }

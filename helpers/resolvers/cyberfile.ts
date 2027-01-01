@@ -1,7 +1,6 @@
-/**
- * Cyberfile.me / Cyberfile.su single-file resolver + local serializing proxy bootstrap.
- * Mirrors JDownloader's YetiShareCore & CyberfileSu.
- */
+import { cyberfileContent } from '../lib/resolver_schemas.ts';
+import * as schema from '../lib/schema.ts';
+import '../lib/env.ts';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,24 +14,24 @@ import {
 import { type ResolverResult, runWithDeadline } from '../lib/deadline.ts';
 import { unescapeHtml } from '../lib/html.ts';
 import { CookieJar, DEFAULT_USER_AGENT, fetchWithTimeout } from '../lib/http.ts';
+import { required } from '../lib/required.ts';
 
 function getCandidatePasswords(url: string): string[] {
     const passwords: string[] = [];
     const m = /[#&]password=([^&#]+)/i.exec(url);
     if (m) {
-        passwords.push(decodeURIComponent(m[1]));
+        passwords.push(decodeURIComponent(required(m[1])));
     } else {
         try {
             const frag = new URL(url).hash.replace(/^#/, '');
             if (frag && !frag.startsWith('fileId=') && !frag.startsWith('mpv')) {
                 passwords.push(decodeURIComponent(frag));
             }
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
 
-    const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
+    const { APPDATA } = process.env;
+    const pwFile = join(APPDATA || '', 'mpv', 'passwords.txt');
     if (existsSync(pwFile)) {
         try {
             for (const rawLine of readFileSync(pwFile, 'utf8').split(/\r?\n/)) {
@@ -47,9 +46,7 @@ function getCandidatePasswords(url: string): string[] {
                     passwords.push(line);
                 }
             }
-        } catch {
-            // ignore
-        }
+        } catch {}
     }
     return Array.from(new Set(passwords));
 }
@@ -59,9 +56,7 @@ async function proxyReady(pingUrl: string, attempts: number, delayMs: number): P
         try {
             const resp = await fetch(pingUrl, { signal: AbortSignal.timeout(300) });
             if (resp.ok && (await resp.text()) === 'pong') return true;
-        } catch {
-            // retry
-        }
+        } catch {}
         if (delayMs > 0) await Bun.sleep(delayMs);
     }
     return false;
@@ -86,19 +81,17 @@ function killPortOwner(): void {
     try {
         const out = spawnSync('netstat', ['-ano', '-p', 'TCP'], { encoding: 'utf8', timeout: 10000 }).stdout || '';
         for (const line of out.split(/\r?\n/)) {
-            const parts = line.trim().split(/\s+/);
+            const [protocol, local, , state, pid] = line.trim().split(/\s+/);
             if (
-                parts.length >= 5 &&
-                parts[0].toUpperCase() === 'TCP' &&
-                parts[1].endsWith(`:${PROXY_PORT}`) &&
-                parts[3].toUpperCase() === 'LISTENING'
+                pid !== undefined &&
+                protocol?.toUpperCase() === 'TCP' &&
+                local?.endsWith(`:${PROXY_PORT}`) &&
+                state?.toUpperCase() === 'LISTENING'
             ) {
-                spawnSync('taskkill', ['/PID', parts[4], '/F'], { timeout: 10000 });
+                spawnSync('taskkill', ['/PID', pid, '/F'], { timeout: 10000 });
             }
         }
-    } catch {
-        // ignore
-    }
+    } catch {}
 }
 
 async function ensureProxyDaemon(): Promise<boolean> {
@@ -133,7 +126,7 @@ function extractStreamUrl(h: string): string | null {
     ]) {
         const m = pat.exec(h);
         if (m) {
-            let su = unescapeHtml(m[1].replace(/\\\//g, '/'));
+            let su = unescapeHtml(required(m[1]).replace(/\\\//g, '/'));
             if (su.startsWith('//')) su = `https:${su}`;
             return su;
         }
@@ -144,14 +137,14 @@ function extractStreamUrl(h: string): string | null {
 export async function resolve(url: string): Promise<ResolverResult> {
     const mDom = /^https?:\/\/(?:www\.)?(cyberfile\.(?:me|su))\//i.exec(url);
     if (!mDom) return { success: false, error: 'Invalid Cyberfile URL' };
-    const domain = mDom[1].toLowerCase();
+    const domain = required(mDom[1]).toLowerCase();
 
     const jar = new CookieJar();
     const fidM = /[#&]fileId=(\d+)/.exec(url);
     let fileId = fidM ? fidM[1] : null;
     const passM = /[#&]password=([^&#]+)/.exec(url);
-    const filePassword = passM ? decodeURIComponent(passM[1]) : null;
-    const cleanUrl = url.split('#')[0];
+    const filePassword = passM ? decodeURIComponent(required(passM[1])) : null;
+    const cleanUrl = url.replace(/#[\s\S]*$/, '');
 
     if (!fileId) {
         for (let attempt = 0; attempt < 4; attempt++) {
@@ -209,7 +202,7 @@ export async function resolve(url: string): Promise<ResolverResult> {
                 lastErr = `HTTP ${resp2.status}`;
                 break;
             }
-            data = (await resp2.json()) as { html?: string; page_title?: string };
+            data = schema.read(await schema.response(resp2), cyberfileContent);
             break;
         } catch (err) {
             lastErr = err instanceof Error ? err.message : String(err);
@@ -242,7 +235,7 @@ export async function resolve(url: string): Promise<ResolverResult> {
                         },
                         timeoutMs: 15000,
                     });
-                    const rJson = (await rResp.json()) as { html?: string; page_title?: string };
+                    const rJson = schema.read(await schema.response(rResp), cyberfileContent);
                     const rHtml = rJson.html || '';
                     const su = extractStreamUrl(rHtml);
                     if (su) {
@@ -251,9 +244,7 @@ export async function resolve(url: string): Promise<ResolverResult> {
                         detailHtml = rHtml;
                         break;
                     }
-                } catch {
-                    // ignore
-                }
+                } catch {}
             }
             if (streamUrl) break;
         }
@@ -270,7 +261,6 @@ export async function resolve(url: string): Promise<ResolverResult> {
         return { success: false, error: 'Could not locate download_token stream URL' };
     }
 
-    // Probe storage node to verify file payload exists
     try {
         const probeResp = await fetchWithTimeout(streamUrl, {
             headers: {
@@ -297,13 +287,16 @@ export async function resolve(url: string): Promise<ResolverResult> {
                 error: 'File payload is missing on storage node (HTTP 404: File cannot be located)',
             };
         }
-    } catch {
-        // Ignore network glitches/timeouts and proceed
-    }
+    } catch {}
 
     let filename = (data.page_title || '').trim();
     if (!filename) {
-        const pathPart = streamUrl.split('?')[0].replace(/\/+$/, '').split('/').pop() || fileId;
+        const pathPart =
+            streamUrl
+                .replace(/\?[\s\S]*$/, '')
+                .replace(/\/+$/, '')
+                .split('/')
+                .pop() || fileId;
         try {
             filename = decodeURIComponent(pathPart).replaceAll('_', ' ');
         } catch {
@@ -337,7 +330,7 @@ export { runCyberfileProxyDaemon };
 if (import.meta.main) {
     if (process.argv[2] === '--proxy-daemon') {
         runCyberfileProxyDaemon();
-    } else if (process.argv.length < 3) {
+    } else if (process.argv[2] === undefined) {
         console.log(JSON.stringify({ success: false, error: 'No URL provided' }));
         process.exit(1);
     } else {
