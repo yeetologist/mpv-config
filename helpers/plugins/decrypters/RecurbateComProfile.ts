@@ -32,8 +32,7 @@ export function parseRecurbateProfilePage(html: string, pageUrl: string, seen: S
         seen.add(path);
         try {
             items.push({ url: new URL(path, pageUrl).toString() });
-        } catch {
-        }
+        } catch {}
     }
     return items;
 }

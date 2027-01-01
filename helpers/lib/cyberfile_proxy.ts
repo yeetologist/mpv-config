@@ -24,14 +24,12 @@ export function loadOrCreateProxyToken(): string {
     try {
         const existing = readFileSync(p, 'utf8').trim();
         if (existing) return existing;
-    } catch {
-    }
+    } catch {}
     const token = randomBytes(16).toString('hex');
     try {
         mkdirSync(dirname(p), { recursive: true });
         writeFileSync(p, `${token}\n`, { encoding: 'utf8', mode: 0o600 });
-    } catch {
-    }
+    } catch {}
     return token;
 }
 
@@ -255,8 +253,7 @@ export function runCyberfileProxyDaemon(): void {
                             release(myGen, controller);
                             try {
                                 streamController.close();
-                            } catch {
-                            }
+                            } catch {}
                         }
                     },
                     async cancel() {

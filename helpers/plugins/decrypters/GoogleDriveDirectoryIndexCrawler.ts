@@ -38,8 +38,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
                 }
             }
         }
-    } catch {
-    }
+    } catch {}
 
     const resp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers, timeoutMs: 15000 });
     if (!resp.ok) {

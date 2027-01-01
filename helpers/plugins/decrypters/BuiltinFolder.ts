@@ -257,7 +257,8 @@ async function resolvePixeldrain(url: string): Promise<FolderResult> {
         let lookForSingle = false;
 
         while (queue.length > 0 && visited.size < 25) {
-            const currPath = queue.shift()!;
+            const currPath = queue.shift();
+            if (currPath === undefined) break;
             if (visited.has(currPath)) continue;
             visited.add(currPath);
 
@@ -362,7 +363,8 @@ async function resolveGofile(url: string): Promise<FolderResult> {
     let isSingleFile = false;
 
     while (queue.length > 0 && visited.size < 20) {
-        const contentId = queue.shift()!;
+        const contentId = queue.shift();
+        if (contentId === undefined) break;
         if (visited.has(contentId)) continue;
         visited.add(contentId);
 
@@ -603,7 +605,8 @@ async function resolveFilester(url: string): Promise<FolderResult> {
     let rootTitle: string | null = null;
 
     while (queue.length > 0 && visitedFolders.size < 20) {
-        const folderId = queue.shift()!;
+        const folderId = queue.shift();
+        if (folderId === undefined) break;
         if (visitedFolders.has(folderId)) continue;
         visitedFolders.add(folderId);
 
@@ -918,7 +921,9 @@ async function resolveCyberfile(url: string): Promise<FolderResult> {
     let folderTitle: string | null = null;
 
     while (queue.length > 0 && visitedNodes.size < 30) {
-        const [pageType, nodeId, folderLabel] = queue.shift()!;
+        const page = queue.shift();
+        if (page === undefined) break;
+        const [pageType, nodeId, folderLabel] = page;
         if (nodeId && visitedNodes.has(nodeId)) continue;
         visitedNodes.add(nodeId || '__root__');
 

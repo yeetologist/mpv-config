@@ -24,8 +24,7 @@ export function extractFolderItemsFromHtml(
             if (seen.has(abs)) return;
             seen.add(abs);
             items.push({ url: abs, name, referer: pageUrl });
-        } catch {
-        }
+        } catch {}
     };
 
     for (const u of runSpecRegexes(html, spec.regexes, pageUrl)) add(u);
@@ -38,8 +37,7 @@ export function extractFolderItemsFromHtml(
             try {
                 const h = new URL(m[1]).hostname.toLowerCase().replace(/^www\./, '');
                 if (h !== selfHost) add(m[1]);
-            } catch {
-            }
+            } catch {}
         }
     }
 

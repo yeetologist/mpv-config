@@ -10,8 +10,7 @@ export function pickPornxpSource(html: string, pageUrl: string): string | undefi
         try {
             const url = new URL(m[1], pageUrl).toString();
             if (!best || height > best.height) best = { url, height };
-        } catch {
-        }
+        } catch {}
     }
     return best?.url;
 }

@@ -53,8 +53,7 @@ export function extractXfsDirectLink(html: string, baseUrl: string): string | nu
         if (m) {
             try {
                 return new URL(unescapeHtml(m[1]), baseUrl).toString();
-            } catch {
-            }
+            } catch {}
         }
     }
     return null;
@@ -120,8 +119,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                     };
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const resp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers: baseHeaders, timeoutMs: 15000 });
@@ -169,8 +167,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                     };
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const dl1 = parseXfsForm(html, 'download1');

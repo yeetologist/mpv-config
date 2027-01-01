@@ -12,8 +12,7 @@ export function parseRedditMediaEmbed(html: string, pageUrl: string): string | n
         if (!m) continue;
         try {
             return new URL(unescapeHtml(m[1]), pageUrl).toString();
-        } catch {
-        }
+        } catch {}
     }
     return null;
 }

@@ -15,8 +15,7 @@ export function parseFirestreamResolve(json: string): string | null {
         if (typeof parsed.signedVideoUrl === 'string' && /^https?:\/\//i.test(parsed.signedVideoUrl)) {
             return parsed.signedVideoUrl;
         }
-    } catch {
-    }
+    } catch {}
     return null;
 }
 

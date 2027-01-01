@@ -21,8 +21,7 @@ export function extractRedirectTargetsFromHtml(
             if (seen.has(abs)) return;
             seen.add(abs);
             items.push({ url: abs, referer: pageUrl });
-        } catch {
-        }
+        } catch {}
     };
 
     const metaM = /<meta[^>]+http-equiv=["']refresh["'][^>]*content=["']\d+\s*;\s*url=([^"']+)["']/i.exec(html);
@@ -36,16 +35,14 @@ export function extractRedirectTargetsFromHtml(
         try {
             const dec = Buffer.from(atobM[1], 'base64').toString('utf8');
             if (/^https?:\/\//i.test(dec)) add(dec);
-        } catch {
-        }
+        } catch {}
     }
 
     for (const u of runSpecRegexes(html, spec.regexes, pageUrl)) {
         try {
             const h = new URL(u).hostname.toLowerCase().replace(/^www\./, '');
             if (h !== selfHost || /\.(?:mp4|m3u8)(?:[?#]|$)/i.test(u)) add(u);
-        } catch {
-        }
+        } catch {}
     }
     for (const u of extractSpecJsonUrls(html, spec.jsonKeys, pageUrl)) add(u);
 

@@ -47,8 +47,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                     };
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const resp = await fetchWithTimeout(ctx.url, { jar: ctx.jar, headers, timeoutMs: 15000 });

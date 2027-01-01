@@ -55,8 +55,7 @@ export function extractDirectFileUrlFromHtml(html: string, pageUrl: string, spec
             try {
                 const abs = new URL(unescapeHtml(m[1]), pageUrl).toString();
                 if (abs !== pageUrl) return abs;
-            } catch {
-            }
+            } catch {}
         }
     }
 

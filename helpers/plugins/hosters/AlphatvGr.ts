@@ -14,8 +14,7 @@ export function parseAlphatvMedia(html: string): string | null {
         try {
             const parsed = JSON.parse(decoded) as { url?: unknown };
             if (typeof parsed.url === 'string' && /^https?:\/\//i.test(parsed.url)) return parsed.url;
-        } catch {
-        }
+        } catch {}
         const urlMatch = /"url"\s*:\s*"([^"]+)"/.exec(decoded);
         if (urlMatch) return urlMatch[1].replace(/\\\//g, '/');
     }

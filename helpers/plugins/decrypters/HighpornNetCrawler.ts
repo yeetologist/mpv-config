@@ -118,8 +118,7 @@ async function crawlJavhub(
         try {
             const url = await requestPlayApiUrl(contenturl, b.id);
             items.push({ url, name: `${title}${b.label ? `_${b.label}` : ''}.mp4`, referer: pageUrl });
-        } catch {
-        }
+        } catch {}
     }
     if (items.length === 0) return { success: false, error: 'HighpornNetCrawler: no playable stream found' };
     return { success: true, title, items };
@@ -160,8 +159,7 @@ export async function crawl(ctx: PluginContext): Promise<DecrypterResult> {
         try {
             const url = await requestPlayUrl(pageUrl, id);
             items.push({ url, name: `${title}_${String(i + 1).padStart(pad, '0')}.mp4`, referer: pageUrl });
-        } catch {
-        }
+        } catch {}
     }
     if (items.length === 0) return { success: false, error: 'HighpornNetCrawler: no playable stream found' };
     return { success: true, title, items };

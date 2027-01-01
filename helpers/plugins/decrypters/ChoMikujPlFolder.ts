@@ -20,8 +20,7 @@ export function extractChomikFolderFiles(html: string, baseUrl: string): CrawlIt
             if (!/^https?:\/\//i.test(abs) || seen.has(abs)) return;
             seen.add(abs);
             items.push({ url: abs, name: name?.trim() || undefined, referer: baseUrl });
-        } catch {
-        }
+        } catch {}
     };
 
     for (const blockRe of FILE_BLOCK_RES) {

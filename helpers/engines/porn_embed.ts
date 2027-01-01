@@ -43,8 +43,7 @@ export function parsePornEmbedHtml(
             if (seen.has(abs)) return;
             seen.add(abs);
             items.push({ url: abs, name: label || title, referer: pageUrl });
-        } catch {
-        }
+        } catch {}
     };
 
     for (const iframeUrl of extractEmbedIframes(html, pageUrl)) {
@@ -52,8 +51,7 @@ export function parsePornEmbedHtml(
             const ih = new URL(iframeUrl).hostname.toLowerCase().replace(/^www\./, '');
             if (ih === selfHost && !/embed|player/i.test(iframeUrl)) continue;
             add(iframeUrl);
-        } catch {
-        }
+        } catch {}
     }
 
     for (const m of html.matchAll(/data-(?:embed|video|src|url|player)=["']((?:https?:)?\/\/[^"']+)["']/gi)) {
@@ -64,8 +62,7 @@ export function parsePornEmbedHtml(
         for (const pat of spec.regexes ?? []) {
             try {
                 for (const m of html.matchAll(new RegExp(pat, 'gi'))) add(safeDecode(m[1] ?? m[0]));
-            } catch {
-            }
+            } catch {}
         }
     }
 

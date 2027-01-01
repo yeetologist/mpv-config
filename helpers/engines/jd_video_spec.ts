@@ -38,8 +38,7 @@ export function extractVideoFromSpecHtml(
         if (audioM) {
             try {
                 return { url: new URL(audioM[1], pageUrl).toString(), title };
-            } catch {
-            }
+            } catch {}
         }
     }
 
@@ -112,8 +111,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                     headers: { Referer: iResp.url || iframeUrl },
                 };
             }
-        } catch {
-        }
+        } catch {}
     }
 
     if (hasCaptchaChallenge(html)) {

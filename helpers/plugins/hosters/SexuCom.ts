@@ -12,8 +12,7 @@ export function sexuDirectUrl(html: string): string | undefined {
     let clip: JsonObject = {};
     try {
         clip = ((JSON.parse(settings) as JsonObject).clip as JsonObject | undefined) ?? {};
-    } catch {
-    }
+    } catch {}
     if (typeof clip.downloadUrl === 'string' && clip.downloadUrl) return clip.downloadUrl;
     const meta = /<meta property="og:video:url" content="([^<>"]+)" \/>/.exec(html)?.[1];
     if (meta) return unescapeHtml(meta);

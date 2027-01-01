@@ -53,8 +53,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: ctx.url } : { Referer: ctx.url },
             };
         }
-    } catch {
-    }
+    } catch {}
 
     return { success: false, error: `${ctx.entry.id}: no playable FC2 stream found (may require login cookies)` };
 }

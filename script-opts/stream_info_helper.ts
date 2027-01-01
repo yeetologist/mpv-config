@@ -15,8 +15,7 @@ async function fetchThumbnail(urlOrPath: string, outputPath: string, width = 240
     if (existsSync(outputPath)) {
         try {
             if (statSync(outputPath).size === expectedSize) return true;
-        } catch {
-        }
+        } catch {}
     }
 
     mkdirSync(dirname(resolvePath(outputPath)), { recursive: true });
@@ -64,8 +63,7 @@ async function fetchThumbnail(urlOrPath: string, outputPath: string, width = 240
         if (isTemp && tempFile && existsSync(tempFile)) {
             try {
                 unlinkSync(tempFile);
-            } catch {
-            }
+            } catch {}
         }
 
         return Boolean(res.status === 0 && existsSync(outputPath) && statSync(outputPath).size === expectedSize);

@@ -23,8 +23,7 @@ export function parseHttpDirectoryHtml(html: string, baseUrl: string): CrawlItem
             seen.add(abs);
             const fallbackName = decodeURIComponent(abs.split('/').pop()?.split('?')[0] || 'Media');
             items.push({ url: abs, name: rawText && rawText !== abs ? rawText : fallbackName, referer: baseUrl });
-        } catch {
-        }
+        } catch {}
     }
     return items;
 }

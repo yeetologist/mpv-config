@@ -15,8 +15,7 @@ export function extractSxyprnListing(html: string, pageUrl: string): string[] {
         try {
             const abs = new URL(unescapeHtml(raw), pageUrl).toString();
             if (abs !== pageUrl && !out.includes(abs)) out.push(abs);
-        } catch {
-        }
+        } catch {}
     };
     const isBlog = new RegExp(`/blog/${POST_ID}/\\d+\\.html`).test(pageUrl);
     const blockRe = isBlog

@@ -11,8 +11,7 @@ export function extractMixdropEmbedUrl(html: string, baseUrl: string): string | 
             try {
                 const raw = m[1].startsWith('//') ? `https:${m[1]}` : m[1];
                 return new URL(raw, baseUrl).toString();
-            } catch {
-            }
+            } catch {}
         }
     }
     return null;
@@ -99,8 +98,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             if (ticket.kind === 'offline') {
                 return { success: false, error: 'MixdropCo: file deleted or not found' };
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const wurl = extractMixdropEmbedUrl(html, pageUrl);

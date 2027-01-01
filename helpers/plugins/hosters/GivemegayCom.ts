@@ -21,8 +21,7 @@ export function parseGivemegayDownloadUrl(json: string): string | null {
         const parsed = JSON.parse(json) as { data?: { download_url?: unknown } };
         const url = parsed.data?.download_url;
         if (typeof url === 'string' && /^https?:\/\//i.test(url)) return url;
-    } catch {
-    }
+    } catch {}
     return null;
 }
 

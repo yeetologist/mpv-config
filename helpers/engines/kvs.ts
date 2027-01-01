@@ -55,8 +55,7 @@ export function parseKvsHtml(html: string, pageUrl: string): KvsExtracted | null
             if (/^https?:\/\//i.test(abs)) {
                 qualities.push({ quality, url: abs });
             }
-        } catch {
-        }
+        } catch {}
     };
 
     for (const m of html.matchAll(
@@ -225,8 +224,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                     extracted = extractKvs(realHtml, realPage, spec);
                     if (extracted) playerUrl = realPage;
                 }
-            } catch {
-            }
+            } catch {}
         }
     }
     if (!extracted) extracted = extractKvs(html, pageUrl, spec);
@@ -267,8 +265,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             if (loc && probe.status >= 300 && probe.status < 400) {
                 finalUrl = new URL(loc, finalUrl).toString();
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const outHeaders: Record<string, string> = { Referer: playerUrl };

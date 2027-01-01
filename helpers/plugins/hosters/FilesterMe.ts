@@ -18,8 +18,7 @@ function getCandidatePasswords(url: string): string[] {
             if (frag && !frag.startsWith('fileId=') && !frag.startsWith('mpv')) {
                 passwords.push(decodeURIComponent(frag));
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
@@ -39,8 +38,7 @@ function getCandidatePasswords(url: string): string[] {
                     passwords.push(line);
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
 
     return Array.from(new Set(passwords));
@@ -84,8 +82,7 @@ async function unlockFilesterPassword(
             });
             const respHtml = await resp.text();
             if (!hasPasswordForm(respHtml)) return true;
-        } catch {
-        }
+        } catch {}
     }
     return false;
 }

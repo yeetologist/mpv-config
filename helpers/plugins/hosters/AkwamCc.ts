@@ -41,8 +41,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 return { success: true, url: json.direct_link, name: title, referer: pageUrl };
             }
         }
-    } catch {
-    }
+    } catch {}
 
     return { success: false, error: 'AkwamCc: direct download link not found' };
 }

@@ -19,8 +19,7 @@ function pruneOldPlaylists(): void {
             try {
                 const st = statSync(full);
                 entries.push({ path: full, mtime: st.mtimeMs });
-            } catch {
-            }
+            } catch {}
         }
         entries.sort((a, b) => b.mtime - a.mtime);
         for (let i = 0; i < entries.length; i++) {
@@ -28,12 +27,10 @@ function pruneOldPlaylists(): void {
             if (i >= PLAYLIST_KEEP || now - e.mtime > PLAYLIST_MAX_AGE_MS) {
                 try {
                     unlinkSync(e.path);
-                } catch {
-                }
+                } catch {}
             }
         }
-    } catch {
-    }
+    } catch {}
 }
 
 function sanitizeExtinfTitle(name: string): string {

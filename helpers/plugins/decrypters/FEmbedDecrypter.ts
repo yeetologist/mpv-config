@@ -21,8 +21,7 @@ export function parseFEmbedSourceTags(html: string, pageUrl: string): CrawlItem[
         try {
             const url = new URL(src, pageUrl).toString();
             items.push({ url, name: `FEmbed ${label ?? '1080p'}` });
-        } catch {
-        }
+        } catch {}
     }
     return items;
 }

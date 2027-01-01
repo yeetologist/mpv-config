@@ -40,8 +40,7 @@ function getAllDebridApiKey(): string {
             try {
                 const parsed = parseApiKeyFromText(readFileSync(p, 'utf8'));
                 if (parsed) return parsed;
-            } catch {
-            }
+            } catch {}
         }
     }
     const envVal = (process.env.ALLDEBRID_API_KEY || '').trim();
@@ -59,8 +58,7 @@ function getCandidatePasswords(url: string): string[] {
             if (frag && !frag.startsWith('fileId=') && !frag.startsWith('file=') && !frag.startsWith('mpv')) {
                 passwords.push(decodeURIComponent(frag));
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
@@ -78,8 +76,7 @@ function getCandidatePasswords(url: string): string[] {
                     passwords.push(line);
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
     return Array.from(new Set(passwords));
 }
@@ -189,8 +186,7 @@ export async function resolveUrl(link: string, apiKeyArg?: string): Promise<Reso
                                 filesize = pollRes.data.filesize || filesize;
                                 break;
                             }
-                        } catch {
-                        }
+                        } catch {}
                     }
                 }
 
@@ -254,8 +250,7 @@ export async function resolveUrl(link: string, apiKeyArg?: string): Promise<Reso
                                     }
                                 }
                                 if (streamUrl !== dlLink) break;
-                            } catch {
-                            }
+                            } catch {}
                         }
                     }
                 }
@@ -403,8 +398,7 @@ export async function refreshAllDebridHostsCache(
                     return { updated: false, count };
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const res = await fetchSupportedHosts();

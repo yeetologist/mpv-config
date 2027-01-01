@@ -81,8 +81,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
             const player = (await playerResp.json()) as { title?: string; owner?: { name?: string } };
             title = player.title;
             uploader = player.owner?.name;
-        } catch {
-        }
+        } catch {}
     }
 
     const playlistResp = await fetchWithTimeout(`${origin}/api/v3/videoplaylist/${fid}?sh=1&fs=0`, {
@@ -105,8 +104,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 headers: ctx.jar.size > 0 ? { Cookie: ctx.jar.toHeader(), Referer: ctx.url } : { Referer: ctx.url },
             };
         }
-    } catch {
-    }
+    } catch {}
     return {
         success: false,
         error: 'VideoLaxdCom: no playable stream found (may require login cookies)',

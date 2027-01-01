@@ -1,5 +1,5 @@
 {
-    "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
+    "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
     "files": { "includes": ["helpers/**/*.ts", "script-opts/*.ts"] },
     "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 120 },
     "javascript": { "formatter": { "quoteStyle": "single" } }

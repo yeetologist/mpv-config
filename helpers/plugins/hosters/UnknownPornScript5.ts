@@ -63,8 +63,7 @@ export function pickUnknownPornScript5Sources(html: string, pageUrl: string): st
         try {
             const abs = new URL(unescapeHtml(raw), pageUrl).toString();
             if (!out.includes(abs)) out.push(abs);
-        } catch {
-        }
+        } catch {}
     };
     for (const m of html.matchAll(/<script[^>]*?>([\s\S]*?)<\/script>/gi)) {
         const found = pickJwPlayerSource(m[1]);

@@ -101,8 +101,7 @@ function pageLinks(html: string, base: string): string[] {
     for (const m of html.matchAll(/href\s*=\s*["']([^"'#]+)/gi)) {
         try {
             out.push(new URL(unescapeHtml(m[1]), base).toString());
-        } catch {
-        }
+        } catch {}
     }
     return out;
 }

@@ -119,8 +119,7 @@ export function matchesOfflineSpec(html: string, offlineRegexes: string[] | unde
     for (const pat of offlineRegexes) {
         try {
             if (new RegExp(pat, 'i').test(html)) return true;
-        } catch {
-        }
+        } catch {}
     }
     return false;
 }

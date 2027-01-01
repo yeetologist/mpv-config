@@ -204,8 +204,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
                 pageUrl = res2.finalUrl;
                 if (name === fileId) name = extractName(res2.body, fileId);
             }
-        } catch {
-        }
+        } catch {}
     }
 
     if (!stream) {

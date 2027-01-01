@@ -70,8 +70,7 @@ if (!target || !outPath) {
 function emit(event: Record<string, unknown>): void {
     try {
         appendFileSync(outPath, `${JSON.stringify(event)}\n`, 'utf8');
-    } catch {
-    }
+    } catch {}
 }
 
 function normalizeMessage(raw: RawChatMessage): NormalizedMessage | null {
@@ -115,8 +114,7 @@ async function resolveStreamId(uriOrId: string): Promise<string | null> {
                     }
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
     return null;
 }
@@ -135,8 +133,7 @@ function shutdown(): void {
     if (activeWs) {
         try {
             activeWs.close();
-        } catch {
-        }
+        } catch {}
         activeWs = null;
     }
     process.exit(0);

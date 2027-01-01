@@ -13,8 +13,7 @@ export function parseMyzukaAudioUrl(html: string, baseUrl: string): string | nul
         if (m) {
             try {
                 return new URL(unescapeHtml(m[1]), baseUrl).toString();
-            } catch {
-            }
+            } catch {}
         }
     }
     return null;

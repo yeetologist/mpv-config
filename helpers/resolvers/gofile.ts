@@ -136,7 +136,7 @@ export async function resolve(urlOrCid: string): Promise<ResolverResult> {
             if (!pwStatus.includes('password')) break;
         }
 
-        if (!res || res.status !== 'ok') {
+        if (res?.status !== 'ok') {
             const status = String(res?.status ?? '');
             const pwStatus = String(res?.data?.passwordStatus ?? '').toLowerCase();
             if (pwStatus.includes('password') || status.toLowerCase().includes('password')) {

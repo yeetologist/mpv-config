@@ -93,13 +93,12 @@ async function resolveMydaddyPage(
         }
     }
 
-    if (qualityMap.size === 0) {
-        return { success: false, error: 'No video stream URLs found in embed page' };
-    }
-
     const qualities = Array.from(qualityMap.keys()).sort((a, b) => a - b);
     const bestQuality = qualities[qualities.length - 1];
-    const bestUrl = qualityMap.get(bestQuality)!;
+    const bestUrl = qualityMap.get(bestQuality);
+    if (bestUrl === undefined) {
+        return { success: false, error: 'No video stream URLs found in embed page' };
+    }
 
     const posterM = /poster=["'](\/\/[^"']+)["']/.exec(body);
     const posterUrl = posterM ? `https:${posterM[1].replace(/\\\//g, '/')}` : null;
@@ -195,8 +194,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
                         referer: playerUrl,
                     };
                 }
-            } catch {
-            }
+            } catch {}
         }
 
         return { success: false, error: 'No supported mydaddy.cc or self-hosted video embed found on page' };

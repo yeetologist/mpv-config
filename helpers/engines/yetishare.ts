@@ -14,8 +14,7 @@ export function extractYetiDownloadUrl(html: string, baseUrl: string): string | 
         if (m) {
             try {
                 return new URL(unescapeHtml(m[1]), baseUrl).toString();
-            } catch {
-            }
+            } catch {}
         }
     }
     return null;
@@ -112,8 +111,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 return { success: true, url: d1Token, name: title, referer: pageUrl };
             }
         }
-    } catch {
-    }
+    } catch {}
 
     const cands = extractMediaCandidates(html, pageUrl);
     if (cands.length > 0) {
@@ -156,8 +154,7 @@ export async function crawlYetiShareFolder(ctx: PluginContext): Promise<Decrypte
                 seen.add(abs);
                 items.push({ url: abs });
             }
-        } catch {
-        }
+        } catch {}
     }
 
     if (items.length === 0) {

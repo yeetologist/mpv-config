@@ -9,7 +9,7 @@ const NAMED_ENTITIES: Record<string, string> = {
 };
 
 export function unescapeHtml(input: string): string {
-    if (!input || !input.includes('&')) return input;
+    if (!input?.includes('&')) return input;
     return input.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z0-9]+);/g, (match, body: string) => {
         if (body.startsWith('#x') || body.startsWith('#X')) {
             const cp = Number.parseInt(body.slice(2), 16);

@@ -32,8 +32,7 @@ export function extractAniStreamSources(html: string, baseUrl: string): AniStrea
             const url = new URL(source.src, baseUrl).toString();
             if (!/^https?:\/\//i.test(url)) continue;
             out.push({ url, res: Number(source.res) || 0, isHls: /\.m3u8(?:[?#]|$)/i.test(url) });
-        } catch {
-        }
+        } catch {}
     }
     return out;
 }
@@ -85,8 +84,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 };
             }
         }
-    } catch {
-    }
+    } catch {}
 
     return resolveXfs(ctx);
 }

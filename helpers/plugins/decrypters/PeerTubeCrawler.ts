@@ -24,8 +24,7 @@ export function parsePeerTubeVideos(payload: PeerTubeVideosPayload, origin: stri
         if (!raw) continue;
         try {
             items.push({ url: new URL(raw, origin).toString() });
-        } catch {
-        }
+        } catch {}
     }
     return items;
 }

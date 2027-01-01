@@ -25,8 +25,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     let host = 'www.yourupload.com';
     try {
         host = new URL(ctx.url).host;
-    } catch {
-    }
+    } catch {}
 
     const headers = { 'User-Agent': DEFAULT_USER_AGENT };
     const isDownloadPage = /\/download\?file=\d+/i.test(ctx.url);

@@ -67,8 +67,7 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
                 };
             }
         }
-    } catch {
-    }
+    } catch {}
 
     let pageUrls = [
         `https://${domain}/v/${fileId}`,
@@ -114,8 +113,7 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
                     domain,
                 };
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const note = substitutedFrom ? ` (${substitutedFrom} is not a JDownloader-supported host, tried ${domain})` : '';

@@ -53,8 +53,7 @@ async function lookupPpvStream(
                     }
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
     return { name: null, iframe: null, streamId: null };
 }
@@ -91,8 +90,7 @@ async function captureM3u8WithPlaywright(embedUrl: string, referer: string): Pro
             try {
                 const host = new URL(reqUrl).hostname;
                 if (host === embedHost || host.endsWith(`.${embedHost}`)) return route.continue();
-            } catch {
-            }
+            } catch {}
             return route.abort();
         });
 

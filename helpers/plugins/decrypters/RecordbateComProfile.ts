@@ -17,8 +17,7 @@ export function parseRecordbateProfilePage(html: string, pageUrl: string, seen: 
         seen.add(slug);
         try {
             items.push({ url: new URL(`/videos/${slug}`, pageUrl).toString(), name: `${slug}.mp4` });
-        } catch {
-        }
+        } catch {}
     }
     return items;
 }

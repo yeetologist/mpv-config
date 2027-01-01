@@ -86,8 +86,7 @@ function isArchiveName(value: string | null | undefined): boolean {
     let lower = text.split('?')[0].split('#')[0];
     try {
         lower = decodeURIComponent(lower);
-    } catch {
-    }
+    } catch {}
     lower = lower.toLowerCase();
     return ARCHIVE_EXTS.has(extname(lower)) || SPLIT_ARCHIVE_RE.test(lower);
 }
@@ -107,8 +106,7 @@ function rewriteDeadBunkrDomain(url: string): string {
             parsed.hostname = MAIN_BUNKR_DOMAIN;
             return parsed.toString();
         }
-    } catch {
-    }
+    } catch {}
     return url;
 }
 
@@ -183,8 +181,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
             let signPath = parsedCdn.pathname;
             try {
                 signPath = decodeURIComponent(signPath);
-            } catch {
-            }
+            } catch {}
             const sResp = await fetchWithTimeout(`${sign}?path=${encodeURIComponent(signPath)}`, {
                 headers: { 'User-Agent': DEFAULT_USER_AGENT, Referer: finalUrl },
                 timeoutMs: 10000,
@@ -198,8 +195,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
                 }
                 return { success: true, url: signedUrl, name };
             }
-        } catch {
-        }
+        } catch {}
     }
 
     let stepHtml = html;
@@ -216,8 +212,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
                     stepHtml = await nsResp.text();
                     stepUrl = nsResp.url || nextStepM[1];
                 }
-            } catch {
-            }
+            } catch {}
         }
     }
 
@@ -259,8 +254,7 @@ export async function resolveUrl(rawUrl: string): Promise<ResolverResult> {
                 }
                 return { success: true, url: signedUrl, name };
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const srcM = /<source[^>]+src=["'](https?:\/\/[^"']+)["']/i.exec(html);

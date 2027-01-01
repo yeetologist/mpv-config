@@ -24,8 +24,7 @@ function getCandidatePasswords(url: string): string[] {
             if (frag && !frag.startsWith('fileId=') && !frag.startsWith('mpv')) {
                 passwords.push(decodeURIComponent(frag));
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
@@ -43,8 +42,7 @@ function getCandidatePasswords(url: string): string[] {
                     passwords.push(line);
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
     return Array.from(new Set(passwords));
 }
@@ -54,8 +52,7 @@ async function proxyReady(pingUrl: string, attempts: number, delayMs: number): P
         try {
             const resp = await fetch(pingUrl, { signal: AbortSignal.timeout(300) });
             if (resp.ok && (await resp.text()) === 'pong') return true;
-        } catch {
-        }
+        } catch {}
         if (delayMs > 0) await Bun.sleep(delayMs);
     }
     return false;
@@ -90,8 +87,7 @@ function killPortOwner(): void {
                 spawnSync('taskkill', ['/PID', parts[4], '/F'], { timeout: 10000 });
             }
         }
-    } catch {
-    }
+    } catch {}
 }
 
 async function ensureProxyDaemon(): Promise<boolean> {
@@ -244,8 +240,7 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
                         detailHtml = rHtml;
                         break;
                     }
-                } catch {
-                }
+                } catch {}
             }
             if (streamUrl) break;
         }
@@ -288,8 +283,7 @@ export async function resolveUrl(url: string): Promise<ResolverResult> {
                 error: 'File payload is missing on storage node (HTTP 404: File cannot be located)',
             };
         }
-    } catch {
-    }
+    } catch {}
 
     let filename = (data.page_title || '').trim();
     if (!filename) {

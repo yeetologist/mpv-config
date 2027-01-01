@@ -19,8 +19,7 @@ export function extractLixstreamIds(rawUrl: string): { shortId?: string; suid?: 
         const p = u.searchParams.get('p');
         const f = u.searchParams.get('f');
         if (p && f) return { suid: p, sid: f };
-    } catch {
-    }
+    } catch {}
     const folderM = /\/(?:s|e|d|v)\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)/.exec(rawUrl);
     if (folderM) return { suid: folderM[1], sid: folderM[2] };
     const singleM = /\/(?:s|e|d|v|f)\/([A-Za-z0-9_-]+)/.exec(rawUrl);

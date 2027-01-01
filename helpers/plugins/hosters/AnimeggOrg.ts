@@ -36,8 +36,7 @@ export function findAnimeggEmbedUrls(html: string, baseUrl: string): string[] {
     for (const m of html.matchAll(/<iframe\b[^>]*src=["']([^"']*\/embed\/\d+[^"']*)["']/gi)) {
         try {
             out.push(new URL(m[1], baseUrl).toString());
-        } catch {
-        }
+        } catch {}
     }
     return out;
 }
@@ -49,8 +48,7 @@ export function parseAnimeggSources(html: string): string | null {
     try {
         const parsed = JSON.parse(raw) as unknown;
         if (Array.isArray(parsed)) return pickBest(parsed as AnimeggSource[]);
-    } catch {
-    }
+    } catch {}
 
     const sources: AnimeggSource[] = [];
     for (const obj of raw.match(OBJECT_RE) ?? []) {

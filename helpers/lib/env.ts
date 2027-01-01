@@ -28,8 +28,7 @@ export function loadEnv(): void {
                 process.env[key] = val;
             }
         }
-    } catch {
-    }
+    } catch {}
 }
 
 loadEnv();

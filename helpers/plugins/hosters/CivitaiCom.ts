@@ -40,8 +40,7 @@ export function parseCivitaiEmbedded(html: string): CivitaiPageData {
                 return { originalUrl, image: asRecord(asRecord(q?.state)?.data) };
             }
         }
-    } catch {
-    }
+    } catch {}
     return { originalUrl, image: null };
 }
 

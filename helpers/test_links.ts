@@ -73,9 +73,8 @@ for (const url of urls) {
     let parsed: TestResult | null = null;
     try {
         parsed = JSON.parse(out) as TestResult;
-    } catch {
-    }
-    if (parsed !== null && parsed.success) {
+    } catch {}
+    if (parsed?.success) {
         passed++;
         const detail = parsed.count !== undefined ? `${parsed.count} items` : String(parsed.url || '').slice(0, 60);
         console.log(`PASS  [${site}] (${ms}ms) ${url} -> ${detail}`);

@@ -88,8 +88,7 @@ function browserCandidates(): string[] {
                         list.push(join(msPwDir, entry, 'chrome-win64', 'chrome.exe'));
                     }
                 }
-            } catch {
-            }
+            } catch {}
         }
     } else {
         for (const dir of (process.env.PATH || '').split(':')) {
@@ -116,8 +115,7 @@ function browserCandidates(): string[] {
                         );
                     }
                 }
-            } catch {
-            }
+            } catch {}
         }
     }
 
@@ -130,8 +128,7 @@ export function loadPlaywright(): Playwright | null {
         try {
             const mod = require(candidate) as Partial<Playwright>;
             if (mod?.chromium) return mod as Playwright;
-        } catch {
-        }
+        } catch {}
     }
     return null;
 }

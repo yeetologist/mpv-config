@@ -21,8 +21,7 @@ function getCandidatePasswords(url: string): string[] {
             if (frag && !frag.startsWith('file=') && !frag.startsWith('mpv')) {
                 passwords.push(decodeURIComponent(frag));
             }
-        } catch {
-        }
+        } catch {}
     }
 
     const pwFile = join(process.env.APPDATA || '', 'mpv', 'passwords.txt');
@@ -42,8 +41,7 @@ function getCandidatePasswords(url: string): string[] {
                     passwords.push(line);
                 }
             }
-        } catch {
-        }
+        } catch {}
     }
 
     return Array.from(new Set(passwords));
@@ -128,7 +126,7 @@ export async function resolveUrl(urlOrCid: string): Promise<ResolverResult> {
             if (!pwStatus.includes('password')) break;
         }
 
-        if (!res || res.status !== 'ok') {
+        if (res?.status !== 'ok') {
             const status = String(res?.status ?? '');
             const pwStatus = String(res?.data?.passwordStatus ?? '').toLowerCase();
             if (pwStatus.includes('password') || status.toLowerCase().includes('password')) {

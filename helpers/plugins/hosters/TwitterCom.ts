@@ -122,8 +122,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 if (vmap) return { success: true, url: vmap, referer, headers: { Referer: referer } };
             }
         }
-    } catch {
-    }
+    } catch {}
 
     try {
         const pageResp = await fetchWithTimeout(`https://x.com/i/videos/tweet/${tweetId}`, {
@@ -140,8 +139,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 if (vmap) return { success: true, url: vmap, referer, headers: { Referer: referer } };
             }
         }
-    } catch {
-    }
+    } catch {}
 
     return { success: false, error: 'TwitterCom: no playbackUrl/vmap found for tweet' };
 }

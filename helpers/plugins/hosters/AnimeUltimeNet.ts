@@ -14,8 +14,7 @@ export function parseAnimeUltimeLinkJson(json: string): string | null {
     try {
         const parsed = JSON.parse(json) as { link?: unknown };
         if (typeof parsed.link === 'string' && /^https?:\/\//i.test(parsed.link)) return parsed.link;
-    } catch {
-    }
+    } catch {}
     return null;
 }
 

@@ -200,8 +200,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
                 return { success: true, url: candidates[0].url, name: title, referer: pageUrl };
             }
         }
-    } catch {
-    }
+    } catch {}
 
     return resolveXfs(ctx);
 }

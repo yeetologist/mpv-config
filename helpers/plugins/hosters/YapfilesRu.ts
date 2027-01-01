@@ -20,8 +20,7 @@ export async function resolve(ctx: PluginContext): Promise<HosterResult> {
     let host = 'www.yapfiles.ru';
     try {
         host = new URL(ctx.url).host;
-    } catch {
-    }
+    } catch {}
 
     const showUrl = `https://${host}/show${linkpart}.html?hq=1&adlt=1`;
     const page = await fetchWithTimeout(showUrl, {

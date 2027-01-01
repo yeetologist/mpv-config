@@ -33,8 +33,7 @@ export function extractHulkShareDirectUrl(html: string, baseUrl: string): string
         if (!m) continue;
         try {
             return new URL(m[1], baseUrl).toString();
-        } catch {
-        }
+        } catch {}
     }
     return null;
 }

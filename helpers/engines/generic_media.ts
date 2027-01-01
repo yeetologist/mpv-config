@@ -123,8 +123,7 @@ export function extractEmbedIframes(html: string, baseUrl: string): string[] {
                 seen.add(abs);
                 out.push(abs);
             }
-        } catch {
-        }
+        } catch {}
     }
     return out;
 }
@@ -181,8 +180,7 @@ export async function resolveGenericMedia(
                     referer: iResp.url || iframeUrl,
                 };
             }
-        } catch {
-        }
+        } catch {}
     }
 
     if (hasCaptchaChallenge(html)) {
